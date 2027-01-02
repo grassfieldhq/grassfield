@@ -25,8 +25,9 @@ theme it took its discipline from was dropped: owner decision Q-30):
   - the typed password: GreeterScreen has no text input of its own; its one PasswordField (Grassfield.Ui, the lock's field) is
     in Password echo (no reveal), never hands over an empty text (no allowEmpty), submits on Return, and its submitted password goes
     once to Login.begin(); the screen never reads the field's text (only clear, forceActiveFocus, capsLock, activeFocus);
-    Grassfield.Ui's PasswordField reads its TextInput's text once, in submit(), copies it to a local, empties the field and then
-    hands the copy over; the held copy is assigned only that copy or "", emptied by every end of an attempt (Login.end: cancel,
+    Grassfield.Ui's PasswordField reads its TextInput's text in two places, and each copies it to a local, empties the field and then
+    hands the copy over: submit(), to its host, and moveTo(), to another PasswordField that takes keys (the lock's, on another
+    display), whose receive() only puts it at the caret; this screen never calls those two; the held copy is assigned only that copy or "", emptied by every end of an attempt (Login.end: cancel,
     field emptied) and by the failure, error and launch handlers; Escape cancels; the field is read-only while busy;
   - the Grassfield.Ui lock face the greeter draws (LockMist, LockClock, AccountPicture, LockMessage, ShakeCue, PasswordField,
     LockFace.js) logs nothing, reads no file, starts no process and builds no code.
@@ -79,6 +80,10 @@ FORBIDDEN = EVERYWHERE + [
     (r"\b(?:children|data|resources|contentChildren|contentData|activeFocusItem|focusItem|childAt)\b", "a walk of the object tree"),
     (r"\b(?:setText|setData|writeAdapter|JsonAdapter|atomicWrites|blockWrites|watchChanges)\b", "a file written or watched"),
 ]
+# The two ends of a text that changes field (docs/specs/security.md, "Several displays"), comments out and spaces squeezed.
+MOVE_TO = ("if (root.empty || field === null || field === root || !field.enabled || field.busy) return false; const secret = input.text; "
+           "input.clear(); field.receive(secret); return true;")
+RECEIVE = "if (root.enabled && !root.busy) input.insert(input.cursorPosition, text);"
 
 
 def strip_comments(src):
@@ -356,13 +361,21 @@ def check(files, face):
             continue
         problems.append("a .text is read of something unexpected: %r" % screen[max(0, m.start() - 30):m.end()].split("\n")[-1])
 
-    # Grassfield.Ui's PasswordField: its TextInput's text read once, in submit(), copied, the field emptied, then handed over.
+    # Grassfield.Ui's PasswordField: its TextInput's text read in submit() and in moveTo() alone, each time copied, the field emptied,
+    # then handed over: to the host, or to another PasswordField.
     pf = face_code.get("PasswordField.qml", "")
     reads = list(re.finditer(r"\binput\s*\.\s*text\b", pf))
     submit = function_body(pf, "submit") or ""
     copy = re.search(r"\bconst\s+(\w+)\s*=\s*input\s*\.\s*text\s*;\s*input\s*\.\s*clear\(\)\s*;", submit)
-    if len(reads) != 1 or not copy or not re.search(r"\broot\.submitted\(\s*%s\s*\)" % re.escape(copy.group(1)), submit[copy.end():]):
+    if len(reads) != 2 or not copy or not re.search(r"\broot\.submitted\(\s*%s\s*\)" % re.escape(copy.group(1)), submit[copy.end():]):
         problems.append("Grassfield.Ui's PasswordField does not read its text once in submit(), empty the field and then hand the copy over")
+    if len(re.findall(r"\binput\s*\.\s*text\b", submit)) != 1:
+        problems.append("Grassfield.Ui's PasswordField reads its text other than once in submit()")
+    squeeze = lambda t: re.sub(r"\s+", " ", t or "").strip()
+    if squeeze(function_body(pf, "moveTo")) != MOVE_TO or not re.search(r"\bfunction\s+moveTo\(\s*field\s*:\s*PasswordField\s*\)", pf):
+        problems.append("Grassfield.Ui's PasswordField.moveTo does anything else than empty the field and give what it held to another PasswordField that takes keys")
+    if squeeze(function_body(pf, "receive")) != RECEIVE:
+        problems.append("Grassfield.Ui's PasswordField.receive does anything else than put what it is given at the caret, in a field that takes keys")
     if not re.search(r"echoMode\s*:\s*root\.reveal\s*\?\s*TextInput\.Normal\s*:\s*TextInput\.Password\b", pf):
         problems.append("Grassfield.Ui's PasswordField is not in Password echo unless revealed")
     if not re.search(r"readOnly\s*:\s*root\.busy\b", pf):
@@ -441,7 +454,13 @@ def mutants(files, face):
         mut("shell.qml", 'root.devRun ? (Quickshell.env("GRASSFIELD_GREETER_OUTPUT") ?? "") : ""', '(Quickshell.env("GRASSFIELD_GREETER_OUTPUT") ?? "")', "a test hook read in production"),
         mut("shell.qml", 'Quickshell.env("GRASSFIELD_SESSION") !== "1"', 'true', "a dev run that ignores the session marker"),
         mut("shell.qml", "import Grassfield.Ui", "import Grassfield.Ui\nimport Qt.labs.platform", "an import beyond the list"),
-        fmut("PasswordField.qml", "        const secret = input.text;\n        input.clear();\n", "        const secret = input.text;\n", "the field keeps the text it handed over"),
+        fmut("PasswordField.qml", "        const secret = input.text;\n        input.clear();\n        if (", "        const secret = input.text;\n        if (", "the field keeps the text it handed over"),
+        fmut("PasswordField.qml", "        input.clear();\n        field.receive(secret);", "        field.receive(secret);", "the field keeps the text it gave to another field"),
+        fmut("PasswordField.qml", "        field.receive(secret);", "        field.receive(secret);\n        root.submitted(secret);", "a text that is handed over as it moves"),
+        fmut("PasswordField.qml", "moveTo(field: PasswordField)", "moveTo(field: var)", "a text given to anything"),
+        fmut("PasswordField.qml", "field === root || !field.enabled || field.busy", "field === root", "a text given to a field that takes no key"),
+        fmut("PasswordField.qml", "            input.insert(input.cursorPosition, text);", "            root.submitted(text);", "a text handed over as it arrives"),
+        mut("GreeterScreen.qml", "            field.clear();\n", "            field.clear();\n            field.receive(root.login.user);\n", "the screen writes in the field"),
         fmut("PasswordField.qml", "            root.submitted(secret);", "            root.submitted(secret + input.text);", "a second read of the field"),
         fmut("PasswordField.qml", "echoMode: root.reveal ? TextInput.Normal : TextInput.Password", "echoMode: TextInput.Normal", "the shared field shows the password"),
         fmut("LockMessage.qml", "    Accessible.name: text\n", "    Accessible.name: text\n    Component.onCompleted: console.log(text)\n", "a lock face part that logs"),

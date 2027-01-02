@@ -3,7 +3,7 @@ import "LockFace.js" as Face
 
 // Password entry shared by the lock screen, the authorization dialog, the secret sheets (shell/security) and the login screen
 // (packaging/greetd/ui, ADR-0071). The text lives only in the TextInput: submit() hands it over once and empties the field in
-// the same step. Copy, undo history and input-method prediction are off (Password echo, sensitive-data hints). A field
+// the same step, and moveTo() gives it to another PasswordField the same way; nothing else reads it (tests/ci/greeter_ui.py). Copy, undo history and input-method prediction are off (Password echo, sensitive-data hints). A field
 // shown as typed (reveal) keeps Qt's normal-echo behaviour, copy included, unless `copyable` is false
 // (a secret sheet's Show password: opus review of step 9c).
 // In Grassfield.Ui since the login screen shares it (ADR-0071, amendment of the shared lock face): moved from
@@ -116,13 +116,15 @@ FocusScope {
     }
 
     // What is typed goes on in another field of the same question (the lock's, on the display the keyboard went to): taken out here, then
-    // put there, so that one field alone holds it. A field that takes no key gets nothing, and what is typed stays here.
-    function moveTo(field: var): void {
-        if (root.empty || field === root || !field.enabled || field.busy)
-            return;
+    // put there, so that one field alone holds it. A field that takes no key gets nothing, and what is typed stays here. Says whether
+    // something moved.
+    function moveTo(field: PasswordField): bool {
+        if (root.empty || field === null || field === root || !field.enabled || field.busy)
+            return false;
         const secret = input.text;
         input.clear();
         field.receive(secret);
+        return true;
     }
 
     // The other end of moveTo(): at the caret, which an empty field has at its start.

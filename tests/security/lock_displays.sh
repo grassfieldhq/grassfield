@@ -69,7 +69,13 @@ mutant() { # <name> <file> <find> <replace>
 pids=()
 ( fail=0; mutant stays cfg/security/lock/LockTyping.qml "            before.handTyped(view);" "            root.view = view;"; exit $fail ) & pids+=($!)
 ( fail=0; mutant kept-in-both ui/Grassfield/Ui/PasswordField.qml $'        input.clear();\n        field.receive(secret);' "        field.receive(secret);"; exit $fail ) & pids+=($!)
-( fail=0; mutant disabled-field ui/Grassfield/Ui/PasswordField.qml "root.empty || field === root || !field.enabled || field.busy" "root.empty || field === root"; exit $fail ) & pids+=($!)
+( fail=0; mutant disabled-field ui/Grassfield/Ui/PasswordField.qml "field === root || !field.enabled || field.busy" "field === root"; exit $fail ) & pids+=($!)
 ( fail=0; mutant wake-letter cfg/security/lock/LockView.qml "            view.awaitAfterWake();" "            view.focusField();"; exit $fail ) & pids+=($!)
+( fail=0; mutant wake-key cfg/security/lock/LockView.qml "            view.wakeKeySeen(root.wakeKey);" "            view.clear();"; exit $fail ) & pids+=($!)
+for pid in "${pids[@]}"; do wait "$pid" || fail=1; done
+pids=()
+( fail=0; mutant focus cfg/security/lock/LockView.qml $'            return;\n        // Return is the field\'s again, whatever control of that view had the focus before.\n        view.focusField();' "            return;"; exit $fail ) & pids+=($!)
+( fail=0; mutant refused-letter cfg/security/lock/LockView.qml "        if (!field.moveTo(view.passwordField))" $'        const woke = wakeLetter.running;\n        wakeLetter.stop();\n        if (!field.moveTo(view.passwordField) && !woke)'; exit $fail ) & pids+=($!)
+( fail=0; mutant never-forgotten cfg/security/lock/LockTyping.qml $'        if (root.view === view)\n            root.view = null;' "        return;"; exit $fail ) & pids+=($!)
 for pid in "${pids[@]}"; do wait "$pid" || fail=1; done
 exit $fail

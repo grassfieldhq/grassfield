@@ -166,13 +166,24 @@ Item {
             root.typing.keyboardIn(root);
     }
 
-    // The keyboard went to another display's view: what was typed goes with it, and so does the wait of a letter that woke the displays.
+    // The keyboard went to another display's view: what was typed goes with it, and so does the key that woke the displays. Each view keeps
+    // its own record of that key: without this one, the next Space would have been taken for it, and left out of the password.
     function handTyped(view: var): void {
-        const woke = wakeLetter.running;
-        wakeLetter.stop();
-        field.moveTo(view.passwordField);
-        if (woke)
+        if (root.awake)
+            view.wakeKeySeen(root.wakeKey);
+        if (!field.moveTo(view.passwordField))
+            return;
+        // Return is the field's again, whatever control of that view had the focus before.
+        view.focusField();
+        if (wakeLetter.running) {
+            wakeLetter.stop();
             view.awaitAfterWake();
+        }
+    }
+
+    function wakeKeySeen(key: int): void {
+        root.awake = true;
+        root.wakeKey = key;
     }
 
     function awaitAfterWake(): void {

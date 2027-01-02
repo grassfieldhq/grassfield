@@ -50,6 +50,33 @@ ShellRoot {
         }
     }
     property var third: null
+    // A display whose lock view comes once its window already has the keyboard.
+    Component {
+        id: late
+        Window {
+            id: lateWindow
+            readonly property var view: lateLoader.item
+            property alias ready: lateLoader.active
+            width: 800
+            height: 600
+            visible: true
+            Loader {
+                id: lateLoader
+                anchors.fill: parent
+                active: false
+                sourceComponent: LockView {
+                    typing: lockTyping
+                    userName: "Robin Example"
+                    inputEnabled: true
+                }
+            }
+        }
+    }
+    property var fourth: null
+
+    function key(code: int, letter: string): var {
+        return {key: code, text: letter, isAutoRepeat: false};
+    }
 
     function check(ok: bool, what: string): void {
         console.info("displays: " + (ok ? "PASS " : "FAIL ") + what);
@@ -119,11 +146,68 @@ ShellRoot {
         () => root.third.requestActivate(),
         () => {
             root.check(root.held(root.third) === "cd" && root.held(second) === "", "a display plugged in while locked takes it too");
+            // As Lock.qml does when the surface goes.
+            lockTyping.gone(first.view);
+            root.check(lockTyping.view === root.third.view, "a display that did not have the keyboard goes without a word");
+            lockTyping.gone(root.third.view);
+            root.check(lockTyping.view === null, "the view of a display that goes is forgotten");
             root.third.destroy();
         },
         () => first.requestActivate(),
         () => {
             root.check(root.held(first) === "" && lockTyping.view === first.view, "a display unplugged takes it away, and the next one starts empty");
+            root.type(first, "ef");
+            root.fourth = late.createObject(root);
+        },
+        () => root.fourth.requestActivate(),
+        () => {
+            root.check(root.held(first) === "ef", "a window without its view yet takes nothing");
+            root.fourth.ready = true;
+        },
+        () => {
+            root.check(root.held(root.fourth) === "ef" && root.held(first) === "", "a view that comes in a window that has the keyboard takes it");
+            first.requestActivate();
+        },
+        () => {
+            root.fourth.destroy();
+            root.check(root.held(first) === "ef", "and gives it back");
+            first.view.clear();
+            // The focus of the other view is on another control, as after a Tab to Change User.
+            second.view.forceActiveFocus();
+            second.contentItem.forceActiveFocus();
+            root.type(first, "gh");
+            second.requestActivate();
+        },
+        () => {
+            root.check(root.held(second) === "gh" && second.view.passwordField.activeFocus, "the field that takes it has the focus, so Return is its own");
+            second.view.clear();
+            first.requestActivate();
+        },
+        () => {
+            // The key that woke the displays was seen on the first display: the next one is the password's, on the second too.
+            first.view.displaysOff = true;
+            second.view.displaysOff = true;
+            root.check(first.view.takesWakeKey(root.key(Qt.Key_Space, " ")), "the key that wakes the displays is taken");
+            second.requestActivate();
+        },
+        () => {
+            root.check(!second.view.takesWakeKey(root.key(Qt.Key_Space, " ")), "and the next one is not, on the other display");
+            first.view.displaysOff = false;
+            second.view.displaysOff = false;
+            first.requestActivate();
+        },
+        () => {
+            // A letter that woke the displays, and a field that takes no key: it stays where it is, and leaves as it would have.
+            root.type(first, "y");
+            first.view.awaitAfterWake();
+            second.view.inputEnabled = false;
+            second.requestActivate();
+        },
+        () => root.check(root.held(first) === "y" && root.held(second) === "", "a letter that could not follow stays"),
+        () => {},
+        () => {},
+        () => {
+            root.check(root.held(first) === "", "and leaves the field all the same");
             console.info("displays: DONE");
             Qt.quit();
         }
