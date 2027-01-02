@@ -197,9 +197,10 @@ TestCase {
         // ColumnView and FileList followed once #67 merged. PrintSheet left the list with its recomposition (owner decision Q-35,
         // UI audit 2026-12-09 10.4): it is Highland Mist of the panel class, so the text drawn on the Mist itself takes the
         // material's secondary colour; its rows on the group fill keep the window's.
+        // GoToFolderPanel too: a sheet on the Mist since 2027-01-02 (VQ-098).
         // TabBar left it on 2027-01-02: its names are on the tabs' track, where the window's secondary text is under 4.5:1 (A2, docs/specs/files.md;
         // test_contrast_tokens.py, test_tab_titles_on_their_track).
-        return ["AccessAlert", "BrowserWindow", "ColumnView", "CustomizeFolderWindow", "FileList", "FilePanel", "GalleryView", "GoToFolderPanel", "IconView",
+        return ["AccessAlert", "BrowserWindow", "ColumnView", "CustomizeFolderWindow", "FileList", "FilePanel", "GalleryView", "IconView",
                 "InfoCard", "SharedInfoCard", "CardName", "CardWindow", "KioSheets", "PathBar", "PreviewPane", "ProgressWindow", "ScopeBar", "SearchCapsule", "Sidebar"].map(n => ({tag: n, path: "apps/files/qml/" + n + ".qml"}));
     }
 

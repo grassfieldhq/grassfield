@@ -367,7 +367,7 @@ TestCase {
         mouseMove(tile, tile.width / 2, Tokens.settingsWallpaperTileHeight / 2);
         tryVerify(() => tile.hovered, 1000, "hovered");
         compare(tile.z, 1, "over its neighbours");
-        const plate = find(tile, i => i.objectName === "wallpaperHoverPlate");
+        const plate = find(tile, i => i.objectName === "hoverInk");
         verify(plate, "the hover plate");
         compare(plate.radius, Tokens.settingsWallpaperHoverRadius);
         tryCompare(plate, "opacity", 1, 1000);

@@ -38,7 +38,7 @@ TestCase {
     // Priority 3: notifications. Cards 6 apart, banners start at the column's top, equal 22-pt capsules.
     function test_notificationMetrics() {
         compare(Tokens.notificationBannerGap, 6);
-        compare(Tokens.notificationActionHeight, 22);
+        compare(Tokens.notificationActionHeight, Tokens.controlButtonHeight); // VQ-087
         verify(Tokens.notificationCenterInset >= Tokens.notificationBannerGap);
     }
 
