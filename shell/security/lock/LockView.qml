@@ -512,7 +512,18 @@ Item {
                     width: parent.width
                     height: Tokens.densityMinHit
                     radius: height / 2
-                    color: Appearance.withAlpha(root.colors.text, layoutArea.containsMouse ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
+                    color: Appearance.withAlpha(root.colors.text, Tokens.materialHoverOpacity)
+
+                    // Under the pointer: at once, and a fade when it goes (docs/design-system.md section 8).
+                    Rectangle {
+                        objectName: "layoutHover"
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: Appearance.withAlpha(root.colors.text, Tokens.materialHoverOpacity)
+                        opacity: layoutArea.containsMouse ? 1 : 0
+                        visible: opacity > 0
+                        HoverFade on opacity {}
+                    }
                 }
 
                 Text {
@@ -615,10 +626,13 @@ Item {
         }
 
         Rectangle {
+            objectName: "changeUserHover"
             anchors.fill: parent
             radius: height / 2
-            visible: changeUserArea.containsMouse
             color: Appearance.withAlpha(root.colors.text, changeUserArea.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
+            opacity: changeUserArea.containsMouse ? 1 : 0
+            visible: opacity > 0
+            HoverFade on opacity {}
         }
 
         // The keyboard's ring, outside the capsule, in the lock face's own white (the login screen's foot).

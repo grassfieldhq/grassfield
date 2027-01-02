@@ -261,7 +261,18 @@ FocusScope {
         Rectangle {
             anchors.fill: parent
             radius: width / 2
-            color: Appearance.withAlpha(root.textColor, submitMouse.containsMouse ? Tokens.lockSubmitFillOpacity * 2 : Tokens.lockSubmitFillOpacity)
+            color: Appearance.withAlpha(root.textColor, Tokens.lockSubmitFillOpacity)
+        }
+
+        // Under the pointer, the same again: at once, and a fade when it goes (docs/design-system.md section 8).
+        Rectangle {
+            objectName: "submitHover"
+            anchors.fill: parent
+            radius: width / 2
+            color: Appearance.withAlpha(root.textColor, Tokens.lockSubmitFillOpacity)
+            opacity: submitMouse.containsMouse ? 1 : 0
+            visible: opacity > 0
+            HoverFade on opacity {}
         }
 
         Icon {

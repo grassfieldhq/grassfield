@@ -689,8 +689,9 @@ class ContrastTokens(unittest.TestCase):
                      "selectionColor: root.colors.accent\n",
                      "selectedTextColor: root.colors.accentText\n"):
             self.assertIn(line, view)
-        for line in ("color: Appearance.withAlpha(root.textColor, submitMouse.containsMouse ? Tokens.lockSubmitFillOpacity * 2"
-                     " : Tokens.lockSubmitFillOpacity)",
+        for line in (# The disc once, and once more over it under the pointer: never more than twice its alpha.
+                     "color: Appearance.withAlpha(root.textColor, Tokens.lockSubmitFillOpacity)\n        }\n",
+                     "color: Appearance.withAlpha(root.textColor, Tokens.lockSubmitFillOpacity)\n            opacity: submitMouse.containsMouse ? 1 : 0\n",
                      "color: root.textColor\n        selectionColor: root.selectionColor\n        selectedTextColor: root.selectedTextColor\n",
                      "property color selectionColor: Appearance.colors.accent\n",
                      "property color selectedTextColor: Appearance.colors.accentText\n",
