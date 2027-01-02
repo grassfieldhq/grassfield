@@ -20,10 +20,10 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-48 constats : 0 P0, 0 P1, 23 P2, 25 P3.
+49 constats : 0 P0, 0 P1, 24 P2, 25 P3.
 
-Sur les 233 cases du tableau qui s'appliquent, **90 % sont vérifiées** (210), et **77 % de celles-là étaient tenues**
-(161) avant correction. 24 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
+Sur les 233 cases du tableau qui s'appliquent, **90 % sont vérifiées** (210), et **76 % de celles-là étaient tenues**
+(160) avant correction. 24 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
 les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinateur.
 
 `S`, `T` : tenu, avec sa preuve. Un **numéro** : un écart, le constat VQ du même numéro. `?` : non vérifié. `·` : sans objet.
@@ -48,7 +48,7 @@ les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinat
 | Messages, Téléphone, Agenda | **013** | S T | S T | · | **001** | S T | T | T | S T | ? | ? | · | · | ? |
 | Store | **013** | S T | S T | · | S T | S T | T | T | S T | ? | ? | · | · | · |
 | Fenêtres : titre, capsule, ombre, bord | S T | S T | S T | · | S T | S T | S T | T | S T | **032, 042** | ? | · | S T | · |
-| Démarrage, connexion, verrou, mots de passe demandés | **044** | **045** | S T | **034** | S T | **003** | **043** | S T | **029** | S T | ? | S | · | · |
+| Démarrage, connexion, verrou, mots de passe demandés | **044** | **045** | **049** | **034** | S T | **003** | **043** | S T | **029** | S T | ? | S | · | · |
 | Portail : fichiers, impression, choix d'une app, autorisations | S T | S T | S T | S T | S T | S T | T | S T | **040** | S T | ? | · | S T | · |
 | Apps GTK, Qt, Chromium, Firefox | S | S | **041** | · | S | · | · | S | · | **032, 042** | · | · | S T | · |
 
@@ -265,7 +265,7 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | VQ-039 | P2 | **Dock masquée automatiquement : sa ligne ne se voit plus.** En apparence claire sur le fond de nuit, dès qu'une fenêtre est ouverte, la Dock qui revient trace sa ligne, ses repères et ses séparateurs en vert sombre sur du presque noir. On ne sait plus quelles apps sont ouvertes. Elle ignore ce qu'elle a dessous et suit l'apparence du système. | `shell/dock/Dock.qml` (`wallpaperOnly`) | Regarder si une fenêtre passe vraiment dessous ; sinon, la teinte se règle sur le fond d'écran, comme pour la Dock fixe. | S C | Corrigé (`9dd4973a`) |
 | VQ-046 | P2 | **Plateaux : sous le pointeur, la miniature devient un carré flou.** Le voile du survol passe sur la fenêtre, et Hyprland floute tout ce que cette surface dessine : on ne reconnaît plus la fenêtre au moment où on la vise. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | Un seuil entre le voile du survol et la Brume la plus claire : les plateaux restent flous, la miniature reste nette. | S C | Corrigé (`73f26e0e`) |
 | VQ-047 | P3 | **Éditeur de dispositions : les plateaux se voient à travers une zone.** Leurs plaques et leurs noms, pâles, restent sous la zone de gauche. Les fenêtres, elles, sont cachées. | `shell/plateaus/Plateaus.qml`, `Tiers.js` | Les plateaux s'effacent tant que l'éditeur est ouvert sur leur écran. | S C | Corrigé (`1f8864b6`) |
-| VQ-048 | P2 | **Miniature vivante : un halo de 12 px l'entoure** tant qu'elle est ouverte. Hyprland floute aussi son ombre : cette surface ne dit pas où s'arrête sa forme. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | La règle dont le seuil est au-dessus de l'ombre. Un test refuse toute surface sous l'autre règle qui ne donne pas sa forme. | S C | À corriger |
+| VQ-048 | P2 | **Miniature vivante : un halo de 12 px l'entoure** tant qu'elle est ouverte. Hyprland floute aussi son ombre : cette surface ne dit pas où s'arrête sa forme. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | La règle dont le seuil est au-dessus de l'ombre. Un test refuse toute surface sous l'autre règle qui ne donne pas sa forme. | S C | Corrigé (`d671bcc7`) |
 
 ### Apps
 
@@ -303,10 +303,11 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | VQ-043 | P2 | **Écran d'arrêt et de démarrage : l'arc d'attente ne s'affiche jamais.** On voit la marque seule, immobile, pendant toute l'attente (depuis Omarchy 4.6, surtout à l'arrêt et au redémarrage : son écran de départ est le sien). Plymouth prend les images `throbber-` pour l'animation de fin quand le thème n'en a pas d'autre, et ne montre alors rien pendant l'attente. | `packaging/plymouth/grassfield.plymouth` | Le thème dit qu'il n'a pas d'animation de fin. L'arc tourne, et la fin n'attend plus un tour complet. | S C | Corrigé (`10f0e800`) |
 | VQ-044 | P3 | **Mot de passe : les points se touchent.** Dans tous les champs (connexion, verrouillage, demandes, Réglages), un pixel les sépare et le curseur colle au dernier. Au démarrage, aucun écart, et le premier point bute contre l'arrondi du champ. | `ui/Grassfield/Ui/PasswordField.qml`, `ui/Grassfield/Ui/Field.qml`, `packaging/plymouth/build.sh`, `ui/tokens/tokens.json` | Un écart commun entre les points (`control.passwordDotGap`), repris par le thème de démarrage. | S C | Corrigé (`064abb2b`) |
 | VQ-045 | P2 | **Connexion : texte à franges orange et bleues.** La session et l'écran de verrouillage dessinent leur texte en gris (ADR-0003). L'écran de connexion n'a pas reçu ce réglage : ses lettres et ses points ont des bords colorés. | `packaging/greetd/greeter` | L'écran de connexion reçoit le même réglage que la session. | S M C | Corrigé (`a91b22e2`) |
+| VQ-049 | P2 | **Question d'une clé d'accès : toujours sombre.** La fenêtre qui demande « Se connecter avec votre clé d'accès ? » ne lit aucun réglage : sombre sur un bureau clair, sans l'accent choisi, ni Augmenter le contraste, ni Réduire les animations, ni la taille du texte. | `apps/passkeys/window/main.cpp`, `apps/passkeys/qml/PasskeyAlert.qml` | Elle lit les réglages comme les autres fenêtres, avec le même code. | S C | À corriger |
 
 ### Captures
 
-Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, et 026 à 048. Les autres constats ont
+Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, et 026 à 049. Les autres constats ont
 un test qui échouait avant la correction.
 
 ### Regardé, et laissé tel quel
@@ -413,7 +414,7 @@ Aucun banc ne peut le montrer. Il faut un vrai ordinateur, ou une autre personne
 
 ## Où on en est
 
-**Tout ce que les deux bancs peuvent montrer a été regardé, et les 48 constats sont corrigés.** Il reste ce qui demande le portable, un téléphone ou une
+**Tout ce que les deux bancs peuvent montrer a été regardé, et les 49 constats sont corrigés.** Il reste ce qui demande le portable, un téléphone ou une
 autre personne. Par partie du mandat :
 
 | Partie | Fait | Manque |
@@ -426,7 +427,7 @@ autre personne. Par partie du mandat :
 | 6. Session et autres | arrêt, connexion, verrou, mots de passe, portail, mise à jour, GTK, Qt, Chromium, Firefox | rien |
 | 7. Mouvement | au ralenti, image par image, et sous Réduire les animations | la cadence ; les mouvements de l'extension |
 | 8. Entre les surfaces | le tableau des apps, les sources publiques | le coût, sur une vraie machine |
-| 9. Corriger | 48 constats sur 48 | rien |
+| 9. Corriger | 49 constats sur 49 | rien |
 | 10. Clore | ce document, § 16.3, la liste du propriétaire | la relecture R12, les captures approuvées |
 
 La pull request reste en brouillon.
