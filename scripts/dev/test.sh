@@ -551,6 +551,13 @@ if want logic; then
   python3 -I tests/ci/kde_colors.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/kde_colors.py "$rc" PASS
+  # The Qt widget style (ADR-0129): no literal in its sources, every generated value used, its texts and glyphs at A2, the names that lead to it.
+  # What it draws is tests/integration/qt_controls.sh.
+  rc=0
+  python3 -I tests/ci/qt_style_tokens.py --selftest || rc=1
+  python3 -I tests/ci/qt_style_tokens.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/qt_style_tokens.py "$rc" PASS
   # The symbols of Grassfield Glyphs (R-4.9.2, ADR-0122: three sizes, two weights, as branding/glyphs drew them): the readers on samples,
   # then every shipped file.
   rc=0

@@ -1362,7 +1362,7 @@ apply to every app.
 - AP6 Qt apps under the session's portal theme (ADR-0054) take Grassfield's palette from the platform-theme plugin, made from the
   tokens for the portal's appearance and accent and followed at each change: window and views `windowBackground` (Q-48), text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
-  the `Accent` role; no widget class keeps a palette of the gtk3 base. With Increase Contrast the placeholder takes the text
+  the `Accent` role; menus and tool tips are on `groupFill`; no widget class keeps a palette of the gtk3 base. With Increase Contrast the placeholder takes the text
   colour, the borders their stronger opacity, and Qt is told that high contrast is asked for (GF-RQ-104).
 - AP6b Text Size (Accessibility > Display) reaches Qt apps from elsewhere: the theme's fonts are the base theme's multiplied by the
   portal's `text-scaling-factor` (GTK and Electron read it themselves, Qt does not), at the start and live (a theme change, then an
@@ -1378,6 +1378,16 @@ apply to every app.
   Breeze in between. A scheme the user chose in an app's own menu (their `kdeglobals`, `[UiSettings] ColorScheme`) stays;
   no file of the user's is read or written; outside the session the plugin is not loaded and KDE apps keep KDE's colours.
   Schemes not installed: one warning on the app's stderr, KDE's colours.
+- AP6c Qt Widgets and KDE apps of the session draw their controls in the shapes of Grassfield.Ui (ADR-0129, owner decision Q-196), by a Qt
+  style with the key `grassfield` (`packaging/qt-platform-theme/style/`, over Qt's Fusion; its values are written from the tokens in
+  `QtStyleTokens.hpp`): buttons, check boxes, radio buttons, fields, sliders, dials, progress bars and scroll bars, tabs, menus and menu bars, lists, trees and their
+  headers, group boxes, tool and status bars, tool tips; the focus ring 3 px outside the control, for the keyboard only (R-8.3). The
+  colours are those of the palette the app gives each control, so AP6, AP6a and a colour of the app's own hold; appearance, accent, Increase Contrast, Reduce
+  Motion (Qt 6.12) and Text Size are followed live. The platform theme names the style to Qt, with Fusion behind it; KDE apps, which ask
+  KDE, read its name in `/usr/share/grassfield/xdg-config/kdeglobals` (`[KDE] widgetStyle=grassfield`), which only the Grassfield session has in
+  its `XDG_CONFIG_DIRS`. Whatever the user chose wins: an app's own style setting, their `~/.config/kdeglobals`, `-style`,
+  `QT_STYLE_OVERRIDE`. No file of the user's is written. Style missing, or built for a later Qt: Fusion (Breeze in a KDE app where it is
+  installed), without a message. The shell, the lock screen and the login screen do not load it.
 
 ### Acceptance criteria
 - A-AP1 (L0) the real xdg-desktop-portal 1.22.1 on a private bus, the session's routing directory first in its
@@ -1406,6 +1416,11 @@ apply to every app.
   follows a change live (no Breeze at any palette change), the -hc scheme with Increase Contrast; a user's chosen scheme stays
   and their `kdeglobals` is unchanged, none is written; Hyprland first gives KDE's own colours; missing schemes warn
   (`tests/integration/qt_platform_theme.sh` K, KWrite and KCalc captured in light and dark with `GRASSFIELD_CAPTURE_DIR`).
+- A-AP3c (L0) the widget style: no size, opacity or colour written in its sources, every text 4.5:1 and every mark, ring and line 3:1 on the window's, a group's and a
+  sidebar's ground in every accent and both appearances, the names that lead to it agree (`tests/ci/qt_style_tokens.py`). Drawn by a Qt Widgets app in light, in
+  dark and with Increase Contrast at 1, 1.25 and 2, the controls measure the tokens, each side on a device pixel, and Fusion fails the same measure; French and
+  right to left; each change of the portal's gives the picture of a fresh start; the ring for Tab and not for a click; the session's style, the user's, the
+  one of an app outside the session, the three fallbacks, and a KDE app in each of these cases, with nothing written in its home (`tests/integration/qt_controls.sh`).
 - A-AP4 (L0) crash: the backend killed, the next read through the real frontend activates it again and returns Grassfield's
   values, and the new process signals the next change; with a frontend that never answers, the backend still starts (no GUI,
   no wait) (scenarios 3, 5); a backend whose activation fails when the frontend starts is left out by that frontend for good
@@ -1438,7 +1453,9 @@ directly follow the user's GTK theme, not the Grassfield appearance; GTK 3 and G
 the portal may meet x-d-p-gtk's app chooser where the portal asks (step 5 replaces it); libadwaita snaps the accent to its
 nine accents; the text highlight setting (`accent.highlight`)
 does not reach GTK apps, whose selected text uses the accent (decision 2b-6); Qt 5 apps keep Qt 5's own look (ADR-0054,
-amendment of 2026-12-29); after x-d-p-gtk signals a dconf change, apps see its value for
+amendment of 2026-12-29), and a Qt 6 app that names its own style, paints a control itself or gives it a style sheet keeps that; KDE's QML
+apps (Kirigami) take the colours and the style's buttons, fields, sliders and tabs, but draw their menus, tool tips, switches, group boxes and list rows
+themselves; after x-d-p-gtk signals a dconf change, apps see its value for
 an instant before Grassfield's (decision 2b-13); with Increase Contrast the fields, buttons and tabs of GTK 3 and GTK 4 apps keep GTK's
 high-contrast drawing; the marks in GTK's menus and the round boxes of its selection mode keep the toolkit's
 drawing; an app in a sandbox (Flatpak) sees neither the themes nor the sheet, so it has the portal's appearance and accent and the

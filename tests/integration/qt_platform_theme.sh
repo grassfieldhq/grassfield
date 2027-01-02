@@ -153,7 +153,8 @@ if hc:
     p["placeholder"] = p["ink"]
 for key, role in (("window", "groundWindow"), ("text", "ink"), ("base", "groundView"), ("button", "buttonBg"), ("highlight", "selection"),
                   ("highlighted-text", "selectionText"), ("accent", "accent"), ("link", "link"), ("placeholder", "placeholder"),
-                  ("inactive-highlight", "inactiveSelection"), ("disabled-text", "textSecondary"), ("border", "border")):
+                  ("inactive-highlight", "inactiveSelection"), ("disabled-text", "textSecondary"), ("border", "border"),
+                  ("menu", "groundCard"), ("tip", "groundCard")):
     print(f"{key}={p[role].lower()}")' "$root/ui/tools/gen-gtk-themes.py" "$@"
 }
 # matches <expected lines> <probe output>: every role within one step per channel
@@ -171,8 +172,8 @@ run_probe "${gdk[@]}" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=
 desc="A3 xdgdesktopportal: the plugin returns a theme with gtk3's font [rc $rc, created $(val created): $(val font); A1: $ref_font]"
 check bash -c '[[ $1 == 0 && $2 == 1 && $3 == "$4" ]]' _ "$rc" "$(val created)" "$(val font)" "$ref_font"
 got=$(matches "$(expected blue 1)" "$d/probe.out")
-desc="A3 ... and Grassfield's palette of the portal's appearance and accent (dark, blue): window, text, views, buttons, selection, accent, link, placeholder, inactive selection from the tokens; dark colour scheme; no palette of a widget class [$got; window $(val window), highlight $(val highlight), scheme $(val theme-color-scheme), menu $(val menu-palette)]"
-check bash -c '[[ $1 == all && $2 == 2 && $3 == 0 ]]' _ "$got" "$(val theme-color-scheme)" "$(val menu-palette)"
+desc="A3 ... and Grassfield's palette of the portal's appearance and accent (dark, blue): window, text, views, buttons, selection, accent, link, placeholder, inactive selection from the tokens, menus and tool tips on the cards' ground; dark colour scheme; no palette of another widget class [$got; window $(val window), highlight $(val highlight), scheme $(val theme-color-scheme), others $(val class-palettes)]"
+check bash -c '[[ $1 == all && $2 == 2 && $3 == 0 ]]' _ "$got" "$(val theme-color-scheme)" "$(val class-palettes)"
 printf '{"appearance": "light", "accent": {"color": "multicolor"}}\n' >"$d/gfconfig/grassfield.json"
 sleep 1
 run_probe "${gdk[@]}" QT_QPA_PLATFORMTHEME=xdgdesktopportal XDG_CURRENT_DESKTOP=$desktop -- --theme-plugin "$plug"

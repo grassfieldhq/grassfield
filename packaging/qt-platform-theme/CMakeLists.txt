@@ -27,3 +27,6 @@ install(TARGETS grassfield-qt-theme LIBRARY DESTINATION lib/qt6/plugins/platform
 # plugin is built on).
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/qt-version "${Qt6_VERSION}\n")
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/qt-version DESTINATION share/grassfield/qt-platform-theme)
+
+# The widget style the platform theme names (ADR-0129).
+add_subdirectory(style)

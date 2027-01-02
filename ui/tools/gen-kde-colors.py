@@ -23,7 +23,7 @@ one palette under the Grassfield title bar):
   Selection     the selection pair (the light accent and its text colour; color.selectionDark in the dark appearance), every
                 text role in the selection's text colour; a window that is not active selects in inactiveSelection with the
                 text colour ([Colors:Selection][Inactive], R-4.1.8; the inactive effects are off)
-  Tooltip       windowBackground (the plugin's ToolTipBase)
+  Tooltip       groupFill, a surface above the window, as the plugin's ToolTipBase and the GTK themes' popovers (ADR-0129)
   Header        the title bar of the compositor plugin (titlebar.background*), active and inactive alike
   Complementary the dark appearance's window and text in both appearances (Plasma's dark surfaces)
 Text roles on each ground: normal the text colour; inactive windowTextSecondary (the text colour with Increase Contrast, as the
@@ -110,7 +110,7 @@ def scheme(tokens, name, dark, hc):
         "Window": colour_set(tokens, name, dark, hc, window, gtk.mix(window, fill, stripe), focus, accent),
         "View": colour_set(tokens, name, dark, hc, view, gtk.mix(view, fill, stripe), focus, accent),
         "Button": colour_set(tokens, name, dark, hc, p["buttonBg"], p["buttonBg"], focus, accent),
-        "Tooltip": colour_set(tokens, name, dark, hc, view, view, focus, accent),
+        "Tooltip": colour_set(tokens, name, dark, hc, p["groundCard"], p["groundCard"], focus, accent),
         "Header": colour_set(tokens, name, dark, hc, p["groundTitlebar"], window, focus, accent),
     }
     selection = {"BackgroundNormal": p["selection"], "BackgroundAlternate": p["selection"]}

@@ -291,7 +291,8 @@ build() {
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DGRASSFIELD_BUILD_TESTS=ON
   cmake --build "$srcdir/prompter-build"
   # Qt platform-theme plugin (ADR-0054): "grassfield", the base theme of Qt's xdgdesktopportal theme, built on Qt's private API
-  # against the qt6-base this build records in BUILD-DEPS; the session uses it only with the same Qt major.minor.
+  # against the qt6-base this build records in BUILD-DEPS; the session uses it only with the same Qt major.minor. With it, the
+  # widget style of the same name (ADR-0129), on Qt's public API.
   cmake -S "$(_root)/packaging/qt-platform-theme" -B "$srcdir/qt-platform-theme-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/qt-platform-theme-build"
@@ -655,7 +656,8 @@ package_grassfield-desktop() {
   # /usr/lib/grassfield/grassfield-askpass (run by udiskie in grassfield-automount.service, step 9c).
   DESTDIR="$pkgdir" cmake --install "$srcdir/prompter-build"
   # Qt platform-theme plugin (ADR-0054): /usr/lib/qt6/plugins/platformthemes/libgrassfield-qt-theme.so and the Qt release it was
-  # built for, /usr/share/grassfield/qt-platform-theme/qt-version (config/hypr/grassfield/qttheme.lua reads both at login).
+  # built for, /usr/share/grassfield/qt-platform-theme/qt-version (config/hypr/grassfield/qttheme.lua reads both at login); the
+  # widget style it names (ADR-0129): /usr/lib/qt6/plugins/styles/libgrassfield-qt-style.so.
   DESTDIR="$pkgdir" cmake --install "$srcdir/qt-platform-theme-build"
 
   # Grassfield Settings app (M4).
@@ -770,8 +772,9 @@ package_grassfield-desktop() {
 
   # The session icon theme grassfield-icons (ADR-0017) is its own package (a dependency): it also carries Grassfield's own
   # generic phone, tablet and media player glyphs under the names of the Apple device pictures of Breeze and Adwaita (E27).
-  # Session environment for uwsm (Grassfield desktop name only): Qt icon theme, the GTK dconf profile, the fontconfig file and
-  # the session's kwalletrc (read through XDG_CONFIG_DIRS; ADR-0035 Q17-b).
+  # Session environment for uwsm (Grassfield desktop name only): Qt icon theme, the GTK dconf profile, the fontconfig file, the
+  # session's kwalletrc and the kdeglobals that names the widget style to KDE apps (both read through XDG_CONFIG_DIRS, below the
+  # user's own; ADR-0035 Q17-b, ADR-0129).
   install -Dm644 "$root/packaging/uwsm/env-grassfield" "$pkgdir/usr/share/uwsm/env-grassfield"
   # Sticky Keys (ADR-0097): an extension folder of xkeyboard-config, which libxkbcommon 1.13 reads after the rules in use.
   install -Dm644 "$root/packaging/xkb/grassfield/compat/grassfield" "$pkgdir/usr/share/xkeyboard-config.d/grassfield/compat/grassfield"
@@ -780,6 +783,7 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/dconf/profile-local" "$pkgdir/usr/share/grassfield/dconf/profile-local"
   install -Dm644 "$root/packaging/fontconfig/fonts.conf" "$pkgdir/usr/share/grassfield/fontconfig/fonts.conf"
   install -Dm644 "$root/packaging/xdg-config/kwalletrc" "$pkgdir/usr/share/grassfield/xdg-config/kwalletrc"
+  install -Dm644 "$root/packaging/xdg-config/kdeglobals" "$pkgdir/usr/share/grassfield/xdg-config/kdeglobals"
   # fcitx5's quick phrases and clipboard list open on no key in this session (Super+; is Emoji & Characters).
   install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg-config/fcitx5/conf" "$root"/packaging/xdg-config/fcitx5/conf/*.conf
   # Text opens in a graphical editor in this session, whatever a person chose winning (owner decision Q-63).

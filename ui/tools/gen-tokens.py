@@ -12,7 +12,8 @@ The Settings portal backend (ADR-0035 D-8) publishes the accent colour to other 
 ui/Grassfield/Ui/Accent.js (multicolor = the palettes' own `accent`, then `color.accentLight` / `color.accentDark`) are
 written to apps/portal-settings/src/PaletteTokens.hpp.
 The Qt platform-theme plugin (ADR-0054) serves a palette made from the tokens: its neutrals, opacities and accents are written
-to packaging/qt-platform-theme/src/QtPaletteTokens.hpp.
+to packaging/qt-platform-theme/src/QtPaletteTokens.hpp. Its widget style (ADR-0129) draws the controls of Qt apps: their sizes,
+radii, opacities and inks, and the outlines of the symbols in them, are written to packaging/qt-platform-theme/style/QtStyleTokens.hpp.
 The cursor theme is built by a shell script, also at runtime for the pointer colours (ADR-0014): the `cursor` group is written
 as shell assignments to branding/cursors/tokens.sh, which branding/cursors/build.sh sources (colours, the rim, the arrow, the
 busy arc, the XCursor sizes: no design value written in the script).
@@ -40,6 +41,31 @@ PLUGIN_TOKENS = ("motion.foldDuration", "motion.foldTravel", "motion.restoreDura
                  "typography.titleSize")
 PORTAL_DST = UI.parent / "apps" / "portal-settings" / "src" / "PaletteTokens.hpp"
 QT_THEME_DST = UI.parent / "packaging" / "qt-platform-theme" / "src" / "QtPaletteTokens.hpp"
+QT_STYLE_DST = UI.parent / "packaging" / "qt-platform-theme" / "style" / "QtStyleTokens.hpp"
+SYMBOLS = UI.parent / "branding" / "icons" / "symbolic" / "16"  # the drawings for 16 px (ADR-0122)
+# What the Qt widget style (ADR-0129) reads, by the name it has in C++: numbers, and levels (a value and its Increase Contrast one).
+QT_STYLE_NUMBERS = {
+    "buttonHeight": "control.buttonHeight", "buttonMinWidth": "control.buttonMinWidth", "buttonPadding": "spacing.lg", "gap": "spacing.xs", "pad": "spacing.sm",
+    "fieldHeight": "control.fieldHeight", "fieldPadding": "spacing.sm", "stepperWidth": "control.stepperWidth", "stepperInset": "control.stepperInset",
+    "comboPadding": "spacing.md", "chevronSize": "control.chevronSize", "boxSize": "control.checkBoxSize", "boxGap": "control.checkBoxGap",
+    "markInset": "control.checkMarkInset", "borderWidth": "control.borderWidth", "focusOutline": "control.focusOutline", "focusGap": "control.focusGap",
+    "focusMinContrast": "control.focusRingMinContrast", "sliderHeight": "control.sliderHeight", "knobWidth": "control.sliderKnobWidth",
+    "knobHeight": "control.sliderKnob", "knobShadowBlur": "control.knobShadowBlur", "knobShadowOffset": "control.knobShadowOffsetY", "stopSize": "control.sliderStopSize",
+    "stopOffset": "control.sliderStopOffset", "lineThickness": "horizon.thickness", "sweepFraction": "horizon.sweepFraction", "sweepDuration": "horizon.sweepDuration",
+    "thumbWidth": "control.scrollbarWidth", "thumbInset": "control.scrollbarInset", "thumbMinLength": "control.scrollbarMinLength",
+    "thumbOpacity": "control.scrollbarThumbOpacity", "thumbPressedOpacity": "control.scrollbarPressedOpacity", "segmentInset": "control.segmentPillInset",
+    "dividerHeight": "control.segmentDividerHeight", "segmentPadding": "spacing.md", "tabHeight": "files.tabHeight", "tabTrackOpacityLight": "files.tabTrackOpacityLight", "tabPillOpacityLight": "files.tabPillOpacityLight", "tabCloseSize": "control.chevronSize",
+    "closeSpan": "control.closeSpan", "glyphStroke": "window.capsuleGlyphStroke", "zoomSpan": "window.capsuleZoomSpan", "zoomRadius": "window.capsuleZoomRadius",
+    "menuPadding": "menu.padding", "menuRow": "menu.itemHeight", "menuMinWidth": "menu.minWidth", "menuItemPadding": "menu.itemPadding", "menuCheckInset": "menu.checkInset",
+    "menuIcon": "menu.iconSize", "menuSeparator": "menu.separatorHeight", "menuShortcutGap": "menu.shortcutGap", "menuScroller": "menu.scrollStrip",
+    "menuOverlap": "menu.submenuOverlap", "barHeight": "menubar.height", "barItemPadding": "menubar.itemPadding", "rowHeight": "files.listRowHeight",
+    "headerHeight": "files.listHeaderHeight", "tipPaddingX": "control.tooltipPaddingX", "tipPaddingY": "control.tooltipPaddingY",
+    "radiusControl": "radius.control", "radiusSmall": "radius.small", "radiusRow": "radius.highlight", "radiusMenu": "radius.menu", "radiusGroup": "radius.group",
+    "titleWeight": "typography.titleWeight", "menuSize": "typography.menuSize", "captionSize": "typography.captionSize", "hoverOpacity": "material.hoverOpacity", "pressedOpacity": "control.pressedOpacity", "disabledOpacity": "material.disabledOpacity",
+    "onFactor": "material.hoverActiveFactor", "knobShadowOpacity": "control.knobShadowOpacity", "stopOpacity": "control.sliderStopOpacity",
+    "bandOpacity": "files.rubberBandOpacity"}
+QT_STYLE_LEVELS = {"borderOpacity": "material.borderOpacity", "offEdgeOpacity": "control.offEdgeOpacity", "trackOpacity": "horizon.trackOpacity"}
+QT_STYLE_MARKS = ("checkmark", "minus", "chevron-down", "chevron-right", "chevron-up-down")
 CURSOR_DST = UI.parent / "branding" / "cursors" / "tokens.sh"
 PLYMOUTH_DST = UI.parent / "packaging" / "plymouth" / "tokens.sh"
 
@@ -374,7 +400,7 @@ def generate_qt_theme(data):
             f"inline constexpr Neutrals k{appearance.capitalize()}{{{hex6(c['windowBackground'])}, {hex6(c['windowBackground'])}, "
             f"{hex6(c['text'])}, {hex6(c['windowTextSecondary'])}, {hex6(c['fieldPlaceholder'])}, {hex6(c['fill'])}, "
             f"{hex6(c['hover'])}, {hex6(c['materialBorder'])}, {hex6(c['separator'])}, {hex6(c['inactiveSelection'])}, "
-            f"{hex6(color[accents]['blue'])}, {fill_opacity}, {material['borderOpacity']['value']}, "
+            f"{hex6(color[accents]['blue'])}, {hex6(c['groupFill'])}, {fill_opacity}, {material['borderOpacity']['value']}, "
             f"{material['borderOpacity']['increaseContrast']}, "
             f"{material['hoverOpacity']['value']}, {separator_opacity}, {data['files']['stripeOpacity']['value']}}};")
     rows = []
@@ -411,6 +437,7 @@ def generate_qt_theme(data):
         "    uint32_t separator;         // laid at separatorOpacity",
         "    uint32_t inactiveSelection; // a window that is not active (R-4.1.8)",
         "    uint32_t link;              // one blue in every accent",
+        "    uint32_t card;              // groupFill: menus, the lists of combo boxes and tool tips, the ground of the GTK themes' popovers",
         "    double fillOpacity;",
         "    double borderOpacity;",
         "    double borderOpacityContrast; // the same with Increase Contrast",
@@ -437,6 +464,128 @@ def generate_qt_theme(data):
         "",
         "} // namespace grassfield::qttheme::tokens",
     ]
+    return "\n".join(out) + "\n"
+
+
+def symbol_outline(name):
+    """The outline of a symbol (path data of absolute M, L, C and Z, what branding/glyphs/build.py writes), as the steps of a QPainterPath:
+    one row of a command (0 move, 1 line, 2 curve, 3 close) and six numbers each."""
+    svg = (SYMBOLS / f"{name}.svg").read_text()
+    found = re.findall(r' d="([^"]+)"', svg)
+    if len(found) != 1 or 'viewBox="0 0 24 24"' not in svg:
+        raise SystemExit(f"{name}.svg: one outline in a box of 24 is expected")
+    rows = []
+    for command, text in re.findall(r"([A-Za-z])([^A-Za-z]*)", found[0]):
+        numbers = re.findall(r"-?\d+(?:\.\d+)?", text)
+        size = {"M": 2, "L": 2, "C": 6, "Z": 0}.get(command)
+        if size is None:
+            raise SystemExit(f"{name}.svg: the command {command} is not read here")
+        for i in range(0, max(len(numbers), 1), max(size, 1)):
+            rows.append("    {" + ", ".join([str("MLCZ".index(command)), *numbers[i:i + size]] + ["0"] * (6 - size)) + "},")
+    return rows
+
+
+def generate_qt_style(data):
+    """The tokens of the Qt widget style (ADR-0129, packaging/qt-platform-theme/style): the sizes, radii and opacities of the controls, the inks of
+    each appearance, every accent with the horizon line's colour, and the outlines of the symbols the controls wear."""
+    color, material, control = data["color"], data["material"], data["control"]
+
+    def hex6(leaf):
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", str(leaf["value"])):
+            raise SystemExit("tokens.json: a colour of the Qt style is a #rrggbb colour")
+        return "0x" + leaf["value"][1:].upper()
+
+    def level(leaf):
+        return f"{{{leaf['value']}, {leaf['increaseContrast']}}}"
+
+    out = [
+        "#pragma once",
+        "",
+        "// GENERATED by ui/tools/gen-tokens.py from ui/tokens/tokens.json and branding/icons/symbolic/16. Do not edit.",
+        "// The Qt widget style (ADR-0129): what its controls are drawn with (docs/design-system.md sections 12.6 to 12.8 and 12.22). Each name",
+        "// is followed by its token.",
+        "",
+        "#include <cstdint>",
+        "",
+        "namespace grassfield::qtstyle::tokens {",
+        "",
+        "// A value, and the one it has with Increase Contrast.",
+        "struct Level {",
+        "    double normal;",
+        "    double contrast;",
+        "};",
+        "",
+    ]
+    for name, path in QT_STYLE_NUMBERS.items():
+        number = leaf_at(data, path)["value"]
+        out.append(f"inline constexpr {'double' if isinstance(number, float) else 'int'} {name} = {number}; // {path}")
+    for name, path in QT_STYLE_LEVELS.items():
+        out.append(f"inline constexpr Level {name}{level(leaf_at(data, path))}; // {path}")
+    curve = leaf_at(data, "motion.curveStandard")["value"]
+    out.append(f"inline constexpr double curveStandard[] = {{{', '.join(str(v) for v in curve[:4])}}}; // motion.curveStandard: the two control points")
+    out += [
+        "",
+        "// The inks of an appearance, each laid over what is under it at an opacity.",
+        "struct Appearance {",
+        "    uint32_t text;",
+        "    uint32_t textSecondary;     // windowTextSecondary",
+        "    uint32_t textOnFill;        // textSecondary: quieter text on a track, where windowTextSecondary is too faint (A2)",
+        "    uint32_t fill;",
+        "    uint32_t hover;",
+        "    uint32_t border;            // materialBorder",
+        "    uint32_t separator;",
+        "    uint32_t shadow;",
+        "    uint32_t knob;",
+        "    uint32_t knobPressed;",
+        "    uint32_t chip;              // chipFill: the pill of a document's tab",
+        "    double fillOpacity;",
+        "    double inactiveFillOpacity; // what is on in a window that is not active",
+        "    Level separatorOpacity;",
+        "};",
+        "",
+    ]
+    for appearance, fill, inactive, separator in (("light", "fillOpacityLight", "inactiveFillOpacity", "separatorOpacityLight"),
+                                                  ("dark", "fillOpacity", "inactiveFillOpacityDark", "separatorOpacity")):
+        c = color[appearance]
+        inks = ", ".join(hex6(c[k]) for k in ("text", "windowTextSecondary", "textSecondary", "fill", "hover", "materialBorder", "separator", "shadow", "knob", "knobPressed", "chipFill"))
+        out.append(f"inline constexpr Appearance k{appearance.capitalize()}{{{inks}, {material[fill]['value']}, {control[inactive]['value']}, {level(material[separator])}}};")
+    out += [
+        "",
+        "// An accent and its text colour in each appearance, and the horizon line's colour with it (Accent.js accentLine); what it selects with",
+        "// (color.selectionDark in the dark appearance).",
+        "struct Accent {",
+        "    uint32_t accent;",
+        "    uint32_t text;",
+        "    uint32_t line;",
+        "    uint32_t selection;",
+        "};",
+        "",
+        "inline constexpr Accent kAccents[] = {",
+    ]
+    for name in accent_names(data):
+        for appearance, group in (("light", "accentLight"), ("dark", "accentDark")):
+            if name == "multicolor":
+                accent, text, line = (color[appearance][k] for k in ("accent", "accentText", "accentLine"))
+            else:
+                accent, text = color[group][name], color[group][name + "Text"]
+                line = color["accentInkLight"].get(name, accent) if appearance == "light" else accent
+            selection = accent if appearance == "light" else color["selectionDark"][name]
+            out.append(f"    {{{hex6(accent)}, {hex6(text)}, {hex6(line)}, {hex6(selection)}}}, // {name}, {appearance}")
+    out += [
+        "};",
+        "",
+        "// The symbols (Grassfield Glyphs, ADR-0122) in their box of kMarkGrid: a command (0 move, 1 line, 2 curve, 3 close) and its points.",
+        "inline constexpr int kMarkGrid = 24;",
+        "struct Step {",
+        "    int command;",
+        "    double x1, y1, x2, y2, x3, y3;",
+        "};",
+        "",
+    ]
+    for name in QT_STYLE_MARKS:
+        constant = "k" + "".join(part.capitalize() for part in name.split("-"))
+        out += [f"inline constexpr Step {constant}[] = {{", *symbol_outline(name), "};"]
+    out += ["", "} // namespace grassfield::qtstyle::tokens"]
     return "\n".join(out) + "\n"
 
 
@@ -651,6 +800,7 @@ def main():
     outputs = ((DST, generate(data), "ui/Grassfield/Ui/Tokens.qml"), (PLUGIN_DST, generate_plugin(data), "compositor/src/core/ThemeTokens.hpp"),
                (PORTAL_DST, generate_portal(data), "apps/portal-settings/src/PaletteTokens.hpp"),
                (QT_THEME_DST, generate_qt_theme(data), "packaging/qt-platform-theme/src/QtPaletteTokens.hpp"),
+               (QT_STYLE_DST, generate_qt_style(data), "packaging/qt-platform-theme/style/QtStyleTokens.hpp"),
                (CURSOR_DST, generate_cursors(data), "branding/cursors/tokens.sh"),
                (PLYMOUTH_DST, generate_plymouth(data), "packaging/plymouth/tokens.sh"))
     if "--check" in sys.argv[1:]:

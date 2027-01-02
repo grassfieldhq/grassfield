@@ -49,7 +49,7 @@ The GTK apps got the shapes of Grassfield.Ui's controls on the same day. Qt's an
 | What the style stands on | `QProxyStyle` over Fusion | Fusion is in QtWidgets itself: always there, complete, without an asset. `QCommonStyle` draws a part of the controls only, and each of the others would be a hole |
 | How large a control is | What its content needs, and the token at least | An app's window is laid out by its author with Fusion or Breeze. A button of 24 px stands where one of 25 stood; text that grew with Text Size is never cut |
 | The height of a list's row | `files.listRowHeight` at least, and the text's where it is taller | As Files' list. Fusion gives a row its text and nothing more, and the rounded plate of a selection would touch the letters |
-| Menus and tool tips | On `groupFill`, the ground of the GTK themes' popovers | A surface above the window is raised, and R-5.1.5's Mist needs a blur that an app's own window cannot ask for |
+| Menus and tool tips | On `groupFill`, the ground of the GTK themes' popovers | A surface above the window is raised, and the Mist (R-5.2.1) needs a blur that an app's own window cannot ask for |
 | A frame that touches the window's sides | No sides and no corners, a hairline where it meets a bar | A rounded frame in a square window leaves four holes |
 | The corners of a menu and of a tooltip | A translucent window, its corners clear | Nothing behind the corner shows as a black square; no mask, whose edge is a staircase |
 | The selected row of a window that is not active | `inactiveSelection` and the text colour | R-4.1.8, as in Grassfield's apps |
