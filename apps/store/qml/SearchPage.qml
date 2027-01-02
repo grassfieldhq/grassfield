@@ -72,7 +72,6 @@ ScrollPage {
         height: implicitHeight
         padding: Tokens.storeEmptyTop
         scene: root.listState === "loading" ? "" : "search"
-        busy: root.listState === "loading"
         alert: root.listState !== "loading"
         text: root.listState === "loading" ? qsTr("Loading apps…")
             : root.listState === "offline" ? qsTr("This computer is offline")

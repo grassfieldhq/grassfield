@@ -246,7 +246,8 @@ TestCase {
         tryCompare(page(), "searching", false);
         tryVerify(() => said().visible);
         compare(said().text, "Loading apps…");
-        verify(said().busy);
+        // The words under one progress, the toolbar's horizon line: no spinner beside it (VQ-099).
+        verify(!said().busy && find(t.win.contentItem, i => i.objectName === "storePageLoading").visible);
         verify(said().detail.indexOf("“zz”") >= 0);
         compare(said().actionText, "");
         t.backend.refreshing = false;

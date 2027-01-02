@@ -646,10 +646,9 @@ Window {
                 onTriggered: loadingNote.delayed = true
             }
 
-            // The shared StateMessage, busy (UI audit of 2026-12-12, K8): the Spinner over its one line.
+            // The words alone: the horizon line of the toolbar says that the page loads (pageLoading), and one progress is enough.
             StateMessage {
                 anchors.fill: parent
-                busy: loadingNote.visible
                 text: qsTr("Loading apps…")
             }
         }
