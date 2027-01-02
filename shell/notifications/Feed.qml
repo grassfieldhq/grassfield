@@ -395,9 +395,11 @@ Variants {
                 property real menuX: 0
                 property real menuY: 0
                 property Item menuReturn: null
-                // Room left of the cards for the x of a card, which sticks out of its top-left corner (the list is that
-                // much wider and taller; the cards keep their place), and for the keyboard ring round that x: the list clips.
-                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3) + Tokens.controlFocusOutline
+                // Room round the cards for what stands out of them, which the list would cut (the list is that much larger; the cards keep
+                // their place): the keyboard's ring on every side, and left of them and over them the x of a card, out of its top-left
+                // corner, with the ring round that x.
+                readonly property int ringRoom: Math.ceil(PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio)))
+                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3) + panelItem.ringRoom
 
                 function openWidgetMenu(tile: Item, x: real, y: real, entry: var): void {
                     const p = tile.mapToItem(panelItem, x, y);
@@ -558,7 +560,7 @@ Variants {
                     id: list
                     x: -panelItem.gutter
                     y: countdowns.y + countdowns.height + Tokens.notificationBannerGap - panelItem.gutter
-                    width: parent.width + panelItem.gutter
+                    width: parent.width + panelItem.gutter + panelItem.ringRoom
                     host: hostItem
                     panel: panelItem
                     editTarget: editPill
@@ -580,7 +582,7 @@ Variants {
                     readonly property real filled: Math.min(contentHeight + topMargin, height)
                     containmentMask: QtObject {
                         function contains(point: point): bool {
-                            return point.x >= 0 && point.x < list.width && point.y >= 0 && point.y < list.filled;
+                            return point.x >= 0 && point.x < list.width - panelItem.ringRoom && point.y >= 0 && point.y < list.filled;
                         }
                     }
                     footer: widgetsArea
@@ -600,6 +602,7 @@ Variants {
                         width: list.width
                         leftPadding: panelItem.gutter
                         topPadding: Widgets.center.length > 0 ? Tokens.spacingMd : 0
+                        bottomPadding: Widgets.center.length > 0 ? panelItem.ringRoom : 0
                         onYChanged: list.bumpTick()
                         // The widgets glide with the cards above them: they jumped to their place while the cards were on their way, and the
                         // button under them went over them (VQ-066).
@@ -616,7 +619,7 @@ Variants {
                         }
 
                         Flow {
-                            width: parent.width - panelItem.gutter
+                            width: parent.width - panelItem.gutter - panelItem.ringRoom
                             spacing: Tokens.widgetGap
 
                             Repeater {
@@ -628,7 +631,7 @@ Variants {
                                     required property var modelData
 
                                     entry: modelData
-                                    cell: (list.width - panelItem.gutter - Tokens.widgetGap) / 2
+                                    cell: (list.width - panelItem.gutter - panelItem.ringRoom - Tokens.widgetGap) / 2
                                     shadowed: false
                                     // The column at rest, wherever the list scrolls the tile (audit B-13, as the cards).
                                     backdropRect: panelItem.restRect
@@ -642,11 +645,12 @@ Variants {
                                     onActiveFocusChanged: {
                                         if (!activeFocus)
                                             return;
-                                        const top = tile.mapToItem(list.contentItem, 0, 0).y;
+                                        const top = tile.mapToItem(list.contentItem, 0, 0).y - panelItem.ringRoom;
+                                        const bottom = top + tile.height + 2 * panelItem.ringRoom;
                                         if (top < list.contentY)
                                             list.contentY = top;
-                                        else if (top + tile.height > list.contentY + list.height)
-                                            list.contentY = top + tile.height - list.height;
+                                        else if (bottom > list.contentY + list.height)
+                                            list.contentY = bottom - list.height;
                                     }
                                 }
                             }

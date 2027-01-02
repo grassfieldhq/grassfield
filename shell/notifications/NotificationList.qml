@@ -13,7 +13,7 @@ import "CenterLogic.js" as CenterLogic
 // of its own. Layout positions are always the model's: a card whose place changed only animates a visual offset back to 0. Its
 // own file so that the tests (tests/shell/notif_center_list) run this very component.
 
-ListView {  // focus-ok: positionViewAtIndex goes to the whole card
+ListView {  // focus-ok: bring() below goes to the whole card
     id: list
 
     // The surface host (the column): blur surfaces (addSurface) and the hovered group (hoverApp, hoverCard).
@@ -208,7 +208,7 @@ ListView {  // focus-ok: positionViewAtIndex goes to the whole card
             id: emptySurface
             mistClass: "notification"
             x: list.panel.gutter
-            width: parent.width - list.panel.gutter
+            width: parent.width - list.panel.gutter - list.panel.ringRoom
             height: parent.height - Tokens.notificationBannerGap
             radius: Tokens.radiusBanner
             shadowEnabled: false
@@ -276,6 +276,14 @@ ListView {  // focus-ok: positionViewAtIndex goes to the whole card
         return list.Window.activeFocusItem;
     }
 
+    // The row in view, with the room over it of its x and of the keyboard's ring (its bottom padding is the room of the ring under it).
+    function bring(at: int): void {
+        list.positionViewAtIndex(at, ListView.Contain);
+        const row = list.itemAtIndex(at);
+        if (row && row.y - list.topMargin < list.contentY)
+            list.contentY = Math.max(list.originY, row.y) - list.topMargin;
+    }
+
     function delegateFor(key: string, bringIn: bool): var {
         for (let pass = 0; pass < 2; pass++) {
             for (let i = 0; i < list.count; i++) {
@@ -286,7 +294,7 @@ ListView {  // focus-ok: positionViewAtIndex goes to the whole card
             const at = bringIn ? list.shownRows().findIndex(r => r.key === key) : -1;
             if (at < 0)
                 break;
-            list.positionViewAtIndex(at, ListView.Contain);
+            list.bring(at);
             list.forceLayout();
         }
         return null;
@@ -585,7 +593,7 @@ ListView {  // focus-ok: positionViewAtIndex goes to the whole card
         }
         let d = list.at(t);
         if (!d) {
-            list.positionViewAtIndex(t, ListView.Contain);
+            list.bring(t);
             list.forceLayout();
             d = list.at(t);
         }
@@ -645,6 +653,10 @@ ListView {  // focus-ok: positionViewAtIndex goes to the whole card
             return;
         }
         dest.forceActiveFocus(reason);
+        // A card entered by its end (Shift+Tab: its x first) does not take the focus itself.
+        const at = list.regionOf(dest);
+        if (at >= 0 && at < list.count)
+            list.bring(at);
     }
 
     // Rows near the viewport stay alive so Tab can reach them.
@@ -873,7 +885,7 @@ ListView {  // focus-ok: positionViewAtIndex goes to the whole card
             readonly property bool hovered: rowHover.hovered
             readonly property bool live: item.nid >= 0
 
-            width: item.width - list.panel.gutter
+            width: item.width - list.panel.gutter - list.panel.ringRoom
             height: rowLoader.height
             activeFocusOnTab: true
             Accessible.role: Accessible.ListItem
@@ -914,7 +926,7 @@ ListView {  // focus-ok: positionViewAtIndex goes to the whole card
 
             onActiveFocusChanged: {
                 if (activeFocus)
-                    list.positionViewAtIndex(item.index, ListView.Contain);
+                    list.bring(item.index);
             }
 
             HoverHandler {

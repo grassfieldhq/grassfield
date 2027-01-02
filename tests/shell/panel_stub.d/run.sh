@@ -14,8 +14,8 @@ trap 'rm -rf "$tmp"' EXIT
 "$root/tests/shell/panel_stub.d/stage.sh" "$root" "$tmp/shell" "$@"
 # The harness: its harness.qml (the staged shell's shell.qml; not named shell.qml in the tree, where test.sh would run it
 # unstaged), files of its own for a staged module (NAME.d/<module>/, registered by <module>/qmldir.extra), and the desktop entries
-# of apps it counts on, whatever the machine has installed (NAME.d/applications/).
-cp -r "$root/tests/shell/$name.d/." "$tmp/shell/"
+# of apps it counts on, whatever the machine has installed (NAME.d/applications/). A link there is followed (a script it shares).
+cp -rL "$root/tests/shell/$name.d/." "$tmp/shell/"
 mv "$tmp/shell/harness.qml" "$tmp/shell/shell.qml"
 for extra in "$tmp"/shell/*/qmldir.extra; do
   [[ -f $extra ]] || continue

@@ -44,9 +44,9 @@ Dialog {
         root.index = Math.max(0, Math.min(root.pages.length - 1, at));
         // The ends with their margin, any other row whole.
         if (root.index === 0)
-            topics.positionViewAtBeginning();
+            topics.contentY = topics.originY - topics.topMargin;
         else if (root.index === root.pages.length - 1)
-            topics.positionViewAtEnd();
+            topics.contentY = Math.max(topics.originY - topics.topMargin, topics.originY + topics.contentHeight + topics.bottomMargin - topics.height);
         else
             topics.positionViewAtIndex(root.index, ListView.Contain);
         pageView.contentY = 0;
@@ -140,6 +140,7 @@ Dialog {
             // The topics.
             ListView {
                 id: topics
+                objectName: "helpTopics"
 
                 readonly property real rowHeight: Tokens.sidebarRowHeight
 

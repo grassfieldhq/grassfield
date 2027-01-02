@@ -23,7 +23,7 @@ FocusScope {
     property real pitch: 0
     // The name's baseline below the picture; it stays under both rings, the choice's and the keyboard's, whatever the text size.
     property real captionBaseline: 0
-    readonly property real usedBaseline: Math.max(root.captionBaseline, Math.ceil(root.ringPad + Tokens.controlFocusGap + Tokens.controlFocusOutline + PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) + captionMetrics.capitalHeight))
+    readonly property real usedBaseline: Math.max(root.captionBaseline, Math.ceil(root.ringPad + PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, root.pixelRatio) + PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) + captionMetrics.capitalHeight))
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073).
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     property Component picture: null

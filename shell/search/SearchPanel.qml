@@ -887,13 +887,14 @@ Variants {
                 // the focus ring to the chips, Left/Right move along them, Space or Return selects, Esc or Tab leaves.
                 Flickable {  // focus-ok: a row of chips, which goes to the one chosen
                     id: chipFlick
+                    // Room round the chips for the focus ring outside them (the row clips).
+                    readonly property real ringRoom: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                     visible: panel.chipsShown
-                    x: Tokens.searchFieldInset - Tokens.controlFocusOutline
-                    y: panel.fieldBlock - Tokens.controlFocusOutline
-                    width: panel.width - 2 * Tokens.searchFieldInset + 2 * Tokens.controlFocusOutline
-                    // Room around the chips for the focus ring outside them (the row clips).
-                    height: Tokens.launcherChipHeight + 2 * Tokens.controlFocusOutline
-                    contentWidth: chipRow.width + 2 * Tokens.controlFocusOutline
+                    x: Tokens.searchFieldInset - chipFlick.ringRoom
+                    y: panel.fieldBlock - chipFlick.ringRoom
+                    width: panel.width - 2 * Tokens.searchFieldInset + 2 * chipFlick.ringRoom
+                    height: Tokens.launcherChipHeight + 2 * chipFlick.ringRoom
+                    contentWidth: chipRow.width + 2 * chipFlick.ringRoom
                     contentHeight: height
                     clip: true
                     flickableDirection: Flickable.HorizontalFlick
@@ -904,8 +905,8 @@ Variants {
 
                     Row {
                         id: chipRow
-                        x: Tokens.controlFocusOutline
-                        y: Tokens.controlFocusOutline
+                        x: chipFlick.ringRoom
+                        y: chipFlick.ringRoom
                         spacing: Tokens.launcherChipGap
 
                         Repeater {

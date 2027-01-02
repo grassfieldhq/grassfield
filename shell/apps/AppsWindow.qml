@@ -506,7 +506,7 @@ Scope {
                     Flickable {  // focus-ok: a row of chips, which goes to the one chosen
                         id: chipFlick
 
-                        readonly property real ringRoom: Tokens.controlFocusOutline
+                        readonly property real ringRoom: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
 
                         x: panel.header.columnX - ringRoom
                         y: panel.header.chipsY - ringRoom

@@ -215,11 +215,12 @@ Window {
         // It cuts the rows that scroll away, and not the focus ring around the one that is there.
         Item {
             id: rows
+            readonly property real ring: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             anchors {
                 top: head.bottom
                 topMargin: Tokens.spacingSm
                 left: parent.left
-                leftMargin: Tokens.windowSidebarPanelInset + Tokens.sidebarInset - Tokens.controlFocusOutline
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.sidebarInset - rows.ring
                 right: parent.right
                 rightMargin: Tokens.spacingSm
                 bottom: parent.bottom
@@ -232,9 +233,9 @@ Window {
                 id: list
                 objectName: "threads"
                 anchors.fill: parent
-                anchors.leftMargin: Tokens.controlFocusOutline
-                topMargin: Tokens.controlFocusOutline
-                bottomMargin: Tokens.controlFocusOutline
+                anchors.leftMargin: rows.ring
+                topMargin: rows.ring
+                bottomMargin: rows.ring
                 model: root.backend.threads
                 acceptedButtons: Qt.NoButton
                 boundsBehavior: Flickable.StopAtBounds
@@ -501,10 +502,6 @@ Window {
             KeyFocus {
                 id: threadKeys
             }
-            FocusRing {
-                shapeRadius: 0
-                visible: threadKeys.active
-            }
             function scroll(by: real): void {
                 thread.contentY = Math.max(thread.originY, Math.min(thread.originY + thread.contentHeight - thread.height, thread.contentY + by));
                 thread.follows = thread.atYEnd;
@@ -546,6 +543,19 @@ Window {
                     menu.toCopy = text;
                     menu.openAt(x, y);
                 }
+            }
+        }
+
+        // The list cuts what goes out of it, its own ring too: this one is outside, under the toolbar.
+        Item {
+            anchors.fill: thread
+            anchors.topMargin: threadRing.outset
+
+            FocusRing {
+                id: threadRing
+                objectName: "messagesRing"
+                shapeRadius: 0
+                visible: threadKeys.active
             }
         }
 

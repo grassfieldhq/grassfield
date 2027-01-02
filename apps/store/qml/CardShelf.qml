@@ -60,18 +60,26 @@ FocusScope {
         interactive: count > root.perPage
 
         delegate: StoryCard {
-            id: card
             required property var modelData
-            required property int index
             width: root.cardWidth
             height: view.height
             item: modelData
             onOpened: id => root.opened(id)
+        }
+    }
 
-            FocusRing {
-                shapeRadius: Tokens.storeCardRadius
-                visible: shelfFocus.active && view.currentIndex === card.index
-            }
+    // The ring of the card the keys are on, outside the view, which cuts at the page's edges; not while its card is out of the page.
+    Item {
+        readonly property Item card: view.currentItem
+        x: card ? card.x - view.contentX : 0
+        width: card ? card.width : 0
+        height: view.height
+        visible: card !== null && x > -1 && x + width < root.width + 1
+
+        FocusRing {
+            objectName: "cardRing"
+            shapeRadius: Tokens.storeCardRadius
+            visible: shelfFocus.active
         }
     }
 

@@ -196,7 +196,8 @@ FocusScope {
     Flickable {  // focus-ok: columns of lists, each goes to its own row, and the view to the column
         id: flick
         anchors.fill: parent
-        contentWidth: strip.width
+        // With the grip of the last column's edge, which is past the column: the pointer could not take it, and its ring was cut.
+        contentWidth: strip.width + Tokens.filesPaneEdgeGrip
         contentHeight: height
         // The preview column a file selection opens is scrolled into view, as Finder does: selecting a file keeps the
         // location, so no sync (which scrolls to the end) follows, and in a narrow window the column stayed past the right
@@ -775,6 +776,12 @@ FocusScope {
             onChosen: width => col.keepWidth(width)
             onReset: col.fitWidth()
             onDismissed: col.focusList()
+            // With its grip, its ring is in the view.
+            onActiveFocusChanged: {
+                const end = col.x + col.width + Tokens.filesPaneEdgeGrip;
+                if (activeFocus && end > flick.contentX + flick.width)
+                    flick.contentX = end - flick.width;
+            }
         }
 
         // A column that could not be listed says why, centred in it, in the views' shared state form (FolderState, U33).

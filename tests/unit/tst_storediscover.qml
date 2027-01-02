@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "store"
+import "rings.js" as Rings
 import "../../apps/store/qml/Store.js" as Store
 
 // The Store by its categories (ADR-0107, docs/specs/store.md SR1, SR4, SR8, SR11, SR19, SR24; docs/design-system.md section 12.29): where the
@@ -227,6 +228,24 @@ TestCase {
     }
 
     // ---- The cards.
+
+    // The cards block shows whole pages, so its view cuts at their edges: the ring of the card the keys are on is outside it (VQ-075), and
+    // sits round that card once the page has turned.
+    function test_theRingOfAStory() {
+        const story = id => ({app: {id: id, name: id, icon: ""}, eyebrow: "Games", title: "A title", text: "A text", tint: ""});
+        const shelf = part("CardShelf", {width: 880, items: ["a", "b", "c", "d"].map(story)});
+        shelf.forceActiveFocus(Qt.TabFocusReason);
+        for (const key of ["", Qt.Key_Right, Qt.Key_Right, Qt.Key_Right, Qt.Key_Left]) {
+            if (key !== "")
+                keyClick(key);
+            tryCompare(Rings.shown(shelf), "length", 1);
+            tryVerify(() => Rings.wrong(shelf) === "", 1000, Rings.wrong(shelf));
+            const ring = Rings.shown(shelf)[0];
+            const box = ring.parent.mapToItem(shelf, 0, 0);
+            verify(box.x >= -0.5 && box.x + ring.parent.width <= shelf.width + 0.5, "round a card of the page: " + box.x);
+            compare(ring.parent.width, shelf.cardWidth);
+        }
+    }
 
     function test_aCard() {
         const mosaic = part("CategoryMosaic", {width: 880, categories: nine});

@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "activity"
+import "rings.js" as Rings
 
 // The activity monitor's window (apps/activity/qml/Main.qml, ADR-0038 steps 2a to 2d) with a fake backend: the title with
 // the view as its subtitle, the five tabs, the live search, the table's headers (sort, the columns menu) and rows, the
@@ -538,6 +539,7 @@ TestCase {
         verify(t.win.processList.activeFocus);
         t.backend.view = "apps";
         other.forceActiveFocus(Qt.TabFocusReason);
+        compare(Rings.wrong(t.win.contentItem), "", "its ring, cut above and below (VQ-075)");
         keyClick(Qt.Key_Return);
         compare(t.backend.view, "all", "with the keyboard too");
     }
@@ -737,6 +739,8 @@ TestCase {
         t.backend.performance.selected = "cpu";
         verify(t.backend.auxShown.cpuUsage === true, "the processor bars under CPU's overall graph");
         verify(perf.cpuModePicker.visible);
+        perf.cpuModePicker.forceActiveFocus(Qt.TabFocusReason);
+        compare(Rings.wrong(perf), "", "the picker in the page's corner");
         compare(perf.figures.children.filter(c => c.Accessible && c.Accessible.role === Accessible.StaticText).length, 2);
 
         // Ctrl+2: CPU Usage is CPU's overall graph and each processor's bar, System from the bottom.

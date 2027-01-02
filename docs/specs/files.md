@@ -1260,7 +1260,7 @@ Finder-Home and Finder-Search (toolbar), the macOS
   palette order, then the others; No Tags last). Shown in the icon and list views; the column view and the gallery do
   not group. The list view puts a header row above each group (`files.listGroupHeight`, estimate). The icon view shows
   each group as one row under its header, scrolled sideways by a horizontal wheel or swipe; Show All lays the group out in
-  full, Show Less returns it to one row (`files.iconGroupHeight`, estimate). Keyboard: Left/Right walk the items across
+  full, Show Less returns it to one row (`files.iconGroupHeight`: Show All's height and the room of its keyboard ring). Keyboard: Left/Right walk the items across
   groups, Up/Down move a line or to the nearest item of the next group (`Nav.groupedIconMove`); the view scrolls as
   little as it takes to show the item (down the page, then along its line; a first line comes with its header). The
   sections are placed from the group sizes (`Nav.groupedIconTops`, `groupedIconCell`, `groupedIconCells`), so the band and

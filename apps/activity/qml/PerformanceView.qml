@@ -216,11 +216,13 @@ Item {
         anchors.left: divider.right
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: Tokens.spacingMd
+        // Room round the page for the focus ring of what stands at its edges (the view clips); the page stands where it did.
+        readonly property real ringRoom: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+        anchors.margins: Tokens.spacingMd - pane.ringRoom
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         contentWidth: width
-        contentHeight: content.implicitHeight
+        contentHeight: content.implicitHeight + 2 * pane.ringRoom
 
         FocusInView {
             view: pane
@@ -228,7 +230,9 @@ Item {
 
         Column {
             id: content
-            width: pane.width
+            x: pane.ringRoom
+            y: pane.ringRoom
+            width: pane.width - 2 * pane.ringRoom
             spacing: Tokens.spacingMd
 
             // The title and the model's name; CPU's pop-up at the right.

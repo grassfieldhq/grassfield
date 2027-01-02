@@ -523,3 +523,5 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   `between()` the capsule on its way from one size to another; `DropMist` draws that shape in one tint of Highland Mist. Test: `tests/unit/tst_droppath.qml`.
 - 2027-01-02 `add FocusInView` (VQ-074, docs/design-system.md section 11): inside a `Flickable`, `view: <its id>`: what takes the keyboard comes into that view, whole, `margin` (`spacing.lg`) from its edges; of a list or a grid
   that keeps the focus itself (`currentItem`), the current item. Nothing moves while a button is down. `tests/ci/focus_in_view.py` asks it, or a reason, of every `Flickable`. Test: `tests/unit/tst_focusinview.qml`.
+- 2027-01-02 `PixelGrid.ringRoom(line, gap, r)` (VQ-075, docs/design-system.md section 11): how far the focus ring reaches from its control, its gap included, in whole device pixels: the room a view that clips leaves round what it
+  holds. Test: `tests/unit/tst_wholerings.qml`.

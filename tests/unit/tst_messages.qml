@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "messages"
+import "rings.js" as Rings
 import "../../apps/messages/qml" as Messages
 
 // Grassfield Messages' window (apps/messages/qml, docs/specs/messages.md) with a fake backend: what it says when there is nothing, the
@@ -108,6 +109,17 @@ TestCase {
         verify(testCase.win.searchField.activeFocus);
         keyClick(Qt.Key_B);
         compare(testCase.backend.query, "b");
+    }
+
+    // The ring round the conversation, and round the messages once the keyboard is on them: the lists cut both (VQ-075).
+    function test_the_ring_is_whole(): void {
+        keyClick(Qt.Key_Down);
+        for (const key of [Qt.Key_Home, Qt.Key_End]) {
+            keyClick(key);
+            compare(Rings.wrong(testCase.win.contentItem), "");
+        }
+        testCase.win.messagesList.forceActiveFocus(Qt.TabFocusReason);
+        compare(Rings.wrong(testCase.win.contentItem), "", "round the messages");
     }
 
     function test_a_row_says_what_it_is(): void {

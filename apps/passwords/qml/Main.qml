@@ -321,7 +321,7 @@ Window {
         // It cuts the rows that scroll away, and not the focus ring around the one that is there.
         Item {
             id: rows
-            readonly property int ring: Tokens.controlFocusOutline + Tokens.controlFocusGap
+            readonly property real ring: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             anchors {
                 top: head.bottom
                 topMargin: Tokens.spacingSm

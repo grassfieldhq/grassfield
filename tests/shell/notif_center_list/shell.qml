@@ -58,6 +58,7 @@ ShellRoot {
             id: panel
 
             readonly property int gutter: 12
+            readonly property int ringRoom: 5
 
             anchors.fill: parent
             focus: true
@@ -68,7 +69,7 @@ ShellRoot {
 
                 x: -panel.gutter
                 y: -panel.gutter
-                width: parent.width + panel.gutter
+                width: parent.width + panel.gutter + panel.ringRoom
                 height: parent.height - 200
                 host: hostStub
                 panel: panel

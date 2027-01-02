@@ -33,7 +33,7 @@ FocusScope {
     implicitWidth: root.model.length > 0 ? (root.model.length - 1) * root.pitch + Tokens.settingsAccentSwatchSize + 2 * root.ringPad : 0
     implicitHeight: root.ringPad + Tokens.settingsAccentSwatchSize + root.captionBaseline + Tokens.spacingXs
     // The name's baseline below the swatch: under both rings, the choice's and the keyboard's, whatever the text size.
-    readonly property real captionBaseline: Math.max(Tokens.settingsAccentCaptionBaseline, Math.ceil(root.ringPad + Tokens.controlFocusGap + Tokens.controlFocusOutline + PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) + captionMetrics.capitalHeight))
+    readonly property real captionBaseline: Math.max(Tokens.settingsAccentCaptionBaseline, Math.ceil(root.ringPad + PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, root.pixelRatio) + PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio) + captionMetrics.capitalHeight))
     activeFocusOnTab: true
     // The set is a group; each swatch is its radio button, and the chosen one has the keyboard's focus for assistive technology.
     Accessible.role: Accessible.Grouping

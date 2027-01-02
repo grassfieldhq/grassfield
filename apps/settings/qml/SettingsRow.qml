@@ -244,11 +244,12 @@ T.AbstractButton {
         // Keyboard focus only (never after a click): the ring inside the group's edge.
         Item {
             anchors.fill: parent
-            anchors.margins: Tokens.controlFocusOutline + Tokens.controlFocusGap
-            anchors.topMargin: root.separator + Tokens.controlFocusOutline + Tokens.controlFocusGap
+            anchors.margins: innerRing.outset
+            anchors.topMargin: root.separator + innerRing.outset
             visible: root.interactive && root.visualFocus && !root.pointerFocused
 
             FocusRing {
+                id: innerRing
                 shapeRadius: Tokens.radiusHighlight
             }
         }
