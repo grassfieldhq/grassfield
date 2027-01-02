@@ -212,6 +212,28 @@ TestCase {
         compare(t.win.page.query, "g");
     }
 
+    // The results belong to no row of the sidebar: none stays selected while they show, nor on an app opened from them; clearing the
+    // field selects the row it came from again (VQ-052).
+    function test_searchSelectsNoRow() {
+        const t = make();
+        const sidebar = find(t.win, i => i.selectedKey !== undefined && i.items !== undefined);
+        const selected = () => sidebar.items.filter(i => i.key === sidebar.selectedKey).map(i => i.key);
+        t.win.pick("section:play");
+        compare(selected(), ["section:play"]);
+        t.win.focusSearch();
+        keyClick("g");
+        compare(t.win.pageKind, "search");
+        compare(selected(), [], "the results are not a page of Play");
+        tryCompare(t.win.page, "searching", false);
+        t.win.openApp("org.example.Games");
+        compare(selected(), [], "nor is the app opened from them");
+        t.win.goBack();
+        compare(selected(), []);
+        keyClick(Qt.Key_Escape);
+        compare(t.win.pageKind, "section");
+        compare(selected(), ["section:play"]);
+    }
+
     // A search that finds nothing says which it is (usage audit T5): the list still coming, not on this computer (offline, or
     // its download failed, with Try Again), or nothing that matches. The catalog alone is not the list.
     function test_searchStates() {

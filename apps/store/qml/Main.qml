@@ -139,14 +139,14 @@ Window {
     }
 
     // Typing searches at once (SR6): the first key opens the results page, the next ones change it in place; clearing the
-    // field goes back to the page before it.
+    // field goes back to the page before it. The results are of the whole Store: no row of the sidebar is selected with them (VQ-052).
     function search(text: string): void {
         if (text.trim() === "") {
             if (root.nav.current.page === "search")
                 root.goBack();
             return;
         }
-        const entry = {page: "search", id: "", query: text, tab: root.nav.current.tab};
+        const entry = {page: "search", id: "", query: text, tab: ""};
         root.nav = root.nav.current.page === "search" ? StoreNav.replace(root.nav, entry) : StoreNav.visit(root.nav, entry, root.currentScroll());
     }
 
