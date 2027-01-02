@@ -27,15 +27,12 @@ T.AbstractButton {
 
     background: Rectangle {
         radius: Tokens.radiusGroup
-        color: Appearance.withAlpha(Appearance.colors.hover, root.down ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : Tokens.materialHoverOpacity)
-        opacity: root.hovered || root.down ? 1 : 0
-        Behavior on opacity {
-            enabled: !root.hovered && !Appearance.reduceMotion
-            NumberAnimation {
-                duration: Tokens.motionFast
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
+        color: "transparent"
+
+        HoverInk {
+            radius: parent.radius
+            hovered: root.hovered
+            pressed: root.down
         }
         FocusRing {
             visible: root.visualFocus

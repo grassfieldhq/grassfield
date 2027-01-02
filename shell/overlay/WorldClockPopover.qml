@@ -239,7 +239,14 @@ FocusScope {
                     Rectangle {
                         anchors.fill: parent
                         radius: Tokens.radiusControl
-                        color: matchArea.containsMouse || matchRow.index === root.match ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity) : "transparent"
+                        color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                        visible: matchRow.index === root.match
+                    }
+
+                    HoverInk {
+                        radius: Tokens.radiusControl
+                        hovered: matchArea.containsMouse
+                        pressed: matchArea.pressed
                     }
 
                     Label {
@@ -324,7 +331,13 @@ FocusScope {
                         Rectangle {
                             anchors.fill: parent
                             radius: Tokens.radiusControl
-                            color: rowArea.containsMouse || (root.keyNav && root.activeFocus && cityRow.index === root.current) ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity) : "transparent"
+                            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                            visible: root.keyNav && root.activeFocus && cityRow.index === root.current
+                        }
+
+                        HoverInk {
+                            radius: Tokens.radiusControl
+                            hovered: rowArea.containsMouse
                         }
 
                         MouseArea {

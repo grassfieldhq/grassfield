@@ -310,10 +310,15 @@ Window {
                                 width: Tokens.folderIconPickerCell
                                 height: Tokens.folderIconPickerCell
                                 radius: Tokens.radiusControl
-                                color: cell.chosen ? Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionOpacity) : (cellHover.hovered ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent")
+                                color: cell.chosen ? Appearance.withAlpha(Appearance.colors.accent, Tokens.desktopIconSelectionOpacity) : "transparent"
                                 Accessible.role: Accessible.RadioButton
                                 Accessible.name: cell.modelData
                                 Accessible.checked: cell.chosen
+
+                                HoverInk {
+                                    radius: parent.radius
+                                    hovered: cellHover.hovered && !cell.chosen
+                                }
 
                                 Text {
                                     textFormat: Text.PlainText

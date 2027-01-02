@@ -398,7 +398,7 @@ New: `sproutFrom` 0.85, `curveSprout` (0.5, 1.86, 0.7, 1), `sproutDuration` 350,
 | Panel, sheet, Le Fil | Enters from its edge with a slight overshoot (a popover that hangs from the bar sprouts from its item instead); leaves back towards it (a centred panel or a popover fades where it stands). Input stops as it starts to leave; it stays drawn and mapped until gone; opened again, it comes back from where it is (`PanelMotion`) | 650 ms, panel curve; exit 220 ms, exit curve | 100 ms fade, in and out |
 | Notification banner | Enters from the right, stays, leaves | 650 ms in, 220 ms exit | 100 ms fade |
 | Menus | Instant: drawn and taking input from the first frame, sprouting from their title (row above); fades out where it stands, drawn by the shell (status menus and dialogs too). Input stops as it closes; another menu opens at once, never after the fade | in: the sprout; out: 120 ms, standard | in: fade within 100 ms; out: same |
-| Hover (every control, switches and sliders included, the Dock, the capsule) | The hover fill shows in the frame the pointer arrives and fades out when it goes (owner decision Q-46); the Dock's Mist veil behind the icon; the capsule tints. A press shows at once | out: 120 ms, standard | same, no movement |
+| Hover (every control, switches and sliders included, the Dock, the capsule) | The hover fill shows in the frame the pointer arrives and fades out when it goes (owner decision Q-46); the Dock's Mist veil behind the icon; the capsule tints. A press shows at once. One form, `HoverInk`; what a hover shows that is not ink takes `HoverFade` (`tests/ci/hover_rule.py`) | out: 120 ms, standard | same, no movement |
 | Tooltip (owner decision Q-56) | One delay everywhere, the Dock's names included (`control.tooltipDelay`; `dock.tooltipDelay` refers to it); within the warm window after a tooltip (`dock.tooltipWarm` 400) the next shows at once; keyboard focus shows it at once | 500 ms dwell, then the fade of 120 ms | the dwell stays; the fade within `reducedMax` |
 | Quick Settings resize (UI audit of 2026-12-12, M6) | One owner per change: opening or closing a detail glides the panel's height (its content clipped to the gliding edge, never its Mist); a Wi-Fi or Bluetooth list that gains or loses rows glides its own height and the panel follows. A list holds its order while the pointer or the keyboard is on it, never re-sorting under the pointer | 220 ms, standard | heights at once |
 | Submenu aim | A pointer leaving a submenu's row toward the open submenu crosses other rows without taking them: inside the triangle from its last place to the submenu's near edge, the submenu stays open (`MenuNav.aimsAtSubmenu`); stopped or turned away, the row under it takes the highlight | at most `menu.submenuAimMs` 300 (a delay, not a motion) | same |
@@ -731,7 +731,9 @@ are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. A
 its box (`panel.alertSymbolInset`, VQ-059); an app's tile does the same. Every alert is `AlertFrame` with `AlertButtons`, the shell's confirmations and notices included
 (`Dialog.qml` draws them since K7). A form in a sheet is groups of rows, as in Settings: the title at the row's leading edge, its control at the
 trailing edge, no label set to the right and none ending in a colon (the print sheet; the Save panel since January 2027, VQ-082:
-`PanelGroup`, `PanelRow`). Popovers sprout from their anchor (section 8, Q-54): Now Playing from its bar item, the
+`PanelGroup`, `PanelRow`). Files' Go to Folder is a sheet with a field and a list of its own, on the same surface (VQ-098). The Open and
+Save panels are not sheets but windows: a whole Files browser on the opaque ground of a window (`colors.windowBackground`), which the
+person moves and resizes; only what opens over them is on Mist. Popovers sprout from their anchor (section 8, Q-54): Now Playing from its bar item, the
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc, with no exception (Files' copy and move conflict asks
 with Keep Both as its default since 2026-12-24: ADR-0035 Q18, amended). `Sheet` and the shell's confirmation apply it by themselves; a
@@ -909,7 +911,7 @@ bare desktop whose folders wear it) says why above it (`// drop-ring-exempt: <re
 
 ### 12.20 States
 `StateMessage` (Grassfield.Ui) is the one form for empty, loading, failed, missing-service and offline views: an optional
-symbol at 24 px, or the `Spinner` while busy; one sentence at body size in the surface's secondary colour, with an optional
+symbol at 24 px, or the `Spinner` while busy (none where the page already has the horizon line, as the Store: one progress at a time); one sentence at body size in the surface's secondary colour, with an optional
 callout detail; one optional action, and after a failure Show Details for the system's own text. Centred in a column of at
 most 320 px (`stateMessage.*`), or `leading` under a list or in a menu. A failure that needs an answer is an alert; work with a
 known length is a progress bar, the horizon line (12.22) with its amount in words. Never a heading role, never colour alone. A missing service: the shell hides the control and
@@ -1552,7 +1554,7 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   development run only. Under Reduce Motion the menu bar fades instead of cutting (`tst_entrance`, `MinimizeTest` updated).
   Not changed: the lock and login motions (R12) and the ambient ones.
 - The shell's centred dialogs (About, Force Quit, confirmations) enter as alerts: from `motion.alertFrom` (96 %, new) with a
-  fade, in `motion.normal` on the enter curve (`Overlay.qml`); Button's and ToolButton's hover fill fades in and out in
+  fade, in `motion.normal` on the enter curve (`Overlay.qml`); Button's and ToolButton's hover fill fades (out only since Q-46) in
   `motion.fast`, a press shows at once.
 - The Store in Grassfield's forms (audit 5.12): its button is the push button (`radius.control`, `control.buttonHeight`, the
   title weight) and says "Install" (the grey capsule and "Get" were another store's); Installed is a sidebar row (no account

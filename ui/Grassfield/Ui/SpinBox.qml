@@ -96,12 +96,11 @@ T.SpinBox {
         width: Tokens.controlStepperWidth + Tokens.spacingXs
         opacity: Appearance.dimsDisabled(root) || root.value >= root.to ? Tokens.materialDisabledOpacity : 1
 
-        Rectangle {
-            anchors.fill: parent
+        HoverInk {
             anchors.margins: Tokens.controlStepperInset
             radius: Tokens.radiusSmall
-            color: Appearance.withAlpha(Appearance.colors.hover, root.up.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-            visible: root.up.hovered || root.up.pressed
+            hovered: root.up.hovered
+            pressed: root.up.pressed
         }
 
         Icon {
@@ -121,12 +120,11 @@ T.SpinBox {
         width: Tokens.controlStepperWidth + Tokens.spacingXs
         opacity: Appearance.dimsDisabled(root) || root.value <= root.from ? Tokens.materialDisabledOpacity : 1
 
-        Rectangle {
-            anchors.fill: parent
+        HoverInk {
             anchors.margins: Tokens.controlStepperInset
             radius: Tokens.radiusSmall
-            color: Appearance.withAlpha(Appearance.colors.hover, root.down.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-            visible: root.down.hovered || root.down.pressed
+            hovered: root.down.hovered
+            pressed: root.down.pressed
         }
 
         Icon {

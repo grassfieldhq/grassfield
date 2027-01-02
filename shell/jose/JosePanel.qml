@@ -782,11 +782,10 @@ FocusScope {
                 radius: height / 2
                 color: round.filled ? Appearance.colors.selection : "transparent"
 
-                Rectangle {
-                    anchors.fill: parent
+                HoverInk {
                     radius: height / 2
-                    color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                    visible: round.hovered
+                    hovered: round.hovered
+                    pressed: round.down
                 }
                 FocusRing {
                     visible: round.visualFocus

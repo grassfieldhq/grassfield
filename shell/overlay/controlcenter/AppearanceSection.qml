@@ -77,6 +77,12 @@ Column {
                     color: choice.selected ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
                 }
 
+                HoverInk {
+                    radius: Tokens.radiusControl
+                    hovered: choiceArea.containsMouse
+                    pressed: choiceArea.pressed
+                }
+
                 // The shared ring outside the tile, after a key only (ADR-0039 step 7).
                 KeyFocus {
                     id: choiceFocus
@@ -118,7 +124,9 @@ Column {
                 }
 
                 MouseArea {
+                    id: choiceArea
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.ArrowCursor
                     onClicked: Settings.setAppearance(choice.modelData.id)
                 }

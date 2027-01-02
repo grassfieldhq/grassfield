@@ -102,9 +102,14 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Tokens.terminalTabPillInset
                     radius: height / 2
-                    visible: tabItem.current || tabHover.hovered
-                    opacity: tabItem.current ? 1 : Tokens.materialHoverActiveFactor * Tokens.materialHoverOpacity
+                    visible: tabItem.current
                     color: root.pillColor
+                }
+
+                HoverInk {
+                    anchors.margins: Tokens.terminalTabPillInset
+                    radius: height / 2
+                    hovered: tabHover.hovered && !tabItem.current
                 }
 
                 ElidedText {
@@ -198,7 +203,10 @@ Item {
                 }
 
                 ToolButton {
-                    visible: tabHover.hovered && root.dragFrom < 0 && root.tabWidth >= Tokens.terminalTabMinWidth
+                    // It comes with the pointer and fades with the tab's own ink.
+                    visible: opacity > 0
+                    opacity: tabHover.hovered && root.dragFrom < 0 && root.tabWidth >= Tokens.terminalTabMinWidth ? 1 : 0
+                    HoverFade on opacity {}
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.terminalTabPillInset + Tokens.spacingXs
                     anchors.verticalCenter: parent.verticalCenter

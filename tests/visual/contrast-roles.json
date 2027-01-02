@@ -67,12 +67,12 @@
    {"file": "shell/overlay/ResumePanel.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/WirelessDisplayPanel.qml", "class": "secondary", "count": 2},
    {"file": "shell/overlay/PhoneCameraPanel.qml", "class": "secondary", "count": 1},
-   {"file": "shell/overlay/EmojiPanel.qml", "class": "secondary", "count": 2},
+   {"file": "shell/overlay/EmojiPanel.qml", "class": "secondary", "count": 1},
    {"file": "ui/Grassfield/Ui/ShortcutList.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/Caption.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/RadioRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/ListRow.qml", "class": "secondary", "count": 1},
-   {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 7},
+   {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 6},
    {"file": "shell/search/DetailPane.qml", "class": "secondary", "count": 4},
    {"file": "shell/osd/OsdWindow.qml", "class": "secondary", "count": 1},
    {"file": "shell/menubar/OngoingCapsule.qml", "class": "secondary", "count": 1},
@@ -188,7 +188,7 @@
   {"id": "lock return arrow (rest and hover)", "fg": "darkColors.text", "backdrop": "lock-submit", "kind": "icon", "sites": []},
   {"id": "lock keyboard layout mark (the layout's code in the field, on a plate of the foot buttons' hover and pressed fills)", "fg": "darkColors.text", "backdrop": "lock-button", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1},
-   {"file": "shell/security/lock/LockView.qml", "class": "alpha", "count": 1}
+   {"file": "shell/security/lock/LockView.qml", "class": "alpha", "count": 2}
   ]},
   {"id": "lock Change User (the login screen's foot capsule: the field's dark inset over the Mist's near plane, at rest, hovered and pressed)", "fg": "darkColors.text", "backdrop": "lock-button", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1},

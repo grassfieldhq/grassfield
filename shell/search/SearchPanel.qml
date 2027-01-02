@@ -848,12 +848,13 @@ Variants {
                     name: capsuleButton.more ? "ellipsis-circle" : "clipboard"
                     color: buttonMouse.containsMouse ? Appearance.colors.text : Appearance.colors.textSecondary
 
-                    // The hover fades in and out (docs/design-system.md section 8).
+                    // The hover shows at once and fades out (docs/design-system.md section 8).
                     Behavior on color {
+                        id: hoverFade
                         // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
                         enabled: !Appearance.switching
                         ColorAnimation {
-                            duration: Appearance.duration(Tokens.motionFast)
+                            duration: Qt.colorEqual(hoverFade.targetValue, Appearance.colors.text) ? 0 : Appearance.duration(Tokens.motionFast)
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: Appearance.curve
                         }

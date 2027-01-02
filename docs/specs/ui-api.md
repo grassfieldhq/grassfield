@@ -447,7 +447,7 @@ Properties added to a public type (not machine-checked: the block above tracks t
 
 - 2026-12-25 `Slider.levelColor` (read-only: a knobless level's colour), `Tooltip.maxLines` (int, default 1), `TypeAhead.stepping(buffer)`
   and `TypeAhead.fold(text)` (its matches ignore accents), `Toggle.offEdge` (read-only). `MenuItem.pointer` is up to date in the
-  `hovered` it comes with. Internal: `HoverInk`, `HitRoom`. Tests: `tests/unit/tst_offcontrols.qml`, `tst_qsfocus.qml`,
+  `hovered` it comes with. Internal: `HitRoom` (`HoverInk` was, until 2027-01-02). Tests: `tests/unit/tst_offcontrols.qml`, `tst_qsfocus.qml`,
   `tst_elidedtext.qml`, `tst_typeahead.qml`, `tst_popupmenu.qml`.
 
 - 2026-12-25 `PasswordField.keyFilter` (function(event): bool or null, default null: a host's first look at a key, true when it took it;
@@ -529,3 +529,7 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
   that keeps the focus itself (`currentItem`), the current item. Nothing moves while a button is down. `tests/ci/focus_in_view.py` asks it, or a reason, of every `Flickable`. Test: `tests/unit/tst_focusinview.qml`.
 - 2027-01-02 `PixelGrid.ringRoom(line, gap, r)` (VQ-075, docs/design-system.md section 11): how far the focus ring reaches from its control, its gap included, in whole device pixels: the room a view that clips leaves round what it
   holds. Test: `tests/unit/tst_wholerings.qml`.
+
+- 2027-01-02 (VQ-096) `HoverInk` is public: `hovered`, `pressed` (bool, default false), `ink` (color, default the hover neutral), a Rectangle that fills its parent, with the radius it is
+  given: the one form of a hover's ink and of a press's over a plain shape (Q-46). `HoverFade` (a Behavior, `HoverFade on opacity {}`): the same
+  time for what a hover shows that is not ink, over an opacity of 1 or 0. Tests: `tests/unit/tst_hoverrule.qml`, `tests/ci/hover_rule.py`.

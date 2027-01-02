@@ -193,16 +193,25 @@ Dialog {
                     Accessible.selected: topic.current
                     Accessible.onPressAction: root.choose(topic.index)
 
+                    HoverInk {
+                        anchors.fill: undefined
+                        x: Tokens.spacingSm
+                        width: Tokens.panelHelpTopicsWidth
+                        height: parent.height
+                        radius: Tokens.radiusHighlight
+                        hovered: rowMouse.containsMouse && !topic.current
+                    }
+
                     Rectangle {
                         x: Tokens.spacingSm
                         width: Tokens.panelHelpTopicsWidth
                         height: parent.height
                         radius: Tokens.radiusHighlight
-                        color: topic.current ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                        visible: topic.current || rowMouse.containsMouse
+                        color: Appearance.colors.selection
+                        visible: topic.current
 
                         FocusRing {
-                            visible: topic.current && topicsFocus.active
+                            visible: topicsFocus.active
                         }
                     }
 

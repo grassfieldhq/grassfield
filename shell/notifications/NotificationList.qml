@@ -874,13 +874,7 @@ ListView {  // focus-ok: bring() below goes to the whole card
                     }
                 }
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.duration(Tokens.motionFast)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.curve
-                    }
-                }
+                HoverFade on opacity {}
 
                 HoverHandler {
                     id: closeHover

@@ -579,11 +579,9 @@ Scope {
                             }
                         }
 
-                        Rectangle {
-                            anchors.fill: parent
+                        HoverInk {
                             radius: more.radius
-                            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                            visible: moreMouse.containsMouse && !win.dragging
+                            hovered: moreMouse.containsMouse && !win.dragging
                         }
 
                         ElidedText {

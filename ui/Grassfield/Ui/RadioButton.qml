@@ -89,11 +89,10 @@ T.RadioButton {
             }
         }
 
-        Rectangle {
-            anchors.fill: parent
+        HoverInk {
             radius: parent.radius
-            color: Appearance.withAlpha(Appearance.colors.hover, root.down ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-            visible: root.enabled && (root.hovered || root.down)
+            hovered: root.enabled && root.hovered
+            pressed: root.enabled && root.down
         }
 
         Rectangle {

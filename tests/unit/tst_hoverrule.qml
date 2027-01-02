@@ -28,6 +28,66 @@ TestCase {
         accessibleName: "Add"
     }
 
+    CheckBox {
+        id: check
+        x: 20
+        y: 70
+        text: "Check"
+    }
+
+    SegmentedControl {
+        id: segments
+        x: 120
+        y: 70
+        model: [{id: "one", text: "One"}, {id: "two", text: "Two"}]
+        value: "one"
+        accessibleName: "Numbers"
+    }
+
+    // What a hover shows that is not ink (a close button): HoverFade.
+    Item {
+        id: shown
+        property bool lit: false
+        width: 10
+        height: 10
+        opacity: shown.lit ? 1 : 0
+        HoverFade on opacity {}
+    }
+
+    function inks(item, out) {
+        for (const c of item.children) {
+            if (c.objectName === "hoverInk")
+                out.push(c);
+            inks(c, out);
+        }
+        return out;
+    }
+
+    // The controls that showed it and dropped it in one frame (VQ-096).
+    function test_theOtherControlsToo_data() {
+        return [{tag: "a check box", control: check, ink: inks(check, [])[0], x: check.height / 2},
+            {tag: "a segment", control: segments, ink: inks(segments, [])[1], x: segments.width * 3 / 4}];
+    }
+
+    function test_theOtherControlsToo(data) {
+        verify(data.ink, "one shared ink");
+        mouseMove(tc, 1, 1);
+        tryCompare(data.ink, "opacity", 0, 1000);
+        mouseMove(data.control, data.x, data.control.height / 2);
+        tryCompare(data.ink, "opacity", 1, 50, "in the frame the pointer arrives");
+        mouseMove(tc, 1, 1);
+        verify(data.ink.opacity > 0, "it fades out: not gone at once");
+        tryCompare(data.ink, "opacity", 0, Tokens.motionFast + 1000, "gone after motion.fast");
+    }
+
+    function test_hoverFade() {
+        shown.lit = true;
+        compare(shown.opacity, 1, "at once");
+        shown.lit = false;
+        verify(shown.opacity > 0, "and a fade");
+        tryCompare(shown, "opacity", 0, Tokens.motionFast + 1000);
+    }
+
     function hoverFill(item) {
         for (let i = 0; i < item.children.length; i++) {
             const c = item.children[i];

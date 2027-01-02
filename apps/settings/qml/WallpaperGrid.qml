@@ -204,23 +204,14 @@ Item {
             Accessible.onPressAction: root.activated(tile.index)
 
             // The hover plate behind the picture and its name (the card role), fading in and out (docs/design-system.md section 8).
-            Rectangle {
-                objectName: "wallpaperHoverPlate"
+            HoverInk {
+                anchors.fill: undefined
                 x: -Tokens.settingsWallpaperHoverPad
                 y: -Tokens.settingsWallpaperHoverPad
                 width: Tokens.settingsWallpaperTileWidth + 2 * Tokens.settingsWallpaperHoverPad
                 height: (tile.adds ? Tokens.settingsWallpaperTileHeight : root.rowHeight + Tokens.settingsWallpaperHoverPad) + 2 * Tokens.settingsWallpaperHoverPad
                 radius: Tokens.settingsWallpaperHoverRadius
-                color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                opacity: tile.hovered ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.duration(Tokens.motionFast)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.curve
-                    }
-                }
+                hovered: tile.hovered
             }
 
             // An add tile: the group fill, its symbol and its name inside.

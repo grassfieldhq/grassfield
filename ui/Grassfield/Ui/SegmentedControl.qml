@@ -185,12 +185,11 @@ T.Control {
 
                 background: Item {
                     // The hover and press shades of a segment that is not selected (the selected one is the track's pill).
-                    Rectangle {
-                        anchors.fill: parent
+                    HoverInk {
                         anchors.margins: root.prominent ? 0 : root.pillInset
                         radius: Tokens.radiusControl - anchors.margins
-                        color: Appearance.withAlpha(Appearance.colors.hover, segment.down ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-                        visible: !segment.selected && root.enabled && (segment.hovered || segment.down)
+                        hovered: !segment.selected && root.enabled && segment.hovered
+                        pressed: !segment.selected && root.enabled && segment.down
                     }
 
                     // Prominent: a hairline between two unselected segments (tabs).

@@ -158,9 +158,14 @@ Item {
                     anchors.fill: parent
                     anchors.margins: Tokens.filesTabPillInset
                     radius: height / 2
-                    visible: tabItem.current || tabItem.hovered
-                    opacity: tabItem.current ? 1 : Tokens.materialHoverActiveFactor * Tokens.materialHoverOpacity
+                    visible: tabItem.current
                     color: root.pillColor
+                }
+
+                HoverInk {
+                    anchors.margins: Tokens.filesTabPillInset
+                    radius: height / 2
+                    hovered: tabItem.hovered && !tabItem.current
                 }
 
                 Rectangle {
@@ -276,7 +281,10 @@ Item {
                 }
 
                 ToolButton {
-                    visible: tabHover.hovered && root.dragFrom < 0
+                    // It comes with the pointer and fades with the tab's own ink.
+                    visible: opacity > 0
+                    opacity: tabHover.hovered && root.dragFrom < 0 ? 1 : 0
+                    HoverFade on opacity {}
                     anchors.left: parent.left
                     anchors.leftMargin: Tokens.filesTabPillInset + Tokens.spacingXs
                     anchors.verticalCenter: parent.verticalCenter

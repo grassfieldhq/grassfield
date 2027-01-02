@@ -61,22 +61,11 @@ Item {
         }
     }
 
-    Rectangle {
+    HoverInk {
         objectName: "tileHover"
-        visible: root.plateShown
-        anchors.fill: parent
         radius: plate.radius
         antialiasing: true
-        color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-        opacity: root.hovered ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-        }
+        hovered: root.plateShown && root.hovered
     }
 
     Item {

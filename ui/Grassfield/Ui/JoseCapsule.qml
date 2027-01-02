@@ -75,16 +75,12 @@ Item {
 
                 background: Rectangle {
                     radius: Tokens.radiusGroup
-                    color: Appearance.withAlpha(Appearance.colors.hover, choice.down ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : Tokens.materialHoverOpacity)
-                    opacity: choice.hovered || choice.down || choice.chosen ? 1 : 0
+                    color: "transparent"
 
-                    Behavior on opacity {
-                        enabled: !choice.hovered && !Appearance.reduceMotion
-                        NumberAnimation {
-                            duration: Tokens.motionFast
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Appearance.curve
-                        }
+                    HoverInk {
+                        radius: parent.radius
+                        hovered: choice.hovered || choice.chosen
+                        pressed: choice.down
                     }
 
                     FocusRing {

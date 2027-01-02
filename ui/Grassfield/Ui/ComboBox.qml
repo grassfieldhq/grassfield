@@ -119,11 +119,10 @@ T.ComboBox {
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
-        Rectangle {
-            anchors.fill: parent
+        HoverInk {
             radius: parent.radius
-            color: Appearance.withAlpha(Appearance.colors.hover, root.down ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-            visible: !root.inline && root.enabled && (root.hovered || root.down)
+            hovered: !root.inline && root.enabled && root.hovered
+            pressed: !root.inline && root.enabled && root.down
         }
 
         // Inline: the ring goes round the shown value and its disc (a capsule, the value half a height inside it), not round
@@ -170,8 +169,13 @@ T.ComboBox {
             radius: width / 2
             border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
-            color: Appearance.withAlpha(Appearance.colors.text, root.down ? Tokens.settingsPopupIndicatorOpacity + Tokens.controlPressedOpacity / 2
-                : root.hovered && root.enabled ? Tokens.settingsPopupIndicatorOpacity + Tokens.materialHoverOpacity : Tokens.settingsPopupIndicatorOpacity)
+            color: Appearance.withAlpha(Appearance.colors.text, root.down ? Tokens.settingsPopupIndicatorOpacity + Tokens.controlPressedOpacity / 2 : Tokens.settingsPopupIndicatorOpacity)
+
+            HoverInk {
+                radius: parent.radius
+                ink: Appearance.colors.text
+                hovered: root.hovered && root.enabled && !root.down
+            }
         }
 
         Icon {

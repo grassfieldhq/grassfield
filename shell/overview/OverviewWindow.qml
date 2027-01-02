@@ -956,14 +956,22 @@ Variants {
                             width: tile.isButton ? Tokens.overviewAddSize : win.tileW
                             radius: tile.isButton ? height / 2 : Tokens.overviewThumbRadius
                             // A button is a bare symbol at rest, a light circle under the pointer or the keyboard; a miniature the
-                            // material's fill at rest, the neutral selection of an item on Mist under the pointer or as a drop target
-                            // (which also takes the ring; one role each, ADR-0039 step 12, G6).
-                            readonly property bool buttonLit: tile.isButton && (tileMouse.containsMouse || tile.focused)
-                            color: tile.isButton ? (face.buttonLit ? Appearance.withAlpha(Appearance.colors.knob, Appearance.dark ? Tokens.overviewAddFillOpacityDark : Tokens.overviewAddFillOpacity) : "transparent")
-                                : tile.dropTarget || tileMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
-                                : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-                            border.width: tile.isButton && !face.buttonLit ? 0 : win.hairline
+                            // material's fill, under its picture, and the shared hover ink over it (a drop target wears the drop ring).
+                            color: tile.isButton ? "transparent" : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                            border.width: tile.isButton ? 0 : win.hairline
                             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+
+                            Rectangle {
+                                objectName: "buttonLight"
+                                anchors.fill: parent
+                                radius: parent.radius
+                                visible: opacity > 0
+                                color: Appearance.withAlpha(Appearance.colors.knob, Appearance.dark ? Tokens.overviewAddFillOpacityDark : Tokens.overviewAddFillOpacity)
+                                border.width: win.hairline
+                                border.color: face.border.color
+                                opacity: tile.isButton && (tileMouse.containsMouse || tile.focused) ? 1 : 0
+                                HoverFade on opacity {}
+                            }
 
                             // The selection ring outside the miniature, so the picture keeps its size: the keyboard's place, in the
                             // horizon line's colour (win.ringColor). A drop target wears the one drop ring (DropRing).
@@ -990,6 +998,14 @@ Variants {
                                 capture: !tile.desk.active
                                 wallpaper: win.wallpaper
                                 radius: face.radius - face.border.width
+                            }
+
+                            // Over the picture, which hid the plate's own hover (VQ-096).
+                            HoverInk {
+                                objectName: "miniatureHover"
+                                radius: parent.radius
+                                hovered: !tile.isButton && tileMouse.containsMouse
+                                pressed: !tile.isButton && tileMouse.pressed
                             }
 
                             // The current desktop's horizon line: window.activeLineHeight of colors.accentLine along the top edge, clipped
@@ -1040,7 +1056,9 @@ Variants {
                             z: 2
                             width: Tokens.notificationCloseSize
                             height: width
-                            visible: offered && (tileMouse.containsMouse || removeHover.hovered || tile.focused)
+                            visible: opacity > 0
+                            opacity: offered && (tileMouse.containsMouse || removeHover.hovered || tile.focused) ? 1 : 0
+                            HoverFade on opacity {}
 
                             Rectangle {
                                 anchors.fill: parent

@@ -75,22 +75,12 @@ NavItem {
             }
         }
 
-        // Pressed: the shared pressed fill over the disk.
-        // Hover and press: the shared fills over the disk, the hover fading in motion.fast.
-        Rectangle {
+        // Hover and press: the shared inks over the disk.
+        HoverInk {
             objectName: "diskHover"
-            anchors.fill: parent
             radius: width / 2
-            color: Appearance.withAlpha(Appearance.colors.hover, diskArea.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-            opacity: root.diskHovered || diskArea.pressed ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
+            hovered: root.diskHovered
+            pressed: diskArea.pressed
         }
 
         Icon {

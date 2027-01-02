@@ -398,11 +398,10 @@ Window {
                 width: root.signWidth - Tokens.spacingMd
                 height: row.height
 
-                Rectangle {
-                    anchors.fill: parent
+                HoverInk {
                     radius: plate.radius
-                    visible: signMouse.containsMouse && !plate.selected
-                    color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
+                    hovered: signMouse.containsMouse && !plate.selected
+                    pressed: signMouse.pressed && !plate.selected
                 }
                 Icon {
                     objectName: "takeSign"

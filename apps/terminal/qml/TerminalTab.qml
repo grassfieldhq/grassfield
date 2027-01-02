@@ -143,7 +143,14 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: grab.containsMouse || grab.pressed ? Appearance.colors.accentLine : Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+                    color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Appearance.colors.accentLine
+                    opacity: grab.containsMouse || grab.pressed ? 1 : 0
+                    HoverFade on opacity {}
                 }
             }
 
