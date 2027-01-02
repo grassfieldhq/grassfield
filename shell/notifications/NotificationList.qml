@@ -69,106 +69,6 @@ ListView {  // focus-ok: bring() below goes to the whole card
         });
     }
 
-    // "Clear All" of an opened group: a capsule with its word, on the group's header, shown while the pointer is over the
-    // group or the keyboard focus is on it.
-    component GroupClear: Item {
-        id: ctl
-
-        property string text: ""
-        // Tells whether the card that carries this control can still be acted on (see the delegate's `actable`).
-        property var gate: null
-        // False: invisible and not clickable (focus still shows it).
-        property bool active: false
-
-        signal clicked
-
-        width: gcLabel.implicitWidth + 2 * Tokens.spacingSm
-        height: Tokens.notificationCloseSize + Tokens.spacingXs
-        opacity: ctl.active || ctl.activeFocus || gcHover.hovered ? 1 : 0
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: ctl.text
-        Accessible.focusable: true
-        // The same guard as its keys below (R12): never a hidden control, a disabled one, or one whose card is leaving.
-        Accessible.onPressAction: if (ctl.visible && ctl.enabled && (!ctl.gate || ctl.gate()))
-            ctl.clicked()
-        Keys.onPressed: event => {
-            // A hidden control, or one of a card that left the rows in this very turn, never acts, whatever still holds the focus;
-            // its activation keys are swallowed (they would otherwise bubble up to the card and act there) and the resolver is
-            // queued; every other key (Escape...) propagates.
-            if (!ctl.visible || !ctl.enabled || (ctl.gate && !ctl.gate())) {
-                const activation = event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-                event.accepted = activation;
-                if (activation)
-                    list.queueResolve();
-                return;
-            }
-            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                ctl.clicked();
-                event.accepted = true;
-            }
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-        }
-
-        HoverHandler {
-            id: gcHover
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            // Same backing as the x of a card (A2: the label must stay legible on any wallpaper).
-            color: Appearance.withAlpha(Appearance.mistTintOn(Screen.name, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
-            // One device pixel at every scale.
-            border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
-            border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
-        }
-
-        // Pressed: the shared pressed fill over the capsule.
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-            visible: gcArea.pressed
-        }
-
-        // The capsule keeps its rim; the shared ring goes outside it, after a key only (ADR-0039 step 7).
-        KeyFocus {
-            id: ctlFocus
-        }
-
-        FocusRing {
-            shapeRadius: height / 2
-            visible: ctlFocus.active
-        }
-
-        Text {
-            id: gcLabel
-            anchors.centerIn: parent
-            textFormat: Text.PlainText
-            text: ctl.text
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyCaptionSize
-            font.weight: Tokens.typographyTitleWeight
-        }
-
-        MouseArea {
-            id: gcArea
-            anchors.fill: parent
-            enabled: ctl.opacity > 0
-            cursorShape: Qt.ArrowCursor
-            onClicked: ctl.clicked()
-        }
-    }
-
     topMargin: list.panel.gutter
     clip: true
     boundsBehavior: Flickable.StopAtBounds
@@ -1086,16 +986,21 @@ ListView {  // focus-ok: bring() below goes to the whole card
                         // The header of an opened group: the app's name, its Counter (R-4.8.5: Pastille -> Compteur) and, while the
                         // pointer is over the group or the keyboard focus is on them, Show Less and Clear All.
                         Item {
+                            id: groupHead
                             visible: item.headCount > 1 && !item.collapsed
                             width: parent.width
-                            height: visible ? Math.max(clearGroup.height, showLess.implicitHeight) : 0
+                            height: visible ? Tokens.controlButtonHeight : 0
+                            readonly property bool actionsShown: (showLess.visible && showLess.opacity > 0) || (clearGroup.visible && clearGroup.opacity > 0)
 
                             Row {
                                 height: parent.height
                                 spacing: Tokens.spacingSm
 
-                                Text {
+                                // While the buttons show, a long name ends before them (R-8.5: the whole of it in the tooltip).
+                                ElidedText {
+                                    objectName: "groupName"
                                     anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.min(implicitWidth, Math.max(0, groupHead.width - groupCounter.width - Tokens.spacingSm - (groupHead.actionsShown ? groupActions.width + Tokens.spacingSm : 0)))
                                     text: Notifications.groupLabel(item.appName)
                                     textFormat: Text.PlainText
                                     color: Appearance.colors.text
@@ -1106,6 +1011,7 @@ ListView {  // focus-ok: bring() below goes to the whole card
 
                                 // The Counter: how many notifications the group holds, on a capsule of the fill.
                                 Rectangle {
+                                    id: groupCounter
                                     objectName: "groupCounter"
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: item.headCount > 1
@@ -1130,16 +1036,17 @@ ListView {  // focus-ok: bring() below goes to the whole card
                             }
 
                             Row {
+                                id: groupActions
+                                objectName: "groupActions"
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: Tokens.spacingSm
 
                                 Button {
                                     id: showLess
-                                    anchors.verticalCenter: parent.verticalCenter
                                     visible: item.expanded && item.headCount > Notifications.groupCollapsed
                                     opacity: item.groupHot || activeFocus ? 1 : 0
-                                    capsule: true
+                                    push: true
                                     text: qsTr("Show Less")
                                     Component.onCompleted: item.showLessCtl = showLess
                                     onVisibleChanged: list.queueResolve()
@@ -1163,17 +1070,30 @@ ListView {  // focus-ok: bring() below goes to the whole card
                                     }
                                 }
 
-                                GroupClear {
+                                Button {
                                     id: clearGroup
-                                    anchors.verticalCenter: parent.verticalCenter
                                     // A single notification has only its own x: Clear All needs a group.
                                     visible: item.headCount > 1
-                                    active: item.groupHot
-                                    gate: () => item.actable(clearGroup)
+                                    opacity: item.groupHot || activeFocus ? 1 : 0
+                                    push: true
+                                    text: qsTr("Clear All")
                                     Component.onCompleted: item.clearGroupCtl = clearGroup
                                     onVisibleChanged: list.queueResolve()
-                                    text: qsTr("Clear All")
-                                    onClicked: item.clearCard(true, false)
+                                    onClicked: {
+                                        if (!item.actable(clearGroup)) {
+                                            list.queueResolve();
+                                            return;
+                                        }
+                                        item.clearCard(true, false);
+                                    }
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
+                                        }
+                                    }
                                 }
                             }
                         }

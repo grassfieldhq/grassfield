@@ -1179,8 +1179,8 @@ QtObject {
     readonly property int notificationCenterInset: spacingLg
     // the smallest width of the Feed's footer pill (Edit Widgets), px; it grows with its label (French, +30 %); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCenterPillWidth: 87
-    // the height of the Feed's footer pill (Edit Widgets), px: a Mist capsule below the cards; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
-    readonly property int notificationCenterPillHeight: 23
+    // the height of the Feed's footer pill (Edit Widgets), px: a Mist capsule below the cards, as high as every push button (docs/design-system.md section 12.7, R-5.4.3; VQ-087) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Le Fil and the banners]
+    readonly property int notificationCenterPillHeight: controlButtonHeight
     // the Feed footer's close disc and the footer row's height, px: the hit target density.minHit (R-5.4.3), the close symbol inside it (docs/design-system.md section 12.7); the compact icon button (UI audit of 2026-12-12, K14) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
     readonly property int notificationCenterCloseDisk: controlToolButtonCompactSize
     // docs/design-system.md 12.11 (cahier des charges 6.7: the stacks are redrawn): a group of Le Fil that is not opened shows its newest card only, with the line "N more" that opens it [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
@@ -1193,8 +1193,8 @@ QtObject {
     readonly property int notificationMoreHeight: 24
     // pixels of rows kept alive beyond the Feed's viewport, so keyboard navigation reaches the next cards without a gap [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.11 Notifications and Le Fil; docs/specs/notifications.md § Functional requirements]
     readonly property int notificationCenterCache: 2000
-    // a banner's and a card's action capsules, px, equal widths across the card (requirement N5); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
-    readonly property int notificationActionHeight: 22
+    // a banner's and a card's action capsules, px, equal widths across the card (requirement N5), as high as every push button (R-5.4.3; VQ-087) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/notifications.md § Le Fil and the banners]
+    readonly property int notificationActionHeight: controlButtonHeight
     // the picture a notification attaches, shown as a trailing thumbnail beside its text while the app icon keeps the leading edge (UI audit 2026-11-05 U27), px; a small picture, so it takes the control corner (docs/design-system.md section 6.1, Picture) [ref: docs/cahier-des-charges.md; docs/design-system.md § 6.1 Roles: every other corner comes from the scale; docs/specs/notifications.md § Per-app previews]
     readonly property int notificationThumbnailSize: 40
     // the picture role (docs/design-system.md section 6.1): a notification's thumbnail is under 64 px [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]

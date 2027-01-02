@@ -112,9 +112,20 @@ TestCase {
         const list = code("shell/notifications/NotificationList.qml");
         verify(list.indexOf("objectName: \"groupCounter\"") > 0, "the Counter (R-4.8.5: Pastille -> Compteur)");
         verify(list.indexOf("Accessible.name: qsTr(\"%n notifications\", \"\", item.headCount)") > 0);
-        const clear = block(list, "component GroupClear: Item {");
-        verify(clear.indexOf("width: gcLabel.implicitWidth + 2 * Tokens.spacingSm") > 0, "Clear All is a worded capsule");
-        verify(clear.indexOf("close-glyph") < 0 && clear.indexOf("Behavior on width") < 0, "no x that grows into a pill");
+        const actions = list.substr(list.indexOf("id: groupActions"), 3500);
+        for (const [id, text] of [["showLess", "Show Less"], ["clearGroup", "Clear All"]]) {
+            const button = actions.substr(actions.indexOf("id: " + id), 1200);
+            verify(button.indexOf("push: true") > 0 && button.indexOf('text: qsTr("' + text + '")') > 0, text + ": a worded push button (VQ-087)");
+            verify(button.indexOf("if (!item.actable(" + id + "))") > 0, text + ": never on a card that is leaving (R12)");
+        }
+        verify(actions.indexOf("close-glyph") < 0, "no x that grows into a pill");
+        // A long name ends before the buttons while they show (VQ-087).
+        const name = list.substr(list.indexOf("objectName: \"groupName\"") - 60, 600);
+        verify(name.indexOf("ElidedText {") > 0 && name.indexOf("groupHead.actionsShown ? groupActions.width") > 0, "the name leaves the buttons their room");
+        // One height for every button of a card, the head and the foot: the push button's, never under the smallest target.
+        for (const h of [Tokens.notificationActionHeight, Tokens.notificationCenterPillHeight])
+            compare(h, Tokens.controlButtonHeight);
+        verify(Tokens.controlButtonHeight >= Tokens.densityMinHit);
     }
 
     function test_theFeedComesInFromItsEdge() {

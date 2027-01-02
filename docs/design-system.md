@@ -794,7 +794,10 @@ schedule and its allowed apps in Settings › Calm): its switch is on the head (
 All); a collapsed group shows its newest card and "N more"; a card's first line ends with its sender's name and the time (a line of their own above the title where it has no room for them); Undo stands beside the
 name of the Feed for a while after a clear; under the head the clock's card (A11-41), a second plate of the same class: a field that sets a
 timer or a reminder in words, what it understood in the caption role under it, then a row of a menu item's height for each one that waits
-(glyph 16, name, when in the secondary colour, an x); a bell before the menu bar's clock says that something came and went unseen. The OSD
+(glyph 16, name, when in the secondary colour, an x); a bell before the menu bar's clock says that something came and went unseen. A banner comes alone over
+anything: it casts the notification shadow and arrives on the panel curve. The Feed's plates are one column a banner gap apart, which scrolls and is clipped at its
+edges: they carry their rim and no shadow (it would be cut there, and darken the next plate), and a card that arrives in the open column takes its place on the
+move curve in `motion.normal`, as what changes inside a surface does (section 8). The OSD
 is the first card of the Feed's column (UI audit 5.8; owner decision Q-35): a banner's width, the panel class, its glyph and
 name, the level in words and the level drawn as the horizon line (the Dock's 2 px line thickening to 4 px over the level). It can say a
 sentence in place of a name and a level (a place too small for a window): then twice as long, `osd.sentenceDelay`.
