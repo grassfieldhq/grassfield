@@ -725,7 +725,8 @@ window capsule's form carries across the whole bar:
 Sheets drop from the toolbar, radius 16.7, Mist panel class: an app's sheet is Grassfield.Ui's `Sheet` (it fills its window, drops
 from the toolbar, Return and Esc; UI audit of 2026-12-12, K7); the shell's floating sheets (Force Quit, Share, an app's About)
 are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. Alerts: radius 26, never a heading role; title
-13/600; buttons full width. Every alert is `AlertFrame` with `AlertButtons`, the shell's confirmations and notices included
+13/600; buttons full width. The symbol, 48 in a frame 64 high (`AlertSymbol`), starts on the line of the title and the text: its drawing, not
+its box (`panel.alertSymbolInset`, VQ-059); an app's tile does the same. Every alert is `AlertFrame` with `AlertButtons`, the shell's confirmations and notices included
 (`Dialog.qml` draws them since K7). Popovers sprout from their anchor (section 8, Q-54): Now Playing from its bar item, the
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc, with no exception (Files' copy and move conflict asks

@@ -107,6 +107,7 @@ add AlertFrame
 add AppVolumeRow
 add AlertButtons
 add AlertDetails
+add AlertSymbol
 add SelectionRing
 add SectionHeader
 add Popover
@@ -430,6 +431,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `matchPages(list, query)`, `typoWord(word, typed)`, `asksForAction(query)`. Used by Settings' sidebar and the shell's Search.
   Test: `tests/unit/tst_searchindex.qml`.
 
+- 2027-01-02 `add AlertSymbol` (an `Icon` of `panel.alertIconGlyph`; docs/design-system.md section 12.10, VQ-059): the symbol at the head of
+  every alert, whose drawing begins where the title does. Test: `tests/unit/tst_alertframe.qml`.
 - 2027-01-02 `PasswordField.moveTo(field)` and `PasswordField.receive(text)`: what is typed goes on in another field of the same question (the
   lock's on another display, VQ-060), in one step; nothing moves to a field that takes no key. Nothing else calls them. Test:
   `tests/security/lock_displays.sh`.

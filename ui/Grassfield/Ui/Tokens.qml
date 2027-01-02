@@ -1005,10 +1005,12 @@ QtObject {
     readonly property int panelPercentWidth: 36
     // an alert's place (docs/design-system.md section 12.10): a little above the middle of its output, this fraction of the output's height, for the shell's centred alerts and the system prompts alike, so the eye meets every alert at one height [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property real panelDialogRaise: 0.08
-    // the alert's symbol frame at the top left, px (docs/design-system.md section 12.10: the symbol in a 64 frame at the top left, AlertFrame) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
+    // the height an alert's symbol takes, and its frame, px (docs/design-system.md section 12.10: the symbol in a 64 frame at the top left, AlertFrame) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAlertIconFrame: 64
-    // the symbol inside the alert's 64 frame, px, the frame's margin round it; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
+    // the symbol inside the alert's 64 frame, px, in the middle of its height (AlertSymbol); kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAlertIconGlyph: 48
+    // how far an alert's symbol starts before the text, px: the 2 units of 24 that the symbols' grid leaves empty at an edge, at panel.alertIconGlyph 48, so that the drawing begins where the title does (visual audit of January 2027, VQ-059) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
+    readonly property int panelAlertSymbolInset: 4
     // the alert's bold title and text are left-aligned this far from its edges, px (docs/design-system.md section 12.10: panel.alertTextInset); on the spacing scale (24, docs/design-system.md section 3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelAlertTextInset: spacingXl
     // the room inside a sheet's edges (the print sheet, a panel's sheet, a shell dialog), px; off the spacing scale (docs/design-system.md section 3), kept at 20: the nearest step (16) would move it by 4, a change of look (UI audit of 2026-12-09, T3) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]

@@ -96,6 +96,7 @@ AppVolumeRow 1.0 AppVolumeRow.qml
 AlertButtons 1.0 AlertButtons.qml
 AnswerGuard 1.0 AnswerGuard.qml
 AlertDetails 1.0 AlertDetails.qml
+AlertSymbol 1.0 AlertSymbol.qml
 DropRing 1.0 DropRing.qml
 SelectionRing 1.0 SelectionRing.qml
 SectionHeader 1.0 SectionHeader.qml

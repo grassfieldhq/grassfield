@@ -231,11 +231,9 @@ Window {
                 height: Tokens.panelAlertIconFrame
 
                 // A symbol of Grassfield's own (the passkeys' key), where the question is Grassfield's and no application's.
-                Icon {
+                AlertSymbol {
                     visible: name !== ""
-                    anchors.centerIn: parent
                     name: String(alert.request.glyph ?? "")
-                    size: Tokens.panelAlertIconGlyph
                     color: Appearance.colors.text
                 }
 
@@ -243,7 +241,9 @@ Window {
                 Image {
                     readonly property bool wanted: alert.symbol === "" && !alert.request.glyph
                     visible: wanted
-                    anchors.centerIn: parent
+                    // Its tile, not its picture, begins where the text does, as in the shell's alerts.
+                    x: -width * Tokens.iconModeSysPlateInset
+                    anchors.verticalCenter: parent.verticalCenter
                     width: Tokens.panelAlertIconGlyph
                     height: Tokens.panelAlertIconGlyph
                     sourceSize: Qt.size(2 * Tokens.panelAlertIconGlyph, 2 * Tokens.panelAlertIconGlyph)
@@ -256,7 +256,8 @@ Window {
                 // was 1.2:1 on the dark window; integrator nested pass of 1745c0c, MINOR 3).
                 ThemeIcon {
                     visible: alert.symbol !== ""
-                    anchors.centerIn: parent
+                    x: -Tokens.panelAlertSymbolInset
+                    anchors.verticalCenter: parent.verticalCenter
                     name: alert.symbol
                     size: Tokens.panelAlertIconGlyph
                     color: Appearance.colors.text

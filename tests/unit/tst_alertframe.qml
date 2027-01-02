@@ -44,6 +44,29 @@ TestCase {
     }
 
     Component {
+        id: symbolC
+
+        Rectangle {
+            property alias symbol: mark
+            width: 2 * Tokens.panelAlertIconFrame
+            height: Tokens.panelAlertIconFrame
+            color: "white"
+
+            Item {
+                x: Tokens.spacingXl
+                width: Tokens.panelAlertIconFrame
+                height: Tokens.panelAlertIconFrame
+
+                AlertSymbol {
+                    id: mark
+                    name: "info"
+                    color: "black"
+                }
+            }
+        }
+    }
+
+    Component {
         id: buttonsC
 
         AlertButtons {
@@ -261,5 +284,26 @@ TestCase {
         const lockBox = frameOf(fields.lockFace);
         compare(lockBox.border.width, 0, "the lock face's field has no edge");
         compare(lockBox.radius, Tokens.lockFieldRadius);
+    }
+
+    // VQ-059: under every alert's symbol stand its title and its text; the symbol's drawing begins where they do, in the middle
+    // of its frame's height. Its box starts before, by what the grid leaves empty at a symbol's edge.
+    function test_symbolBeginsWhereTheTextDoes() {
+        const box = createTemporaryObject(symbolC, test);
+        compare(box.symbol.size, Tokens.panelAlertIconGlyph);
+        compare(box.symbol.y, (Tokens.panelAlertIconFrame - box.symbol.height) / 2);
+        waitForRendering(box);
+        const image = grabImage(box);
+        let first = -1;
+        for (let x = 0; x < image.width && first < 0; x++) {
+            for (let y = 0; y < image.height; y++) {
+                if (image.red(x, y) < 128) {
+                    first = x;
+                    break;
+                }
+            }
+        }
+        const ratio = image.width / box.width;
+        verify(Math.abs(first / ratio - Tokens.spacingXl) <= 1, "the circle's first pixel is at " + first / ratio);
     }
 }

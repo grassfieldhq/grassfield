@@ -132,6 +132,14 @@ TestCase {
     }
 
     // A name without a place to cut it (a domain) stays inside the alert, whole.
+    // VQ-059: the symbol's drawing begins where the title does (AlertSymbol).
+    function test_the_symbol_begins_where_the_text_does(): void {
+        const alert = test.openAlert({glyph: "key"}, {}, true);
+        const symbol = test.find(alert.contentItem, i => i instanceof Icon && i.name === "key");
+        const title = test.find(alert.contentItem, i => i instanceof Text && i.text === String(alert.request.title));
+        compare(symbol.mapToItem(alert.contentItem, Tokens.panelAlertSymbolInset, 0).x, title.mapToItem(alert.contentItem, 0, 0).x);
+    }
+
     function test_a_long_word_is_cut_inside_the_alert(): void {
         const site = "a".repeat(63) + "." + "b".repeat(63) + ".example";
         const alert = test.openAlert({subtitle: site});
