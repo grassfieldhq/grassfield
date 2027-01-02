@@ -15,7 +15,15 @@ Column {
 
     // The devices as shown: held in their order while the pointer or the keyboard is on them (Model.holdOrder, as the Bluetooth list).
     property var rows: Connect.devices
-    readonly property bool held: hover.hovered || root.activeFocus
+    readonly property bool held: hover.hovered || root.keyed
+    // The keyboard is on one of them: a column is no focus scope, so its own activeFocus never says it (VQ-068).
+    readonly property bool keyed: {
+        for (let item = root.Window.activeFocusItem; item; item = item.parent) {
+            if (item === root)
+                return true;
+        }
+        return false;
+    }
     function refreshRows(): void {
         root.rows = root.held ? Model.holdOrder(root.rows, Connect.devices, d => d.id) : Connect.devices;
     }

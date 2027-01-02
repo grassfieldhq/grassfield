@@ -98,10 +98,11 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   gain or lose rows (`glide`, off while the panel swaps) and the panel follows them frame by frame. The Mist is judged over the
   height at rest (`restRect` from `panel.restHeight`), never once per frame of a glide; the panel's first layout as it comes in
   is not animated. Under Reduce Motion every height is taken at once (no motion; nothing to fade).
-- **No re-sort under the pointer** (M6): while the pointer is over the Wi-Fi or the Bluetooth list, or the keyboard is in it,
+- **No re-sort under the pointer** (M6): while the pointer is over the Wi-Fi, the Bluetooth or the Connect list, or the keyboard is in it,
   its rows keep the order they are shown in (`Model.holdOrder`): a row still there keeps its place and takes its fresh values
   (strength, connecting, battery), a row gone leaves, a new one comes last. The list takes the sorted order again (connected
-  first, then by strength or name) as soon as it is let go. Tests: `tst_ccmodel.qml` (`test_holdOrder*`, `test_heightsGlide`).
+  first, then by strength or name) as soon as it is let go. Tests: `tst_ccmodel.qml` (`test_holdOrder*`, `test_heightsGlide`),
+  `tests/shell/connect_order.sh` (VQ-068).
 - **Keyboard** (CC9): Tab follows the rows (the toggles are declared in row order). Up/Down move focus to the tile above or
   below and Left/Right to the control beside (spatial navigation, `Model.navTarget`), so walking the panel with Down never
   changes a value. A focused level changes with Left/Right (Home/End: ends) only; its Up/Down move focus
