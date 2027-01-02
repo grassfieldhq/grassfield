@@ -172,6 +172,46 @@ TestCase {
         compare(baseline(text(list.rows[1].keys.join("  "))), baseline(text(list.rows[1].title)));
     }
 
+    // In French (the words of translations/grassfield_fr.ts, put in the rows), an action and its keys are on one line in the shell's sheet, and
+    // on two at most beside Change… in Settings', which is as wide: at 420 px, 59 of 135 were broken, some over seven lines (VQ-079).
+    function test_theActionsFitInFrench_data() {
+        return [{tag: "shell", editing: false, lines: 1}, {tag: "Settings", editing: true, lines: 2}];
+    }
+
+    function test_theActionsFitInFrench(row) {
+        const french = {};
+        const context = read("translations/grassfield_fr.ts").split("<context>").find(c => c.indexOf("<name>Bindings</name>") >= 0);
+        const plain = text => text.replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+        const pair = /<source>([^<]*)<\/source>\s*<translation>([^<]*)<\/translation>/g;
+        for (let m = pair.exec(context); m !== null; m = pair.exec(context))
+            french[plain(m[1])] = plain(m[2]);
+        verify(french["Quit the app"] === "Quitter l’app", "the words are read");
+        const keys = text => text.split("  ").map(k => k.split("+").map(w => french[w] ?? w).join("+")).join("  ");
+        const binds = JSON.stringify(JSON.parse(read("tests/unit/data/binds.json")).fr);
+        const signs = Bindings.signs(read("config/hypr/grassfield/keysigns.lua"), ["fr"]).fr;
+        const list = createTemporaryObject(component, testCase, {width: Tokens.panelShortcutsWidth - 2 * Tokens.panelSheetPadding, listHeight: 6000,
+            editing: row.editing, inWindow: row.editing, shortcuts: row.editing ? OwnShortcuts.withChanges(OwnShortcuts.entries(binds, [], signs), [], signs) : Bindings.fromBinds(binds, signs)});
+        const view = find(list, i => i instanceof ListView) as ListView;
+        tryVerify(() => view.count > 80 && view.itemAtIndex(view.count - 1) !== null);
+        const broken = [];
+        for (let i = 0; i < view.count; i++) {
+            const texts = [];
+            find(view.itemAtIndex(i), x => {
+                if (x instanceof Text && (x.text === list.rows[i].title || x.text === list.rows[i].keys.join("  ")))
+                    texts.push(x);
+                return false;
+            });
+            const action = texts.find(t => t.wrapMode === Text.Wrap);
+            const chord = texts.find(t => t !== action);
+            if (chord)
+                chord.text = keys(chord.text);
+            action.text = french[action.text] ?? action.text;
+            if (action.lineCount > row.lines)
+                broken.push(action.lineCount + " " + action.text);
+        }
+        compare(broken, []);
+    }
+
     // The menus as the bridge sends them, sanitised as every line of it.
     function test_rowsOfTheMenus() {
         const it = (id, label, extra) => Object.assign({id: id, type: "standard", label: label}, extra);

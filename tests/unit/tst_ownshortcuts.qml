@@ -396,6 +396,7 @@ TestCase {
         const signs = {"60": [":", "/"], "24": ["a", "A"]};
         list.openWith(testCase.reply([["SUPER + SHIFT + code:60", "Keyboard shortcuts"], ["SUPER + F1", "Keyboard shortcuts"], ["SUPER + SPACE", "Search"]]), signs, "");
         compare(list.message, "Super+Shift+: shows this list from anywhere.");
+        compare(list.panelWidth, Tokens.panelShortcutsWidth, "as wide as the shell's (VQ-079)");
         keyClick(Qt.Key_S);
         compare(find(list, i => i instanceof ShortcutList).query, "s", "what is typed searches");
         compare(list.change(entry("Keyboard shortcuts", list.effective), "SUPER + CTRL + F9"), "");
