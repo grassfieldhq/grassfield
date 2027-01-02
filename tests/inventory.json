@@ -621,6 +621,7 @@
  {"path": "tests/shell/quick_feed/shell.qml", "layer": "headless"},
  {"path": "tests/shell/quick_settings_blur.sh", "layer": "headless"},
  {"path": "tests/shell/feed_motion.sh", "layer": "headless"},
+ {"path": "tests/shell/widget_gallery/shell.qml", "layer": "headless"},
  {"path": "tests/shell/connect_order.sh", "layer": "headless"},
  {"path": "tests/shell/network_details/shell.qml", "layer": "headless"},
  {"path": "tests/shell/notif_center_random/shell.qml", "layer": "headless"},

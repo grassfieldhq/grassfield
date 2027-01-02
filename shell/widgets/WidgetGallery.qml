@@ -107,9 +107,10 @@ FocusScope {
         x: Tokens.spacingLg
         y: galleryHeader.y + galleryHeader.height + Tokens.spacingMd
         width: parent.width - 2 * Tokens.spacingLg
-        height: Math.max(0, noteLabel.y - y - Tokens.spacingSm)
+        // To the panel's edge, or to the note when there is one: cut above the edge, the row that goes on looked broken (VQ-071).
+        height: Math.max(0, (root.note === "" ? parent.height : noteLabel.y - Tokens.spacingSm) - y)
         contentWidth: width
-        contentHeight: grid.height
+        contentHeight: grid.height + Tokens.spacingLg
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
