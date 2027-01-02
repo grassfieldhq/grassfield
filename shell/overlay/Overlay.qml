@@ -186,13 +186,13 @@ Variants {
         // window under it.
         // qmllint disable missing-type
         mask: win.engaged && !Popups.pointerHeld && !Popups.dragOut ? openMask : passThrough
-        // Quick Settings lists its Mist surfaces (one panel, cahier des charges § 6.7): a region each, on the surface itself, so the
-        // blur follows the panel while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
+        // Quick Settings is one Mist panel (cahier des charges § 6.7) that moves in its place: its region is the panel's own, so the
+        // blur follows it while it comes in from the edge (R-7.7). Everything else is one surface (a Dock stack too: its
         // Mist panel, R-4.2.3). A leaving panel keeps its blur while it slides to its edge (PanelMotion.blurred). A surface that fades
         // (an alert coming in, a menu going) has its blur while it is at least half drawn (owner decision Q-47; UI audit of
         // 2026-12-12, C3): it switches in mid-fade, never as the fade starts.
         BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && (((win.open || win.menuLeaving) && Appearance.blurShown(holder.opacity))
-            || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? modulesRegion : blurRegion) : null
+            || (win.panelLeaving && win.panelMotion !== null && win.panelMotion.blurred)) ? (win.drawnKind === "controlcenter" ? quickSettingsRegion : blurRegion) : null
         // qmllint enable missing-type
 
         // The whole output, the menu bar strip included: the strip is handed to the bar below (Popups.bars). Leaving it out
@@ -304,23 +304,18 @@ Variants {
             }
         }
 
+        // The place as numbers, never `item: panel`: a Region that follows an item hears the item's own geometry only, and under Reduce
+        // Motion the panel does not move in its holder. From the second opening on, the holder is placed after the region was first
+        // read (the window is mapped anew and has no width yet): the blur stayed at the screen's left edge, and the desktop's icons
+        // were read through the panel (audit of January 2027, VQ-063). BannerStack's cards and the Feed do the same.
         Region {
-            id: modulesRegion
-            regions: moduleRegions.instances
-        }
-
-        Variants {
-            id: moduleRegions
-            model: {
-                const cc = holder.item as QuickSettings;
-                return win.drawnKind === "controlcenter" && cc ? cc.surfaces : [];
-            }
-
-            Region {
-                required property var modelData
-                item: modelData
-                radius: modelData ? modelData.radius : 0
-            }
+            id: quickSettingsRegion
+            readonly property Item panel: (holder.item as QuickSettings)?.surfaces[0] ?? null
+            x: panel ? Math.round(holder.x + panel.x) : 0
+            y: panel ? Math.round(holder.y + panel.y) : 0
+            width: panel ? Math.round(panel.width) : 0
+            height: panel ? Math.round(panel.height) : 0
+            radius: Tokens.radiusPanel
         }
 
         Region {
@@ -350,9 +345,22 @@ Variants {
             }
 
             // A popover's tail beside its body (Grassfield.Ui's Popover, docs/design-system.md section 12.10: the host's blur
-            // region takes `radius` and the tail): the In Progress popover's, pointing up at its bar item.
+            // region takes `radius` and the tail): the In Progress popover's, pointing up at its bar item, and those of the Dock's menu
+            // and folder panel, pointing at their tile.
             Region {
-                item: (holder.item as OngoingPopover)?.tail ?? null
+                regions: tailRegions.instances
+            }
+        }
+
+        // That tail's triangle, step by step (Popover.tailSteps): its box blurred what stands on both sides of the tip (VQ-076).
+        Variants {
+            id: tailRegions
+            model: (holder.item as OngoingPopover)?.tailSteps ?? (holder.item as DockMenu)?.tailSteps ?? (holder.item as StackPopup)?.tailSteps ?? []
+
+            Region {
+                required property var modelData
+
+                item: modelData
             }
         }
 

@@ -28,8 +28,10 @@ import "../platform/Ongoing.js" as OngoingLogic
 Scope {
     id: root
 
-    // The Search status item asks the shell to toggle Search (shell.qml owns it); `searchActive` lights the item while open.
+    // The Search status item asks the shell to toggle Search (shell.qml owns it); `searchActive` lights the item while open,
+    // on the display Search is on (VQ-053).
     property bool searchActive: false
+    property string searchScreenName: ""
     signal searchRequested
     // The Screen Capture item (menubar.showScreenCapture) asks the shell to open the capture toolbar on its display (shell.qml owns
     // it, as Shift-Super-5; Esc or the toolbar's Close button dismisses it); `captureActive` lights the item while it is open.
@@ -352,6 +354,12 @@ Scope {
         value: Notifications.calm
     }
 
+    Binding {
+        target: Popups
+        property: "capsuleHang"
+        value: bars.instances.find(b => b.capsuleHang !== null)?.capsuleHang ?? null
+    }
+
     // ---- the In Progress capsule's moments (ADR-0074, owner decision Q-51) ----
     // One queue for the session (Ongoing.js: {shown, queue}): a moment of an activity (MenuBridge.ongoingMoment: done, stopped, a
     // timer's end, an incoming call) comes forward on the active display's bar (Q-22) for ongoing.momentMs, one at a time, at
@@ -537,6 +545,8 @@ Scope {
             readonly property int ownWindowAt: Logic.windowMenuAt(bridgeMenus.map(m => m.title), qsTr("Window"))
             readonly property int ownWindowId: ownWindowAt >= 0 ? bridgeMenus[ownWindowAt].dbusId : -1
             readonly property bool showWindowTitle: hasApp && ownWindowAt < 0
+            // The app's Help, when it ends its menus, stands after Grassfield's Window title: Help is the last title of a bar (VQ-090).
+            readonly property bool helpApart: showWindowTitle && Logic.helpIsLast(bridgeMenus.map(m => m.title), qsTranslate("SystemMenu", "Help"))
             // Transparent by default (cahier des charges § 6.1, owner decision Q-19 of 2026-12-09); `menubar.showBackground` shows the
             // Mist band, and so does a wallpaper strip over which neither tone reaches 4.5:1 (BarTone.assistOf, ADR-0016: until the
             // wallpaper changes). Over a full-screen window the bar is drawn on that window's content, not on the wallpaper the tone
@@ -657,6 +667,8 @@ Scope {
                 if (win.capsuleSuppressed)
                     win.closeCapsule();
             }
+            // Where the capsule hangs, from its first picture to its last: the banners make room for it (Popups.capsuleHang).
+            readonly property var capsuleHang: capsule.visible ? {screen: win.outputName, left: capsule.capsuleX, right: capsule.capsuleX + capsule.capsuleWidth, foot: capsule.capsuleTop + capsule.capsuleHeight} : null
             // A key's message comes here, unless a large capsule or a phone that rings has the place.
             readonly property bool takesMessage: !win.capsuleSuppressed && win.openOngoingId === "" && !(win.capsuleHere && root.moments.shown !== null && OngoingLogic.rings(root.moments.shown.item))
             // Files dragged over the bar or its capsule, then dropped there. Not those dragged out of it.
@@ -814,7 +826,8 @@ Scope {
                     dateText = Qt.locale().toString(d, qsTr("ddd"));
                 else if (kind === "date")
                     dateText = Qt.locale().toString(d, ClockFormat.orderDate(qsTr("MMM d"), monthFirst));
-                const t = Qt.formatTime(d, ClockFormat.timePattern(Qt.locale().timeFormat(Locale.ShortFormat), Settings.menubarClockHours, Settings.menubarClockShowSeconds, Settings.menubarClockShowAmPm));
+                const pattern = ClockFormat.timePattern(Qt.locale().timeFormat(Locale.ShortFormat), Settings.menubarClockHours, Settings.menubarClockShowSeconds, Settings.menubarClockShowAmPm);
+                const t = ClockHours.timeText(d, pattern);
                 return {date: dateText, time: t};
             }
             readonly property var clockShownParts: clockParts(clockForm)
@@ -915,6 +928,10 @@ Scope {
                     const b = bridgeRepeater.itemAt(i);
                     out.push(b ? b.implicitWidth : 0);
                 }
+                if (helpRepeater.count > 0) {
+                    const help = helpRepeater.itemAt(0);
+                    out.push(help ? help.implicitWidth : 0);
+                }
                 return out;
             }
             // Some of the app's menus do not fit beside the whole name: the overflow title then keeps its room.
@@ -958,7 +975,7 @@ Scope {
                 if (hidden.worldclock)
                     out.push({text: qsTr("World Clock"), iconName: "globe", run: () => win.openFor("worldclock", moreButton, "right", {})});
                 if (hidden.search)
-                    out.push({text: qsTr("Search"), iconName: "search", run: () => root.searchRequested()});
+                    out.push({text: qsTranslate("MenuBar", "Search"), iconName: "search", run: () => root.searchRequested()});
                 return out;
             }
             onMoreStatusChanged: {
@@ -1817,6 +1834,40 @@ Scope {
                 height: parent.height
                 opacity: win.dimOpacity * win.entrance * win.hideFade
 
+                    // One of the app's own menus.
+                    Component {
+                        id: bridgeTitle
+
+                        BarButton {
+                            id: bridgeButton
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+
+                            required property var modelData
+
+                            // Hidden when it would run under the status items (win.bridgeShown): the overflow title holds
+                            // it then (menuTitles skips hidden titles, the overflow menu reaches it).
+                            readonly property int place: win.bridgeMenus.findIndex(m => m.dbusId === modelData.dbusId)
+                            visible: place >= 0 && place < win.bridgeShown
+                            objectName: "menubar-bridge:" + modelData.title
+                            accessibleName: qsTr("%1 menu").arg(modelData.title)
+                            active: win.isOpen("appbridge") && Popups.data.dbusId === modelData.dbusId
+                            onActivated: win.openBridge(bridgeButton, bridgeButton.modelData)
+                            opensMenu: true
+                            onEntered: win.hoverSwitchBridge(bridgeButton, bridgeButton.modelData)
+
+                            Text {
+                                textFormat: Text.PlainText
+                                text: bridgeButton.modelData.title
+                                color: bridgeButton.modelData.enabled ? win.barText : win.barTextDisabled
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
+                            }
+                        }
+                    }
+
                     Row {
                         id: leftRow
                         anchors {
@@ -1873,39 +1924,11 @@ Scope {
                             }
                         }
 
-                        // The app's own menus (T1/T2), in the app's order.
+                        // The app's own menus (T1/T2), in the app's order; its Help alone after Grassfield's Window (win.helpApart).
                         Repeater {
                             id: bridgeRepeater
-                            model: win.bridgeMenus
-
-                            delegate: BarButton {
-                                id: bridgeButton
-                                tint: win.barTint
-                                shadowed: !win.showBackground
-                            shadowColor: win.barShadow
-
-                                required property var modelData
-                                required property int index
-
-                                // Hidden when it would run under the status items (win.bridgeShown): the overflow title holds
-                                // it then (menuTitles skips hidden titles, the overflow menu reaches it).
-                                visible: index < win.bridgeShown
-                                objectName: "menubar-bridge:" + modelData.title
-                                accessibleName: qsTr("%1 menu").arg(modelData.title)
-                                active: win.isOpen("appbridge") && Popups.data.dbusId === modelData.dbusId
-                                onActivated: win.openBridge(bridgeButton, bridgeButton.modelData)
-                                opensMenu: true
-                                onEntered: win.hoverSwitchBridge(bridgeButton, bridgeButton.modelData)
-
-                                Text {
-                                    textFormat: Text.PlainText
-                                    text: bridgeButton.modelData.title
-                                    color: bridgeButton.modelData.enabled ? win.barText : win.barTextDisabled
-                                    font.family: Appearance.fontFamily
-                                    font.pixelSize: Tokens.typographyMenuSize
-                                    font.weight: Tokens.typographyMenuWeight
-                                }
-                            }
+                            model: win.helpApart ? win.bridgeMenus.slice(0, -1) : win.bridgeMenus
+                            delegate: bridgeTitle
                         }
 
                         // The overflow title (UI audit 2026-12-09 § 10.2, R-8.5): shown when some of the app's menus have no room;
@@ -1977,6 +2000,12 @@ Scope {
                                 font.pixelSize: Tokens.typographyMenuSize
                                 font.weight: Tokens.typographyMenuWeight
                             }
+                        }
+
+                        Repeater {
+                            id: helpRepeater
+                            model: win.helpApart ? win.bridgeMenus.slice(-1) : []
+                            delegate: bridgeTitle
                         }
                     }
 
@@ -2768,7 +2797,7 @@ Scope {
                             padding: Tokens.menubarStatusItemPadding
                             visible: Settings.menubarShowSearch && !win.hiddenStatus.search
                             accessibleName: qsTr("Search")
-                            active: root.searchActive
+                            active: root.searchActive && root.searchScreenName === win.outputName
                             onActivated: root.searchRequested()
 
                             Icon {

@@ -6,7 +6,8 @@ section 13, Q-42; Stages is **Plateaus** (fr « Plateaux », R-4.8.2). A long ti
 tile (two lines at most) at its own size; only a single word wider than the tile, which a larger Text Size makes ("Apparence" at
 1.3), is drawn smaller, as large as the tile lets it and never under the smallest text (Caption, 11, at Text Size 1) (`RadioRow.fittedSize`), and past that ends in
 an ellipsis (GF-097); the state line follows the same rule and wraps to two lines too: only a device or network name
-longer than that ends in an ellipsis (`tests/unit/tst_cclabels.qml`); the accessible name stays "name, state".
+longer than that ends in an ellipsis. Lines that would together touch the tile's edges at a larger Text Size are drawn smaller, never under
+their size at 1 (`RadioRow.fit`) (`tests/unit/tst_cclabels.qml`); the accessible name stays "name, state".
 
 Identifiers (R-4.8.3). Lot 6 reworked the module, so its own components lost the old name: `shell/overlay/QuickSettings.qml`
 (was `ControlCenter.qml`), `controlcenter/Tile.qml` (was `Module.qml`), `controlcenter/ToggleTile.qml` (new),
@@ -21,7 +22,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
 `shell/overlay/QuickSettings.qml` + `shell/overlay/controlcenter/*` (pure logic in `Model.js`, tests `tests/unit/tst_ccmodel.qml`).
 - **One panel** (§ 6.7 keeps "un panneau unifié"): one Material of Highland Mist, the panel class, `radius.panel` (R-4.5.1),
   the "menu" elevation (a popover's shadow, section 7), `quicksettings.panelPadding` (one gap) round its content. It is the
-  only surface: `QuickSettings.surfaces` is `[panel]` and the Overlay gives it one blur region on the panel itself. The tiles
+  only surface: `QuickSettings.surfaces` is `[panel]` and the Overlay gives it one blur region, the panel's place in numbers. The tiles
   are its near plane (cahier § 5.2, "Deux reliefs"), never surfaces of their own (no blur, grain or shadow: `Tile.qml`).
   Position: under the menu bar at the right edge (`quicksettings.edgeMargin`, `topGap`, set in `Overlay.qml`), 16 from both,
   the Feed's and the banners' inset (`notification.centerInset`; UI audit 2026-12-09, 5.4).
@@ -50,7 +51,7 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
      noise), "Nothing playing" with its controls disabled if the player goes while it is shown. The artwork and the title open the app that plays. The Now Playing status item's popover
      shows the same tile on the one popover form, Grassfield.Ui's `Popover` (the panel class, `radius.popover`, no tail; `NowPlayingPopover.qml`, the corner the blur takes: `PopupKinds.blurCorner`; docs/design-system.md section 12.10).
   4. The battery's line, as text on the panel (only with a laptop battery): its glyph, the charge (13/600) and where the
-     power comes from (`Battery.description`, wrapping to two lines); then the dev guard's note ("dev: not applied", or why
+     power comes from, then its state (`Battery.description`, wrapping to two lines; "On battery" alone while there is no estimate); then the dev guard's note ("dev: not applied", or why
      Airplane Mode used its fallback) for `panel.ccNoteTimeout`.
 - **A toggle tile** (`ToggleTile.qml`: a `Tile` holding a `RadioRow`). The disk (`quicksettings.iconDisk` 36) sits in the
   tile's rounded end, concentric with it (13.5 from the edges): the disk, the name (13/600, the headline role) and
@@ -97,10 +98,11 @@ the settings keys (`calm.on` since Q-42, `windows.stages`, `material.*`, `appear
   gain or lose rows (`glide`, off while the panel swaps) and the panel follows them frame by frame. The Mist is judged over the
   height at rest (`restRect` from `panel.restHeight`), never once per frame of a glide; the panel's first layout as it comes in
   is not animated. Under Reduce Motion every height is taken at once (no motion; nothing to fade).
-- **No re-sort under the pointer** (M6): while the pointer is over the Wi-Fi or the Bluetooth list, or the keyboard is in it,
+- **No re-sort under the pointer** (M6): while the pointer is over the Wi-Fi, the Bluetooth or the Connect list, or the keyboard is in it,
   its rows keep the order they are shown in (`Model.holdOrder`): a row still there keeps its place and takes its fresh values
   (strength, connecting, battery), a row gone leaves, a new one comes last. The list takes the sorted order again (connected
-  first, then by strength or name) as soon as it is let go. Tests: `tst_ccmodel.qml` (`test_holdOrder*`, `test_heightsGlide`).
+  first, then by strength or name) as soon as it is let go. Tests: `tst_ccmodel.qml` (`test_holdOrder*`, `test_heightsGlide`),
+  `tests/shell/connect_order.sh` (VQ-068).
 - **Keyboard** (CC9): Tab follows the rows (the toggles are declared in row order). Up/Down move focus to the tile above or
   below and Left/Right to the control beside (spatial navigation, `Model.navTarget`), so walking the panel with Down never
   changes a value. A focused level changes with Left/Right (Home/End: ends) only; its Up/Down move focus
@@ -214,9 +216,11 @@ Missing service → tile hidden with a note in the spec, never a fake toggle.
 
 ## Known limitations
 - Lot 6 (2026-12-02) was checked offscreen only (`tests/unit/tst_quicksettings.qml`, `tst_cclabels.qml`, `tst_ccmodel.qml`,
-  `tests/shell/quick_feed`, a dev render under Xvfb in light and dark, English and French): NOT on a compositor. Not verified: that
-  Quickshell's blur region follows the panel's own `x` frame by frame while it slides in (the region names the panel item), the
+  `tests/shell/quick_feed`, a dev render under Xvfb in light and dark, English and French): NOT on a compositor. Not verified: the
   slide's frames and P3, the pointer on the tiles and their tooltips, `just shot`.
+- The blur region is four numbers (`Overlay.qml`, `quickSettingsRegion`), not the panel item (VQ-063, 2027-01-02, seen on Hyprland
+  0.57.2): a Quickshell `Region { item }` is read again only when that item's own place or size changes, and from the second opening
+  on, under Reduce Motion, only the panel's holder had moved. The blur then stood where the panel was not. `tests/shell/quick_settings_blur.sh`.
 - Wi-Fi Enterprise (802.1X) and hidden networks are set up in Settings › Wi-Fi (docs/specs/settings.md). The captive portal's
   state and notification were run without a portal (the dev guard, `tests/shell/network_details`): NOT VERIFIED on a real one.
 - An external display has a slider only when it answers DDC/CI (DDC/CI on in its menu, the `i2c-dev` module, access to

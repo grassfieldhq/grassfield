@@ -43,11 +43,11 @@ Item {
     }
     readonly property real middleCap: {
         const n = root.shownSegments.length;
-        if (n < 3 || root.natural <= flick.width)
+        if (n < 3 || root.natural <= flick.room)
             return Infinity;
         // Each middle segment keeps its chevron and the label's padding; the labels share the rest.
         const fixed = (root.naturals[0] || 0) + (root.naturals[n - 1] || 0) + (n - 2) * (Appearance.symbolSize(Tokens.filesChevronSize) + 3 * Tokens.spacingXs) + (n - 1) * row.spacing;
-        return Math.max(Tokens.filesPathSegmentMinWidth, Math.floor((flick.width - fixed) / (n - 2)));
+        return Math.max(Tokens.filesPathSegmentMinWidth, Math.floor((flick.room - fixed) / (n - 2)));
     }
 
     implicitHeight: PixelGrid.snapUp(Tokens.filesPathBarHeight, root.pixelRatio)
@@ -60,12 +60,15 @@ Item {
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 
-    Flickable {
+    Flickable {  // focus-ok: its parts go along it, and it follows them (Keys below)
         id: flick
         anchors.fill: parent
-        anchors.leftMargin: Tokens.spacingSm
-        anchors.rightMargin: Tokens.spacingSm
-        contentWidth: row.width
+        // Room for the ring of a part at either end (the view clips); the parts stand where they did.
+        readonly property real ringRoom: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+        readonly property real room: flick.width - 2 * flick.ringRoom
+        anchors.leftMargin: Tokens.spacingSm - flick.ringRoom
+        anchors.rightMargin: Tokens.spacingSm - flick.ringRoom
+        contentWidth: row.width + 2 * flick.ringRoom
         contentHeight: height
         flickableDirection: Flickable.HorizontalFlick
         acceptedButtons: Qt.NoButton
@@ -76,6 +79,7 @@ Item {
 
         Row {
             id: row
+            x: flick.ringRoom
             height: flick.height
             spacing: Tokens.spacingXs
 
@@ -128,8 +132,8 @@ Item {
                             let x = flick.contentX;
                             if (left < x)
                                 x = left;
-                            else if (left + segmentButton.width > x + flick.width)
-                                x = left + segmentButton.width - flick.width;
+                            else if (left + segmentButton.width > x + flick.room)
+                                x = left + segmentButton.width - flick.room;
                             flick.contentX = Math.max(0, Math.min(Math.max(0, flick.contentWidth - flick.width), x));
                         }
                         Keys.onPressed: event => {
@@ -141,8 +145,8 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            anchors.topMargin: Tokens.spacingXs
-                            anchors.bottomMargin: Tokens.spacingXs
+                            anchors.topMargin: flick.ringRoom
+                            anchors.bottomMargin: flick.ringRoom
                             radius: Tokens.radiusControl
                             color: mouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
 

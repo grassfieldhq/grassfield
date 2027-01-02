@@ -137,11 +137,12 @@ vs_control() {
     | select(.width > 0 and .height > 0) | "\(.surfaceX + $at[0]) \(.surfaceY + $at[1]) \(.width) \(.height)"' <<<"$found"
 }
 
-# vs_point PID ROLE NAME [pointer.sh's actions...]: the pointer on the middle of that control, then the actions (click, rclick).
+# vs_point PID ROLE NAME [pointer.sh's actions...]: the pointer on the middle of that control, then the actions (click, rclick). The control
+# has VS_MUST seconds to be there, as what vs_must waits for: a menu just opened is not readable yet.
 vs_point() {
   local pid=$1 role=$2 name=$3 x y w h
   shift 3
-  read -r x y w h <<<"$(vs_control "$pid" "$role" "$name")"
-  [[ -n ${h:-} ]] || return 1
+  read -r x y w h <<<"$(vs_control "$pid" "$role" "$name" --wait "${VS_MUST:-10}")"
+  [[ -n ${h:-} ]] || { echo "visual: not found: $role $name" >&2; return 1; }
   vs_pointer abs "$((x + w / 2))" "$((y + h / 2))" sleep 300 "$@" >/dev/null
 }

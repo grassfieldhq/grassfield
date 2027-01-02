@@ -1513,7 +1513,8 @@ screen): NOT VERIFIED.
   display that did not come back is ever re-applied, never one that did, at a resume either. Nothing is checked or sent
   while the displays are meant off or a sleep is under way. Limit: a display whose DisplayPort link training failed at a
   resume (it still presents frames), and, without that plugin feature, one listed on at its size whose commit failed, is not
-  seen. `tests/security/display_check.sh`.
+  seen. Each request goes out in its Lua form from the first one: `Hyprland.usingLua` is false until Hyprland has answered, and
+  the "on" of a process started with the displays dark was refused (VQ-061). `tests/security/display_check.sh`.
 - A resume from sleep lights the lock screen (2026-11-07, the owner's rc6 report "waking from sleep is very slow"; macOS:
   waking the computer lights its displays, and without input they go off again after the lock screen's delay). Hyprland
   keeps the displays off across a suspend that started with them off (the automatic sleep always does) and the key that
@@ -2204,7 +2205,8 @@ exactly when grassfield-desktop is removed.
   journal (`grassfield-greeter`). While Omarchy's splash hold says so (`/run/omarchy-splash-hold/adopt`), the launcher
   exports `AQ_SPLASH_ADOPT=1` as Omarchy's greeter does (no mode set again after the boot splash); it does not set
   `misc.startup_hold_layer` (absent from Hyprland 0.56.2; a hold whose layer never appears would leave the splash on
-  screen), so the ground colour may show for a frame. Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
+  screen), so the ground colour may show for a frame. It exports `QSG_DISTANCEFIELD_ANTIALIASING=gray`, as the session does (ADR-0003):
+  without it Qt Quick gave every letter orange and blue edges (VQ-045). Test hooks (`GRASSFIELD_GREETD_*`, `GRASSFIELD_GREETER_*`) act only
   in a development process that is not root (ADR-0019); greetd's start and its greeter never read them.
 - **Its language is the person's.** Omarchy keeps the system's locale in English and each person's language in a file of
   their own (`~/.config/uwsm/env.d/50-omarchy-language`), which the `greeter` user cannot read. `grassfield-login-language`
@@ -2424,8 +2426,8 @@ goes through the security review (R12), visual ones included.
 - **12 or 24 h, and the name** (UI audit 2026-12-09, 5.9; R12). The lock's clock takes its 12 or 24 h from the menu bar
   clock's own setting (`menubar.clockHours`: "12", "24", or "auto", the locale's short time format, as the menu bar reads
   it): `Lock.qml` passes `Settings.menubarClockHours` (read-only, as `lock.showUser`) to `LockView.clockHours`, which gives
-  it to `LockClock.hours` (`LockFace.clockFormat(localeFormat, hours)`); the lock's own form stays (no AM/PM, no leading
-  zero). The login screen has no user settings and keeps "auto". An account without a full name shows its login name and
+  it to `LockClock.hours` (`LockFace.clockFormat(localeFormat, hours)`, then `ClockHours.timeText`: Qt writes a 12-hour pattern
+  without AM/PM in 24 hours, audit of January 2027, VQ-029); the lock's own form stays (no AM/PM, no leading zero). The login screen has no user settings and keeps "auto". An account without a full name shows its login name and
   the initials from it (`LockFace.accountName`, `AccountPicture.loginName`, `LockView.loginName`): `Lock.qml`'s display
   login is USER, else LOGNAME, else the `/etc/passwd` account whose home is HOME (`LockMachine.loginForHome`, read with the
   file the lock already reads); display only, never the PAM user (`loginName`, from USER, is unchanged).
@@ -2470,6 +2472,15 @@ goes through the security review (R12), visual ones included.
   them and is not the password's first letter: Space, Return and the arrows go nowhere; a letter stays in the field, so a password can
   be typed blind, and leaves it when nothing follows within `lock.wakeLetterMs`. The filter only ever takes keys away; it submits
   nothing (`LockView.takesWakeKey`, `PasswordField.keyFilter`).
+- **Several displays** (visual audit of January 2027, VQ-060). Each display's lock surface has its own field, and the compositor gives the
+  keyboard to the surface under the pointer. What is typed follows the keyboard: when it comes to another display's view, the text leaves
+  the field it was in and goes into that one, in one step, and one field alone holds it (`LockTyping.qml`, one for all the surfaces, which
+  keeps the view and never the text; `PasswordField.moveTo`). Before, Return acted on an empty field, or sent the end of a password alone,
+  a refused attempt. A field that takes no key gets nothing and nothing is lost; the field that takes what was typed has the focus, so
+  Return is its own even when Change User had it; the key that woke the displays was seen for every display, so the next Space is the
+  password's, and a letter that woke them keeps its rule on the display it goes to; a display unplugged takes what it held with it. It
+  submits nothing and changes no state of the lock, and the text goes to a `PasswordField` alone (`tests/ci/greeter_ui.py` holds the two
+  ends of it; `tests/security/lock_displays.sh`; seen on Hyprland 0.57.2 with two displays: half the password on each, one Return, unlocked).
 - **Too many wrong passwords** (A1-03). After ten refusals in a row Omarchy's PAM stack (pam_faillock, `deny=10 unlock_time=120`)
   refuses the right password too. After a refusal the lock reads that account's own tally (`/run/faillock/<account>`, read-only) and the
   two numbers of the PAM file: locked out, the message is "Too many wrong passwords. Try again in 2 minutes.", which counts down and
@@ -2912,6 +2923,9 @@ Decisions:
   What remains, as for every key of the session: the input method sees the keys as they are typed (it holds the keyboard and gives the
   letters back), one at a time; and through fcitx5's own Qt plugin alone (a module a person chose, a window under XWayland) the place of
   the caret still goes, asked of the field without an event.
+  Assistive technologies get the field (its name, "password text", whether it has the keyboard), never its text input: Qt would send
+  them what it holds when the text is set. Qt says nothing of the focus of an item they do not see, so the field says it itself
+  (`Accessible.focused`, VQ-057): until then a screen reader stayed on the field before and said each letter of the password aloud.
   A secret is typed in `PasswordField.qml` (the lock, the authorization, secret, Vault and server sheets, the Wi-Fi list, the login screen),
   in the shared `Sheet.qml` and in the fields of Settings' sheets (accounts, disks, networks, VPN); each sets `ImhSensitiveData |
   ImhNoPredictiveText`, also while the text is shown (Show Password), which is how the filter knows it then.

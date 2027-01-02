@@ -14,7 +14,8 @@ import qs.services
 // A phone's call (docs/specs/connect.md CN-12, docs/specs/menubar.md "The In Progress capsule"):
 //   - it rings: its capsule comes with Decline and Answer, within ongoing.callCapsuleMaxWidth, and stays past ongoing.momentMs; an open
 //     menu cuts it, and it comes back when the menu closes;
-//   - Answer asks for it, and nothing opens; answered, the capsule folds with its buttons as they were;
+//   - Answer asks for it, and nothing opens; answered, the capsule folds with its buttons as they were, from where it is, though its item
+//     now says more, and its words stay whole while they fade (VQ-073);
 //   - its item says who it is with, and since when, as long as it lasts;
 //   - given up while it rings, it goes and nothing says "stopped";
 //   - a call made from the phone comes without a capsule;
@@ -29,6 +30,12 @@ ShellRoot {
     property bool done: false
     property real at: 0
     property var suppressed: []
+    // The capsule that folds: where it was before, and the frames in which it is elsewhere or its name is cut.
+    property var folds: null
+    property real foldFrom: 0
+    property int foldFrames: 0
+    property int astray: 0
+    property int cutFrames: 0
     readonly property string key: "00000000000000c1"
     readonly property string other: "00000000000000c2"
 
@@ -129,6 +136,20 @@ ShellRoot {
         Qt.quit();
     }
 
+    FrameAnimation {
+        running: root.folds !== null
+        onTriggered: {
+            if (!root.folds.visible)
+                return;
+            root.foldFrames++;
+            if (Math.abs(root.folds.rest.x - root.foldFrom) > 0.5)
+                root.astray++;
+            const title = root.named(root.folds.contentItem, "ongoingCapsuleTitle");
+            if (title && title.truncated && root.folds.ink > 0)
+                root.cutFrames++;
+        }
+    }
+
     Timer {
         interval: 60000
         running: true
@@ -185,6 +206,8 @@ ShellRoot {
                     input.mouseClick(b);
                 root.check("Answer asks for it, once", root.asked() === "[\"answer\"]");
                 root.check("and opens nothing", !Popups.active);
+                root.folds = root.capsules().find(w => w.visible && w.drawnId === root.key) ?? null;
+                root.foldFrom = root.folds ? root.folds.rest.x : 0;
                 root.tell(root.key, "active", true);
                 root.go(4);
                 return;
@@ -196,6 +219,10 @@ ShellRoot {
                 if (!root.later(Tokens.motionNormal + 500))
                     return;
                 root.check("answered, it folds", !s.visible && s.moment === null);
+                root.check("and is seen to (" + root.foldFrames + " frames)", root.foldFrames > 2);
+                root.check("from where it is (" + root.astray + " frames elsewhere)", root.astray === 0);
+                root.check("with its words whole (" + root.cutFrames + " frames cut)", root.cutFrames === 0);
+                root.folds = null;
                 const b = root.win.ongoingButton(root.key);
                 root.check("and its item counts (" + (b ? b.compactText : "") + ")", b !== null && b.compactText.startsWith("1:0"));
                 const who = b ? root.named(b, "menubar-ongoing-name") : null;

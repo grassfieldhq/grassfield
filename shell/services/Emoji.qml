@@ -71,7 +71,7 @@ Singleton {
             smileys: qsTr("Smileys & People"),
             animals: qsTr("Animals & Nature"),
             food: qsTr("Food & Drink"),
-            activity: qsTr("Activity"),
+            activity: qsTranslate("Emoji", "Activity"),
             travel: qsTr("Travel & Places"),
             objects: qsTr("Objects"),
             symbols: qsTr("Symbols"),

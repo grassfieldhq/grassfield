@@ -1,6 +1,7 @@
 #include "LayerPointer.hpp"
 
 #include "DeferredFocus.hpp"
+#include "HyprCompat.hpp"
 #include "Plugin.hpp"
 #include "Surfaces.hpp"
 #include "core/EventThrottle.hpp"
@@ -30,7 +31,7 @@ namespace gf::layerPointer {
             lp::CRefreshState                refresh;
             deferredFocus::CLater            attempt;       // its callback is code of this library: cancelled in stop()
             SP<CEventLoopTimer>              budgetTimer;   // an attempt over the budget, again when the second is over
-            std::string                      lastNamespace; // the layer that made the refresh owed (log only)
+            std::string                      lastNamespace; // the layer that made the refresh owed, or "a window" (log only)
             bool                             ready = false;
         };
 
@@ -86,7 +87,10 @@ namespace gf::layerPointer {
                 // its own effect, never a new reason to refresh.
                 const CRefreshScope scope(s.refresh);
                 if (g_pInputManager && g_pSeatManager) { // gone while Hyprland starts or ends: no pointer to refresh
-                    g_pInputManager->simulateMouseMovement();
+                    if (s.refresh.refreshesLayer())
+                        g_pInputManager->simulateMouseMovement();
+                    else
+                        compat::refocusPointerOnly(); // a window opened: it keeps the keyboard
                     g_pSeatManager->sendPointerFrame();
                 }
             }
@@ -123,7 +127,7 @@ namespace gf::layerPointer {
                 return;
             const auto now = nowMs();
             switch (s.refresh.attemptAt(pointerDevice(), buttonsHeld(), now)) {
-                case lp::Step::Refresh: refreshNow("after a Grassfield layer mapped or took the keyboard"); break;
+                case lp::Step::Refresh: refreshNow(s.refresh.refreshesLayer() ? "after a Grassfield layer mapped or took the keyboard" : "after a window opened"); break;
                 case lp::Step::Defer: deferAttempt(s.refresh.budgetWaitMs(now)); break;
                 // Wait: the release of the held button schedules the next attempt; without a pointer device the next press does.
                 case lp::Step::Wait:
@@ -164,6 +168,18 @@ namespace gf::layerPointer {
             if (s.refresh.onKeyboardFocus(reinterpret_cast<uintptr_t>(surface.get()), layer ? std::string_view{layer->m_namespace} : std::string_view{}))
                 scheduleAttempt();
         }
+
+        // From the end of CWindow::mapWindow (window.openLate), after both ways a new window gets a pointer that is elsewhere (VQ-064).
+        // Hyprland leaves a pointer held by an app (a game's) where it is, and so does this.
+        void onWindowOpened(const PHLWINDOW& w) {
+            auto& s = st();
+            if (!s.ready || !w || !g_pInputManager || g_pInputManager->isConstrained())
+                return;
+            if (!s.refresh.owed())
+                s.lastNamespace = "a window"; // never its app id: a client's own words stay out of the log
+            if (s.refresh.onWindowOpened())
+                scheduleAttempt();
+        }
     } // namespace
 
     bool start() {
@@ -181,6 +197,8 @@ namespace gf::layerPointer {
         s.listeners.push_back(ev.input.keyboard.focus.listen([](const SP<CWLSurfaceResource>& surface) {
             gf::guarded("layer pointer keyboard.focus", [&] { onKeyboardFocus(surface); });
         }));
+        if (compat::kPointerOnlyRefocus)
+            s.listeners.push_back(ev.window.openLate.listen([](const PHLWINDOW& w) { gf::guarded("layer pointer window.openLate", [&] { onWindowOpened(w); }); }));
         s.ready = true;
         return true;
     }

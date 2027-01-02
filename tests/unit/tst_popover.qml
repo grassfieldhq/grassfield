@@ -7,6 +7,20 @@ import Grassfield.Ui
 // body's own Mist.
 TestCase {
     id: tc
+
+    Component {
+        id: dockMenuShape
+
+        Popover {
+            width: 200
+            height: 100
+            mistClass: "menu"
+            radius: Tokens.radiusMenu
+            tailBase: Tokens.dockMenuTailWidth
+            tailDepth: Tokens.dockMenuTailHeight
+            tailEdge: "bottom"
+        }
+    }
     name: "Popover"
     width: 400
     height: 400
@@ -63,6 +77,17 @@ TestCase {
         compare(Tokens.dockMenuTailWidth, Tokens.popoverTailWidth, "the Dock menu's tail is this one");
     }
 
+    // The Dock's menu and its folder panel have their own class, elevation and corner, and the one tail (audit of January 2027, VQ-007).
+    function test_anotherSurfaceWithATail() {
+        const menu = createTemporaryObject(dockMenuShape, tc);
+        compare(menu.body.mistClass, "menu");
+        compare(menu.body.radius, Tokens.radiusMenu);
+        verify(!menu.body.fillEnabled && !menu.body.borderEnabled, "the one shape fills and edges the body");
+        verify(menu.outline.visible && menu.tail.visible);
+        verify(menu.outlinePath(0, false).indexOf("A " + Tokens.radiusMenu + " ") > 0, "the menu's corner");
+        compare(menu.tail.y + menu.tail.height, menu.height + menu.tailHeight, "the tail under the menu");
+    }
+
     function test_theContentIsAbove() {
         compare(label.parent.parent, pop, "the content goes in the popover's own layer");
         verify(label.parent.z >= pop.body.z);
@@ -107,6 +132,38 @@ TestCase {
         fuzzyCompare(pop.tail.y + pop.tail.height / 2, pop.height / 2, 0.5 / pop.pixelRatio);
         pop.tailEdge = "right";
         compare(pop.tail.x, pop.width - pop.seam);
+    }
+
+    function test_theBlurOfTheTail_data() {
+        return [{tag: "top"}, {tag: "bottom"}, {tag: "left"}, {tag: "right"}];
+    }
+
+    // What the host blurs under the tail is its triangle, in steps of a pixel, never its box: the ground on both sides of the tip was blurred
+    // too (audit of January 2027, VQ-076).
+    function test_theBlurOfTheTail(data) {
+        compare(pop.tailSteps.length, 0, "nothing without a tail");
+        pop.tailEdge = data.tag;
+        pop.tailAt = 60;
+        const across = data.tag === "left" || data.tag === "right";
+        const tip = pop.tailStart + pop.tailWidth / 2;
+        compare(pop.tailSteps.length, Math.ceil(pop.tailHeight));
+        let area = 0;
+        for (const step of pop.tailSteps) {
+            const along = across ? step.y : step.x, length = across ? step.height : step.width;
+            // How far its outer and inner sides are from the body.
+            const near = data.tag === "top" ? -step.y - step.height : data.tag === "left" ? -step.x - step.width : data.tag === "bottom" ? step.y - pop.height : step.x - pop.width;
+            const far = near + (across ? step.width : step.height);
+            verify(near >= 0 && far <= pop.tailHeight + 0.001, "between the body and the tip: " + near + " to " + far);
+            // Half a pixel of rounding, and half a step of the slope.
+            const half = pop.tailWidth / 2 * (1 - near / pop.tailHeight) + 0.5;
+            verify(along >= tip - half && along + length <= tip + half, "inside the triangle, " + near + " px from the body: " + along + " to " + (along + length));
+            area += length * (far - near);
+        }
+        fuzzyCompare(area, pop.tailWidth * pop.tailHeight / 2, pop.tailHeight / 2, "the whole triangle");
+        // It follows the tail along its edge.
+        const before = across ? pop.tailSteps[0].y : pop.tailSteps[0].x;
+        pop.tailAt = 70;
+        compare(across ? pop.tailSteps[0].y : pop.tailSteps[0].x, before + 10);
     }
 
     // Every surface that floats a popover draws this one (UI audit of 2026-12-12, K6: seven drew their own, four at the menu's

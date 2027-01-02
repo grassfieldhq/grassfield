@@ -154,6 +154,42 @@ Item {
         field.forceActiveFocus();
     }
 
+    // ---- One password, whatever the display (LockTyping) ----
+    // Lock.qml's LockTyping, one for every lock surface; null: a view on its own.
+    property var typing: null
+    readonly property PasswordField passwordField: field
+    readonly property bool keyboardHere: root.Window.active
+    onKeyboardHereChanged: root.tellKeyboard()
+
+    function tellKeyboard(): void {
+        if (root.keyboardHere && root.typing !== null)
+            root.typing.keyboardIn(root);
+    }
+
+    // The keyboard went to another display's view: what was typed goes with it, and so does the key that woke the displays. Each view keeps
+    // its own record of that key: without this one, the next Space would have been taken for it, and left out of the password.
+    function handTyped(view: var): void {
+        if (root.awake)
+            view.wakeKeySeen(root.wakeKey);
+        if (!field.moveTo(view.passwordField))
+            return;
+        // Return is the field's again, whatever control of that view had the focus before.
+        view.focusField();
+        if (wakeLetter.running) {
+            wakeLetter.stop();
+            view.awaitAfterWake();
+        }
+    }
+
+    function wakeKeySeen(key: int): void {
+        root.awake = true;
+        root.wakeKey = key;
+    }
+
+    function awaitAfterWake(): void {
+        wakeLetter.restart();
+    }
+
     // The content (the Mist, the date and clock, the account column) fades in once the surface shows and out while
     // releasing (lock.fadeInMs, lock.fadeOutMs; Reduce Motion caps them). The wallpaper does not fade (P-4). Display only:
     // the field takes input from the first frame whatever this opacity is (opacity stops no input), and nothing waits for
@@ -241,6 +277,7 @@ Item {
     Component.onCompleted: {
         // Focus first, then the content's fade-in: no display statement ever comes before them (opus review of f66cf08e).
         focusField();
+        root.tellKeyboard();
         root.shown = true;
         root.frozenDim = root.startDim;
         root.frozenName = root.userName;
@@ -339,6 +376,8 @@ Item {
         opacity: root.contentOpacity
         upperY: dateClock.y + dateClock.height
         lowerY: account.y
+        // The hour of the hills it lies on, frozen with them; the day's tint over anything else.
+        variant: root.backdrop !== null && root.backdrop.kind === "art" && (root.backdrop.artwork || "grassfield") === "grassfield" ? root.backdrop.variant : ""
     }
 
     // Any click focuses the password field.
@@ -475,7 +514,18 @@ Item {
                     width: parent.width
                     height: Tokens.densityMinHit
                     radius: height / 2
-                    color: Appearance.withAlpha(root.colors.text, layoutArea.containsMouse ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
+                    color: Appearance.withAlpha(root.colors.text, Tokens.materialHoverOpacity)
+
+                    // Under the pointer: at once, and a fade when it goes (docs/design-system.md section 8).
+                    Rectangle {
+                        objectName: "layoutHover"
+                        anchors.fill: parent
+                        radius: parent.radius
+                        color: Appearance.withAlpha(root.colors.text, Tokens.materialHoverOpacity)
+                        opacity: layoutArea.containsMouse ? 1 : 0
+                        visible: opacity > 0
+                        HoverFade on opacity {}
+                    }
                 }
 
                 Text {
@@ -578,20 +628,25 @@ Item {
         }
 
         Rectangle {
+            objectName: "changeUserHover"
             anchors.fill: parent
             radius: height / 2
-            visible: changeUserArea.containsMouse
             color: Appearance.withAlpha(root.colors.text, changeUserArea.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
+            opacity: changeUserArea.containsMouse ? 1 : 0
+            visible: opacity > 0
+            HoverFade on opacity {}
         }
 
         // The keyboard's ring, outside the capsule, in the lock face's own white (the login screen's foot).
         Rectangle {
+            id: changeUserRing
+            readonly property real ratio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
             anchors.fill: parent
-            anchors.margins: -(Tokens.controlFocusOutline + Tokens.controlFocusGap)
+            anchors.margins: -PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, changeUserRing.ratio)
             radius: height / 2
             visible: changeUserButton.activeFocus
             color: "transparent"
-            border.width: Tokens.controlFocusOutline
+            border.width: PixelGrid.stroke(Tokens.controlFocusOutline, changeUserRing.ratio)
             border.color: Appearance.withAlpha(root.colors.text, Tokens.lockFocusRingOpacity)
         }
 

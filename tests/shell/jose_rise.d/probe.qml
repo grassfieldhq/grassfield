@@ -203,7 +203,8 @@ ShellRoot {
     // Her key held until she listens.
     function hold(then: var): void {
         Jose.press();
-        when("the microphone", () => Jose.voice.phase === "listening" && root.rise !== null, then);
+        // (she comes one turn after she is built: on a busy computer the microphone can be open before)
+        when("the microphone", () => Jose.voice.phase === "listening" && (root.rise?.up ?? false), then);
     }
 
     // What the dictation tool writes, in one go.

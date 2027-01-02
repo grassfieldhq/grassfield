@@ -65,9 +65,10 @@ g++ "${cxxflags[@]}" "$here/broker/main.cpp" "$obj/broker.o" $(pkg-config --cfla
 echo "built $out/grassfield-passkeys-broker$suffix"
 qtver=$(pkg-config --modversion Qt6Gui)
 "$moc" "$here/window/main.cpp" -o "$obj/main.moc"
+"$moc" "$root/apps/screenshot/src/appearance.h" -o "$obj/moc_appearance.cpp"
 # shellcheck disable=SC2046
-g++ "${cxxflags[@]}" "-DGRASSFIELD_PASSKEYS_QML_DIR=\"$here/qml\"" -I"$obj" -I"$here/.." -I"$root/ui/i18n" \
+g++ "${cxxflags[@]}" "-DGRASSFIELD_PASSKEYS_QML_DIR=\"$here/qml\"" -I"$obj" -I"$here/.." -I"$root/apps/screenshot/src" -I"$root/ui/i18n" \
   $(pkg-config --cflags Qt6Gui Qt6Qml Qt6Quick wayland-client) \
   -I"/usr/include/qt6/QtGui/$qtver" -I"/usr/include/qt6/QtGui/$qtver/QtGui" -I"/usr/include/qt6/QtCore/$qtver" \
-  "$here/window/main.cpp" $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick wayland-client) -o "$out/grassfield-passkeys-window$suffix"
+  "$here/window/main.cpp" "$root/apps/screenshot/src/appearance.cpp" "$obj/moc_appearance.cpp" $(pkg-config --libs Qt6Gui Qt6Qml Qt6Quick wayland-client) -o "$out/grassfield-passkeys-window$suffix"
 echo "built $out/grassfield-passkeys-window$suffix"

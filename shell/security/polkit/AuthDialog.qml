@@ -91,11 +91,9 @@ FocusScope {
                 width: Tokens.panelAlertIconFrame
                 height: Tokens.panelAlertIconFrame
 
-                Icon {
+                AlertSymbol {
                     objectName: "polkitLock"
-                    anchors.centerIn: parent
                     name: "lock"
-                    size: Tokens.panelAlertIconGlyph
                     // The text colour: the security modules read no accent glass (gate A2's rule).
                     color: Appearance.colors.text
                 }
@@ -302,7 +300,7 @@ FocusScope {
                 id: identityColumn
                 width: identityList.width
                 // Room for the focus ring outside a row (FocusRing's outset: the gap, then the ring), so the list never cuts it.
-                padding: Tokens.controlFocusOutline + Tokens.controlFocusGap
+                padding: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
 
                 Repeater {
                     model: root.model.identities.length > 1 ? root.model.identities : []

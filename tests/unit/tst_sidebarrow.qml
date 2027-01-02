@@ -108,6 +108,26 @@ TestCase {
         return xhr.responseText.replace(/\/\/.*$/gm, "");
     }
 
+    // One inset for every app's sidebar: the gutter, then sidebar.inset (audit of January 2027, VQ-013: the rows stood 18, 16 and 10 px
+    // from the window's edge, so they moved from one app to the next).
+    function test_oneInset_data() {
+        return [
+            {tag: "Settings", path: "apps/settings/qml/Main.qml", inset: "settingsSidebarInset"},
+            {tag: "Files", path: "apps/files/qml/Sidebar.qml", inset: "filesSidebarInset"},
+            {tag: "the Store", path: "apps/store/qml/Sidebar.qml", inset: "storeSidebarInset"},
+            {tag: "the Viewer", path: "apps/preview/qml/Viewer.qml", inset: "sidebarInset"},
+            {tag: "Passwords", path: "apps/passwords/qml/Main.qml", inset: "sidebarInset"},
+            {tag: "Messages", path: "apps/messages/qml/Main.qml", inset: "sidebarInset"}
+        ];
+    }
+
+    function test_oneInset(data) {
+        compare(Tokens[data.inset], Tokens.sidebarInset);
+        const text = source(data.path);
+        verify(text.indexOf("Tokens.windowSidebarPanelInset + Tokens." + data.inset) >= 0, data.path + ": the gutter and the one inset");
+        verify(text.indexOf("Tokens.windowSidebarPanelInset + Tokens.spacingSm") < 0, data.path + ": no inset of its own");
+    }
+
     // The apps' sidebars and lists draw it: no selection rule of their own (the focus-only accent, a neutral of their own, the
     // unemphasized grey).
     function test_theSidebarsAndListsDrawIt_data() {

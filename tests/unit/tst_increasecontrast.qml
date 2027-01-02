@@ -258,12 +258,12 @@ TestCase {
     }
 
     function test_inlinePopUpDiscIsOnWholePixels() {
-        // settings.popupInset is a measured 3.5: the disc is rounded onto the device-pixel grid (here scale 1), within half a
+        // control.popupInset is a measured 3.5: the disc is rounded onto the device-pixel grid (here scale 1), within half a
         // point of it.
         verify(rowPopUp.width === Math.round(rowPopUp.width), "pop-up width " + rowPopUp.width);
         const x = rowPopUp.indicator.x;
         compare(x, Math.round(x));
-        verify(Math.abs(rowPopUp.width - x - Tokens.settingsPopupIndicatorSize - Tokens.settingsPopupInset) <= 0.5,
-               "disc inset " + (rowPopUp.width - x - Tokens.settingsPopupIndicatorSize));
+        verify(Math.abs(rowPopUp.width - x - Tokens.controlPopupIndicatorSize - Tokens.controlPopupInset) <= 0.5,
+               "disc inset " + (rowPopUp.width - x - Tokens.controlPopupIndicatorSize));
     }
 }

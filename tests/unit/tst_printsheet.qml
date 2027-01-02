@@ -20,6 +20,11 @@ TestCase {
     width: 400
     height: 300
 
+    Component {
+        id: choice
+        ComboBox {}
+    }
+
     // Print as the sheet uses it: it records the calls and answers what the test makes it say.
     QtObject {
         id: fakeHost
@@ -96,6 +101,7 @@ TestCase {
     QtObject {
         id: fakeManager
         property string testAnswer: ""
+        property var app: null
     }
 
     Component {
@@ -178,7 +184,7 @@ TestCase {
         return test.find(sheet.contentItem, it => it.text === text && it.primary !== undefined);
     }
 
-    // The sheet's row (PrintRow) that holds `item`.
+    // The sheet's row (PanelRow) that holds `item`.
     function rowOf(item: var): var {
         for (let p = item; p; p = p.parent) {
             if (p.subtitle !== undefined && p.title !== undefined && p.control !== undefined)
@@ -187,7 +193,7 @@ TestCase {
         return null;
     }
 
-    // The sheet's group (PrintGroup) that holds `item`.
+    // The sheet's group (PanelGroup) that holds `item`.
     function groupOf(item: var): var {
         for (let p = item; p; p = p.parent) {
             if (p.caption !== undefined && p.rows !== undefined)
@@ -227,6 +233,18 @@ TestCase {
         compare(surface.mistClass, "panel", "the Mist panel class (docs/design-system.md 12.10)");
         compare(surface.radius, Tokens.radiusSheet);
         compare(String(sheet.color), String(Qt.rgba(0, 0, 0, 0)), "the window clear under the Mist");
+        // The Mist lets what is behind through, though this process's own windows are opaque (FilesAppearance): at the session's
+        // transparency (FilesApp.mistTransparency), the token's default when none is stored, opaque with Reduce Transparency (VQ-081).
+        Appearance.transparency = 0;
+        fakeManager.app = null;
+        compare(surface.transparency, Tokens.materialDefaultTransparency, "no setting: the default");
+        for (const t of [-1, 0.5, 0]) {
+            fakeManager.app = {mistTransparency: t};
+            compare(surface.transparency, t < 0 ? Tokens.materialDefaultTransparency : t);
+            compare(surface.blurActive, t !== 0);
+            verify(t === 0 ? surface.tintAlpha === Tokens.mistLevelOpaque : surface.tintAlpha < 1, "the tint at " + t + ": " + surface.tintAlpha);
+        }
+        fakeManager.app = null;
         const heading = test.find(sheet.contentItem, it => it.Accessible.role === Accessible.Heading && it.text === "Quarterly Report");
         verify(heading !== null, "the title over the groups");
         compare(heading.font.pixelSize, Tokens.windowTitleSize);
@@ -364,6 +382,26 @@ TestCase {
         compare(fakeHost.added, 1);
         fakeHost.printersListed(7, [], "", false);
         compare(printer.model[0].text, "Printers aren’t responding");
+    }
+
+    // A list's own words fit its field in French, the printers' state first: "Les imprimantes ne réponden…" hid the one word
+    // that says what is wrong (audit of January 2027, VQ-040).
+    function test_the_french_choices_fit_their_field(): void {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../translations/grassfield_fr.ts"), false);
+        xhr.send();
+        const catalog = xhr.responseText.substring(xhr.responseText.indexOf("<name>PrintSheet</name>"));
+        const french = source => {
+            const at = catalog.indexOf("<source>" + source + "</source>");
+            verify(at >= 0, source);
+            return catalog.substring(catalog.indexOf("<translation>", at) + 13, catalog.indexOf("</translation>", at));
+        };
+        for (const source of ["Looking for printers…", "Printers aren’t responding", "No printers available", "Add a printer…", "All pages", "Current page",
+            "Some pages", "Flip on the long edge", "Flip on the short edge", "Black and white", "Semi-gloss photo paper", "High-gloss photo paper", "Two Staples Left"]) {
+            const box = createTemporaryObject(choice, test, {model: [{id: "", text: french(source)}]});
+            tryVerify(() => box.widest > 0);
+            verify(box.implicitWidth <= Tokens.filesPrintFieldWidth, french(source) + ": " + box.implicitWidth);
+        }
     }
 
     function test_save_as_pdf(): void {
@@ -589,11 +627,21 @@ TestCase {
         sheet.requestActivate();
         tryVerify(() => sheet.everActive, 1000);
         verify(sheet.keysHeld, "held");
+        // It says so beside the buttons, not under one (VQ-080), and keeps its width when the others come back.
+        const hint = test.find(sheet.contentItem, i => i.objectName === "keysHint");
+        const held = {width: sheet.width, right: hint.mapToItem(sheet.contentItem, hint.width, 0).x};
+        verify(hint.visible && hint.contentWidth <= hint.width, "whole");
+        for (const name of ["Save as PDF…", "Cancel", "Print"]) {
+            const other = test.button(sheet, name);
+            verify(other === null || !other.visible || other.mapToItem(sheet.contentItem, 0, 0).x >= held.right, name + " is not over the words");
+        }
         keyClick(Qt.Key_Return);
         compare(fakeHost.answers.length, 0, "a Return meant for another window prints nothing");
         mousePress(sheet.contentItem, 10, 10);
         mouseRelease(sheet.contentItem, 10, 10);
         verify(!sheet.keysHeld);
+        verify(!hint.visible && test.button(sheet, "Save as PDF…").visible && test.button(sheet, "Open in Viewer").visible);
+        compare(sheet.width, held.width, "the sheet does not jump");
         keyClick(Qt.Key_Return);
         compare(fakeHost.answers.length, 1);
     }

@@ -114,7 +114,7 @@ TestCase {
         const panel = createTemporaryObject(panelComponent, host);
         verify(panel !== null);
         panel.open();
-        verify(panel.visible);
+        verify(panel.shown);
         return panel;
     }
 
@@ -129,7 +129,28 @@ TestCase {
         compare(panel.matches.length, 3, "the root lists its folders");
         keyClick(Qt.Key_Return);
         compare(tc.visited, ["file:///"]);
-        verify(!panel.visible);
+        verify(!panel.shown);
+    }
+
+    // A sheet as the others (VQ-098): the panel Mist, a way in and a way out, and nothing taken while it leaves.
+    function test_itComesAndGoesAsASheet() {
+        const panel = openPanel();
+        const sheet = findChild(panel, "goToFolderSheet");
+        compare(sheet.mistClass, "panel");
+        compare(sheet.elevation, "alert");
+        compare(sheet.radius, Tokens.radiusSheet);
+        verify(sheet.opacity < 1 && sheet.y < Tokens.filesToolbarHeight, "it comes down from the toolbar");
+        tryCompare(sheet, "opacity", 1, 1000);
+        compare(sheet.y, Tokens.filesToolbarHeight);
+        keyClick(Qt.Key_Escape);
+        verify(!panel.shown && !panel.enabled);
+        verify(panel.visible, "it fades out");
+        tryVerify(() => !panel.visible, 1000);
+        Appearance.reduceMotion = true;
+        panel.open();
+        compare(sheet.y, Tokens.filesToolbarHeight, "in its place under Reduce Motion");
+        Appearance.reduceMotion = false;
+        panel.close();
     }
 
     function test_homeOpensTheHomeNotDesktop() {
@@ -138,7 +159,7 @@ TestCase {
         compare(panel.matches.length, 3);
         keyClick(Qt.Key_Return);
         compare(tc.visited, ["file:///home/u"]);
-        verify(!panel.visible);
+        verify(!panel.shown);
     }
 
     function test_existingFolderWithoutASlashOpensAsIs() {
@@ -188,7 +209,7 @@ TestCase {
         compare(panel.matches.length, 0);
         keyClick(Qt.Key_Return);
         compare(tc.visited, []);
-        verify(panel.visible);
+        verify(panel.shown);
         verify(panel.errorText !== "");
     }
 
@@ -231,7 +252,7 @@ TestCase {
         compare(tc.visited, []);
         fakeApp.flush();
         compare(tc.visited, ["file:///home/u/Downloads"], "the match of the text typed, not of an earlier one");
-        verify(!panel.visible);
+        verify(!panel.shown);
     }
 
     // No completions within the wait: the typed text as it stands (not found), and a list that comes later clears the error.
@@ -246,6 +267,6 @@ TestCase {
         compare(tc.visited, []);
         fakeApp.flush();
         compare(panel.errorText, "", "a new completion list clears the error");
-        verify(panel.visible);
+        verify(panel.shown);
     }
 }

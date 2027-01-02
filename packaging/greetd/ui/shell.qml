@@ -141,6 +141,7 @@ ShellRoot {
     Login {
         id: conversation
         accounts: root.accountList
+        leaveMs: Appearance.duration(Tokens.lockFadeOutMs)
         // Several accounts: none until the picker's choice (Login.choose); one: the launcher's.
         user: root.accountList.length > 1 ? "" : root.user
         shownName: root.accountList.length > 1 ? "" : root.displayName

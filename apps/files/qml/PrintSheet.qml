@@ -84,114 +84,6 @@ Window {
     // ADR-0015: the sheet draws its own frame, as the panels do (gf-client-chrome-panel).
     property string gfChromeRole: "file-panel"
 
-    // A group of the sheet's rows, the form of Settings' groups (apps/settings/qml/SettingsGroup.qml): its caption, the one
-    // section header (SectionHeader), on the Mist (none for the first group, whose one row names it), then its rows on the
-    // group fill (radius.group), Increase Contrast outlining it. The host hides a group none of whose rows is shown
-    // (`visible`), and each row (`visible`); a row's height never reads its visibility.
-    component PrintGroup: Column {
-        id: group
-
-        property string caption: ""
-        default property alias rows: rowList.data
-
-        width: parent ? parent.width : 0
-        Accessible.role: Accessible.Grouping
-        Accessible.name: group.caption
-
-        // Grassfield.Ui's one section header (docs/design-system.md section 12.21), at the rows' inset, on the Mist itself:
-        // the material's text colour (its default). Its own gap to the group stands in for the column's spacing.
-        SectionHeader {
-            objectName: "printGroupHeader"
-            width: group.width
-            visible: group.caption !== ""
-            inset: Tokens.filesPrintRowInset
-            text: group.caption
-        }
-
-        Item {
-            width: group.width
-            height: rowList.implicitHeight
-
-            Rectangle {
-                anchors.fill: parent
-                radius: Tokens.radiusGroup
-                color: Appearance.colors.groupFill
-                border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
-                border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-            }
-
-            Column {
-                id: rowList
-                width: parent.width
-            }
-        }
-    }
-
-    // One row of a PrintGroup: its title (and a line under it) at the leading edge, its control at the trailing edge, a
-    // hairline above every row but the first one shown.
-    component PrintRow: Item {
-        id: row
-
-        property string title: ""
-        property string subtitle: ""
-        default property alias control: slot.data
-
-        width: parent ? parent.width : 0
-        implicitHeight: Math.max(Tokens.filesPrintRowHeight, labels.implicitHeight + 2 * Tokens.spacingSm, slot.implicitHeight + 2 * Tokens.spacingXs)
-        Accessible.role: Accessible.Grouping
-        Accessible.name: row.title
-
-        Rectangle {
-            visible: !row.Positioner.isFirstItem
-            x: Tokens.filesPrintRowInset
-            width: parent.width - 2 * Tokens.filesPrintRowInset
-            height: sheetItem.hairline
-            color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-        }
-
-        Column {
-            id: labels
-            anchors.left: parent.left
-            anchors.leftMargin: Tokens.filesPrintRowInset
-            anchors.right: slot.left
-            anchors.rightMargin: Tokens.spacingLg
-            anchors.verticalCenter: parent.verticalCenter
-
-            Text {
-                width: parent.width
-                textFormat: Text.PlainText
-                text: row.title
-                wrapMode: Text.Wrap
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.typographyBodyLineHeight
-                color: Appearance.colors.text
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-            }
-
-            Text {
-                width: parent.width
-                visible: row.subtitle !== ""
-                textFormat: Text.PlainText
-                text: row.subtitle
-                wrapMode: Text.Wrap
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.typographyCaptionLineHeight
-                color: Appearance.windowSecondary
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-            }
-        }
-
-        Row {
-            id: slot
-            anchors.right: parent.right
-            anchors.rightMargin: Tokens.filesPrintRowInset
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Tokens.spacingSm
-        }
-    }
-
     readonly property bool rangesValid: sheetItem.choices.pages !== "ranges" || sheetItem.host.tidyRanges(String(sheetItem.choices.ranges)) !== ""
     // A document sent first is printed, saved or opened once it is kept, whatever its preview does (documentRead).
     property bool documentKept: false
@@ -413,25 +305,6 @@ Window {
         sheetItem.host.savePdf(sheetItem.requestId, name, qsTr("Save as PDF"));
     }
 
-    // The control that takes the keyboard is scrolled into the groups' view (Tab through a sheet taller than its screen).
-    function reveal(item: var): void {
-        if (!item || scroller.contentHeight <= scroller.height)
-            return;
-        for (let p = item; p; p = p.parent) {
-            if (p === form) {
-                const top = item.mapToItem(form, 0, 0).y + form.y;
-                const bottom = top + item.height;
-                if (top < scroller.contentY + Tokens.panelSheetPadding)
-                    scroller.contentY = Math.max(0, top - Tokens.panelSheetPadding);
-                else if (bottom > scroller.contentY + scroller.height - Tokens.panelSheetPadding)
-                    scroller.contentY = Math.min(scroller.contentHeight - scroller.height, bottom - scroller.height + Tokens.panelSheetPadding);
-                return;
-            }
-        }
-    }
-
-    onActiveFocusItemChanged: sheetItem.reveal(sheetItem.activeFocusItem)
-
     Connections {
         target: sheetItem.host
         function onPrintersListed(id: int, printers: var, current: string, ok: bool): void {
@@ -541,10 +414,15 @@ Window {
     onClosing: sheetItem.cancel()
 
     // The sheet's surface: Highland Mist of the panel class (docs/design-system.md sections 4.3 and 12.10), at the sheet's radius
-    // (the window's own corner, R-4.5.1). The compositor draws the window's shadow, so the material draws none of its own.
+    // (the window's own corner, R-4.5.1), at the session's transparency: this process's own windows are opaque (FilesAppearance), and the
+    // sheet was with them, over a blur nobody saw (VQ-081). The compositor draws the window's shadow, so the material draws none of its own.
     Material {
         id: surface
         anchors.fill: parent
+        transparency: {
+            const t = sheetItem.manager.app?.mistTransparency ?? -1;
+            return t < 0 ? Tokens.materialDefaultTransparency : t;
+        }
         mistClass: "panel"
         radius: Tokens.radiusSheet
         shadowEnabled: false
@@ -688,6 +566,11 @@ Window {
 
             ScrollBar.vertical: ScrollBar {}
 
+            FocusInView {
+                view: scroller
+                margin: Tokens.panelSheetPadding
+            }
+
             Column {
                 id: form
                 x: Tokens.panelSheetPadding
@@ -711,10 +594,10 @@ Window {
                 }
 
                 // The printer: its row names the group (no caption over one row that says the same word).
-                PrintGroup {
+                PanelGroup {
                     Accessible.name: qsTr("Printer")
 
-                    PrintRow {
+                    PanelRow {
                         title: qsTr("Printer")
 
                         // While the printers are looked for, and while the chosen one's options are read.
@@ -745,7 +628,7 @@ Window {
 
                     // grassfield-portal's Last Used Settings, once something was printed: on, the last print's two sides, colour,
                     // collation and printer options; off, the printer's own defaults.
-                    PrintRow {
+                    PanelRow {
                         visible: sheetItem.request.hasLastUsed === true
                         title: qsTr("Same settings as last time")
                         subtitle: qsTr("Both sides, colour and the printer’s options of your last print.")
@@ -759,10 +642,10 @@ Window {
                     }
                 }
 
-                PrintGroup {
+                PanelGroup {
                     caption: qsTr("Copies and pages")
 
-                    PrintRow {
+                    PanelRow {
                         title: qsTr("Copies")
 
                         SpinBox {
@@ -779,7 +662,7 @@ Window {
                         }
                     }
 
-                    PrintRow {
+                    PanelRow {
                         title: qsTr("Pages")
 
                         ComboBox {
@@ -806,7 +689,7 @@ Window {
                     }
 
                     // Some pages: their numbers, typed; Print waits until they read.
-                    PrintRow {
+                    PanelRow {
                         visible: sheetItem.choices.pages === "ranges"
                         title: qsTr("Page numbers")
                         subtitle: sheetItem.rangesValid ? "" : qsTr("Type the pages to print, for example 1-3, 5.")
@@ -822,12 +705,12 @@ Window {
                     }
                 }
 
-                PrintGroup {
+                PanelGroup {
                     caption: qsTr("Layout")
                     visible: !sheetItem.document || sheetItem.capabilities.twoSided === true || sheetItem.capabilities.color === true
 
                     // A document sent first is laid out already: no Orientation or Scale.
-                    PrintRow {
+                    PanelRow {
                         visible: !sheetItem.document
                         title: qsTr("Orientation")
 
@@ -839,7 +722,7 @@ Window {
                         }
                     }
 
-                    PrintRow {
+                    PanelRow {
                         visible: !sheetItem.document
                         title: qsTr("Scale")
 
@@ -863,7 +746,7 @@ Window {
                         }
                     }
 
-                    PrintRow {
+                    PanelRow {
                         visible: sheetItem.capabilities.twoSided === true
                         title: qsTr("Both sides")
 
@@ -876,7 +759,7 @@ Window {
                         }
                     }
 
-                    PrintRow {
+                    PanelRow {
                         visible: sheetItem.capabilities.color === true
                         title: qsTr("Colour")
 
@@ -889,10 +772,10 @@ Window {
                     }
                 }
 
-                PrintGroup {
+                PanelGroup {
                     caption: qsTr("Paper")
 
-                    PrintRow {
+                    PanelRow {
                         title: qsTr("Paper size")
 
                         ComboBox {
@@ -921,7 +804,7 @@ Window {
                     }
                 }
 
-                PrintGroup {
+                PanelGroup {
                     caption: qsTr("Output")
                     visible: sheetItem.outputOptions.length > 0
 
@@ -937,7 +820,7 @@ Window {
         Component {
             id: optionRow
 
-            PrintRow {
+            PanelRow {
                 id: option
 
                 required property var modelData
@@ -985,13 +868,18 @@ Window {
                 onClicked: sheetItem.openInViewer()
             }
 
+            // In the place of the two buttons that keep the document, never under them (VQ-080).
             Text {
+                objectName: "keysHint"
                 anchors.left: parent.left
                 anchors.leftMargin: Tokens.panelSheetPadding
+                anchors.right: trailingButtons.left
+                anchors.rightMargin: Tokens.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 visible: sheetItem.keysHeld
                 textFormat: Text.PlainText
                 text: qsTr("Click the panel to use the keyboard in it.")
+                wrapMode: Text.Wrap
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
@@ -1005,18 +893,21 @@ Window {
                 spacing: Tokens.spacingSm
 
                 Button {
-                    visible: sheetItem.request.canSavePdf === true
-                    enabled: sheetItem.canKeep && !sheetItem.keysHeld
+                    id: savePdfButton
+                    visible: sheetItem.request.canSavePdf === true && !sheetItem.keysHeld
+                    enabled: sheetItem.canKeep
                     text: qsTr("Save as PDF…")
                     onClicked: sheetItem.savePdf()
                 }
 
                 Button {
+                    id: cancelButton
                     text: qsTr("Cancel")
                     onClicked: sheetItem.cancel()
                 }
 
                 Button {
+                    id: printButton
                     text: sheetItem.acceptText
                     primary: true
                     enabled: sheetItem.canPrint
@@ -1024,11 +915,13 @@ Window {
                 }
             }
 
-            // The width the footer's buttons need side by side, with a large gap between the two ends.
+            // The width the footer's buttons need side by side, with a large gap between the two ends. Those that wait for a click count: the
+            // sheet does not change its width when they come.
             Item {
                 id: footerButtons
                 visible: false
-                implicitWidth: (viewerButton.visible ? viewerButton.implicitWidth + Tokens.spacingXxl : 0) + trailingButtons.implicitWidth
+                implicitWidth: (sheetItem.request.canSavePdf === true ? viewerButton.implicitWidth + Tokens.spacingXxl + savePdfButton.implicitWidth + Tokens.spacingSm : 0)
+                    + cancelButton.implicitWidth + Tokens.spacingSm + printButton.implicitWidth
             }
         }
     }

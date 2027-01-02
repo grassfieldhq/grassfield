@@ -80,8 +80,8 @@ TestCase {
         verify(/readonly property real density: Appearance\.mistDensity\("lock", scrim\.transparency, true\)\n/.test(mist));
         verify(/readonly property real farAlpha: Appearance\.mistRaised\(scrim\.density, scrim\.transparency\)\n/.test(mist));
         verify(/readonly property real nearAlpha: Appearance\.mistRaised\(Math\.max\(Tokens\.lockMistBandAlpha, scrim\.density\), scrim\.transparency\)\n/.test(mist));
-        verify(/readonly property color near: Appearance\.withAlpha\(root\.colors\.materialTint, scrim\.nearAlpha\)\n/.test(mist));
-        verify(/readonly property color far: Appearance\.withAlpha\(root\.colors\.materialTint, scrim\.farAlpha\)\n/.test(mist));
+        verify(/readonly property color near: Appearance\.withAlpha\(root\.tint, scrim\.nearAlpha\)\n/.test(mist));
+        verify(/readonly property color far: Appearance\.withAlpha\(root\.tint, scrim\.farAlpha\)\n/.test(mist));
         // Two reliefs: the near plane at both ends, the far plane half way between the edges, eased ramps between them (audit of
         // 2026-12-24, D9: no band edge shows).
         compare((mist.match(/color: scrim\.near\n/g) || []).length, 4);
@@ -94,6 +94,35 @@ TestCase {
         compare((v.match(/\bMistGrain \{/g) || []).length, 1);
         // No material of the shell (it follows the appearance) and no blur (IQ-W4 A).
         verify(!/\bMaterial \{/.test(v) && !/blurEnabled|blurMax|BackgroundEffect/.test(v));
+    }
+
+    Component {
+        id: mistComponent
+
+        LockMist {}
+    }
+
+    // The hour's dark tint over the hills (Q-52, ADR-0075; VQ-102), the day's over anything else, by the gates of every Mist.
+    function test_theMistTakesTheHourOfItsHills() {
+        const mist = createTemporaryObject(mistComponent, testCase);
+        const day = Tokens.colorDark.materialTint;
+        for (const [variant, tint] of [["", day], ["light", day], ["day.dark", day], ["dawn.dark", Tokens.mistTintDarkDawn], ["evening.light", Tokens.mistTintDarkEvening],
+                                       ["evening.dark", Tokens.mistTintDarkEvening], ["night.dark", Tokens.mistTintDarkNight]]) {
+            mist.variant = variant;
+            for (const dark of [false, true]) {
+                Appearance.dark = dark;
+                verify(Qt.colorEqual(mist.tint, tint), variant + ": " + mist.tint);
+            }
+        }
+        Appearance.increaseContrast = true;
+        verify(Qt.colorEqual(mist.tint, Appearance.darkColors.materialTint), "Increase Contrast: the day's");
+        Appearance.increaseContrast = false;
+        Appearance.reduceTransparency = true;
+        verify(Qt.colorEqual(mist.tint, day), "Opaque: the day's");
+        Appearance.reduceTransparency = false;
+        const view = source("shell/security/lock/LockView.qml");
+        verify(/variant: root\.backdrop !== null && root\.backdrop\.kind === "art" && \(root\.backdrop\.artwork \|\| "grassfield"\) === "grassfield" \? root\.backdrop\.variant : ""/.test(block(view, "LockMist {")),
+            "the lock gives it the picture it lies on");
     }
 
     function test_theMistsLevels() {
@@ -144,7 +173,7 @@ TestCase {
         const mist = block(source("ui/Grassfield/Ui/LockMist.qml"), "Rectangle {\n        id: scrim");
         // Nothing of the field, its focus or its input in the Mist, and no handler there.
         verify(!/field|focus|submitted|edited|on[A-Z]\w*\s*:/.test(mist), mist);
-        verify(!/field|focus|submitted|edited|on[A-Z]\w*\s*:/.test(block(v, "LockMist {")));
+        verify(!/field|focus|submitted|edited|on[A-Z]\w*\s*:/.test(block(v, "LockMist {").replace(/"grassfield"/g, "")));
         // The fade is one: the Mist, the date and clock, the account column, Change User.
         compare((v.match(/opacity: root\.contentOpacity/g) || []).length, 4);
         // The field and the two alert lines keep no layer or effect.
@@ -152,7 +181,7 @@ TestCase {
         verify(!/layer\.|MultiEffect/.test(field));
         verify(/radius: Tokens\.lockFieldRadius\n/.test(field), "radius 26 (docs/design-system.md 12.16)");
         const passwordField = source("ui/Grassfield/Ui/PasswordField.qml");
-        verify(/Tokens\.lockSubmitFillOpacity \* 2 : Tokens\.lockSubmitFillOpacity\)/.test(passwordField));
+        compare((passwordField.match(/Appearance\.withAlpha\(root\.textColor, Tokens\.lockSubmitFillOpacity\)/g) || []).length, 2, "the disc, and once more over it under the pointer");
         verify(passwordField.indexOf("materialHighlightOpacity") < 0, "the glass rim's opacity is gone from the field");
         // The two lines under the field are LockMessage (Grassfield.Ui), which has no layer or effect, at lock.messageSize.
         compare((v.match(/\bLockMessage \{/g) || []).length, 2);
@@ -176,7 +205,8 @@ TestCase {
         verify(/y: Tokens\.lockTopMargin\n/.test(inst) && /layer\.effect: TextShadow \{\}/.test(inst), inst);
         const top = source("ui/Grassfield/Ui/LockClock.qml");
         const clock = block(top, "ClockText {");
-        verify(/text: Qt\.formatTime\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\), root\.hours\)\)\n/.test(clock));
+        // The pattern has no AM/PM: ClockHours writes its hour, or Qt would write it from 0 to 23 (audit of January 2027, VQ-029).
+        verify(/text: ClockHours\.timeText\(root\.date, Face\.clockFormat\(Qt\.locale\(\)\.timeFormat\(Locale\.ShortFormat\), root\.hours\)\)\n/.test(clock));
         verify(/color: root\.textColor\n/.test(clock));
         verify(/Accessible\.name: qsTr\("Time: %1"\)\.arg\(text\)\n/.test(clock), "the same string (its context is LockClock now)");
         // The former Inter clock tokens are not the lock's any more (the screen saver's clock still refers to them: ADR-0032).

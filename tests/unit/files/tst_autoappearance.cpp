@@ -1,6 +1,8 @@
-// Unit tests for apps/autoappearance.h (gtest): the Auto appearance schedule of Files and Preview.
+// Unit tests for apps/autoappearance.h (gtest): the Auto appearance schedule of Files and Preview; and for apps/mist.h.
 #include "autoappearance.h"
+#include "mist.h"
 
+#include <QJsonDocument>
 #include <gtest/gtest.h>
 
 using grassfield::apps::isDarkAppearance;
@@ -40,4 +42,21 @@ TEST(AutoAppearance, TheRecheckFallsOnTheMinute)
         EXPECT_LE(ms, kAutoRecheckMs);
         EXPECT_EQ((s * 1000 + 250 + ms) % kAutoRecheckMs, 0) << s;
     }
+}
+
+// The session's Mist for the print sheet (apps/mist.h): the shell's rule, material.level and Reduce Transparency first.
+TEST(SessionMist, TheShellsSettings)
+{
+    using grassfield::apps::mistLevelName;
+    using grassfield::apps::mistTransparency;
+    const auto settings = [](const char *json) { return QJsonDocument::fromJson(json).object(); };
+    EXPECT_EQ(mistTransparency(settings("{}")), -1) << "none stored: the token's default";
+    EXPECT_EQ(mistLevelName(settings("{}")), QStringLiteral("mist"));
+    EXPECT_EQ(mistTransparency(settings(R"({"material":{"transparency":0.5}})")), 0.5);
+    EXPECT_EQ(mistTransparency(settings(R"({"material":{"transparency":7}})")), 1);
+    EXPECT_EQ(mistTransparency(settings(R"({"material":{"transparency":"0.5"}})")), -1);
+    EXPECT_EQ(mistTransparency(settings(R"({"material":{"transparency":0.5,"level":"opaque"}})")), 0);
+    EXPECT_EQ(mistTransparency(settings(R"({"material":{"transparency":0.5},"accessibility":{"reduceTransparency":true}})")), 0);
+    EXPECT_EQ(mistLevelName(settings(R"({"material":{"level":"light"}})")), QStringLiteral("light"));
+    EXPECT_EQ(mistLevelName(settings(R"({"material":{"level":"glass"}})")), QStringLiteral("mist"));
 }

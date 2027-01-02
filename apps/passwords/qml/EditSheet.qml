@@ -106,6 +106,7 @@ Sheet {
             id: password
             objectName: "newPassword"
             width: parent.width
+            placeholderColor: Appearance.fieldPlaceholder
             placeholder: root.adding ? qsTr("Password") : qsTr("New password (empty: unchanged)")
             accessibleName: root.adding ? qsTr("Password") : qsTr("New password, empty to leave it unchanged")
             submitOnReturn: false

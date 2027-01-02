@@ -224,6 +224,8 @@ o1=$(greeter "$me"); mkdir -p "$g/run/omarchy-splash-hold"; : >"$g/run/omarchy-s
 check bash -c '! grep -q AQ_SPLASH_ADOPT <<<"$1" && grep -qx "AQ_SPLASH_ADOPT=1" <<<"$2"' _ "$o1" "$o2"
 desc="the login screen and the session give a slow picture one second before Qt takes the window for hidden (it redraws for ever otherwise)"
 check bash -c 'grep -qx "QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=1000" <<<"$1" && [[ $(env -i PATH="$PATH" sh -c ". \"\$1\"; printf %s \"\$QT_WAYLAND_FRAME_CALLBACK_TIMEOUT\"" _ "$2") == 1000 ]]' _ "$o1" "$root/packaging/uwsm/env-grassfield"
+desc="the login screen draws its text in grey, as the session does (VQ-045: orange and blue edges on every letter)"
+check bash -c 'want=$(env -i PATH="$PATH" sh -c ". \"\$1\"; printf %s \"\$QSG_DISTANCEFIELD_ANTIALIASING\"" _ "$2"); [[ $want == gray ]] && grep -qx "QSG_DISTANCEFIELD_ANTIALIASING=$want" <<<"$1"' _ "$o1" "$root/packaging/uwsm/env-grassfield"
 desc="a value the person has set for it is kept in the session"
 check bash -c '[[ $(env -i PATH="$PATH" QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=200 sh -c ". \"\$1\"; printf %s \"\$QT_WAYLAND_FRAME_CALLBACK_TIMEOUT\"" _ "$1") == 200 ]]' _ "$root/packaging/uwsm/env-grassfield"
 desc="greeter: Omarchy's layout helper, when present, orders the layouts (a Latin one first)"

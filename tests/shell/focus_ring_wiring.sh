@@ -43,7 +43,8 @@ desc="the Feed hands the list its head's Tab stops"
 check bash -c 'grep -q "headTarget: head.calmSwitch" "$0" && grep -q "clearTarget: head.clearAllButton" "$0"' shell/notifications/Feed.qml
 
 desc="the ring round a card's x has its room: the list that clips is wider than what sticks out"
-check bash -c 'grep -q "gutter: Math.ceil(Tokens.notificationCloseSize / 3) + Tokens.controlFocusOutline" "$0" \
+check bash -c 'grep -q "ringRoom: Math.ceil(PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap," "$0" \
+  && grep -q "gutter: Math.ceil(Tokens.notificationCloseSize / 3) + panelItem.ringRoom" "$0" \
   && grep -q "x: -Math.ceil(Tokens.notificationCloseSize / 3)" "$1"' shell/notifications/Feed.qml shell/notifications/NotificationList.qml
 
 desc="Popups.open records how the popup was opened, before the Overlay creates it"

@@ -582,7 +582,8 @@ FocusScope {
                 text: groupHeader.section
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
+                font.pixelSize: Tokens.typographyHeadlineSize
+                font.variableAxes: Appearance.axes(Tokens.typographyHeadlineSize)
                 font.weight: Tokens.typographyTitleWeight
             }
 

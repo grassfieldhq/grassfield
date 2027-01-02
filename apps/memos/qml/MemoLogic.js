@@ -43,7 +43,13 @@ function windowHeight(collapsed, expandedHeight, stripHeight, minHeight) {
 // The memo's tag with the size the compositor's rule gives its window (config/hypr/grassfield/placement.lua memo_resize):
 // "memo:<id>[@x,y]!<w>x<h>"; a size already on the tag is replaced.
 function sizedTag(tag, width, height) {
-    return String(tag ?? "").replace(/![0-9]+x[0-9]+$/, "") + "!" + Math.round(width) + "x" + Math.round(height);
+    return String(tag ?? "").replace(/(![0-9]+x[0-9]+)?~?$/, "") + "!" + Math.round(width) + "x" + Math.round(height);
+}
+
+// The memo's tag with "~" at its end while its paper lets through what is behind it, and without it otherwise: the compositor
+// blurs what is behind a translucent memo only (config/hypr/grassfield/windows.lua gf-memos-blur; VQ-062).
+function clearTag(tag, clear) {
+    return String(tag ?? "").replace(/~$/, "") + (clear ? "~" : "");
 }
 
 // Whether a height the window reports is the memo's own (kept and stored): not while collapsed, not the strip's height a

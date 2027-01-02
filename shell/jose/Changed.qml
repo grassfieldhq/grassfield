@@ -79,12 +79,11 @@ Flow {
                     onClicked: root.pressed(piece.modelData.change)
 
                     background: Item {
-                        Rectangle {
-                            anchors.fill: parent
+                        HoverInk {
                             anchors.margins: -Tokens.spacingXs / 2
                             radius: Tokens.radiusControl
-                            visible: button.hovered || button.down
-                            color: Appearance.withAlpha(Appearance.colors.hover, button.down ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : Tokens.materialHoverOpacity)
+                            hovered: button.hovered
+                            pressed: button.down
                         }
 
                         Rectangle {

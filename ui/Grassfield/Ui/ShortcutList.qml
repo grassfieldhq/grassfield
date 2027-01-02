@@ -7,7 +7,8 @@ import Grassfield.Ui
 // each action with its keys in the device's style. The one list of the shell's sheet (Super+/, the Grassfield menu) and of
 // Settings > Keyboard (docs/specs/shortcuts.md). `shortcuts` comes from Bindings.fromBinds(). With `editing` (Settings, ADR-0097: then
 // from OwnShortcuts.withChanges()) a shortcut that can be changed has a Change… button. With `appRows` (the shell's sheet, ADR-0079
-// section 6) the shortcuts of the app in front have a list of their own beside the session's, under the same field.
+// section 6) the shortcuts of the app in front have a list of their own beside the session's, under the same field. Each list lies in a well,
+// as every list of a sheet: cut in mid-air, the row that goes on looked broken (VQ-078).
 FocusScope {
     id: root
 
@@ -24,8 +25,9 @@ FocusScope {
 
     // Change… on the shortcut of a row (OwnShortcuts.rows `entry`), with the action's name as shown.
     signal changeRequested(var entry, string title)
-    // The surface behind the list, read by its texts: a material's secondary text in the shell, a window's in an app.
-    property color secondaryColor: Appearance.colors.textSecondary
+    // The surface behind the list, for its texts and its well: a window's sheet (Settings), else the shell's material.
+    property bool inWindow: false
+    readonly property color secondaryColor: root.inWindow ? Appearance.windowSecondary : Appearance.colors.textSecondary
     property int listHeight: Tokens.panelShortcutsListHeight
     readonly property var rows: {
         const tr = t => qsTranslate("Bindings", t);
@@ -155,7 +157,7 @@ FocusScope {
     }
 
     // The rows of one list, by group.
-    component Rows: Item {
+    component Rows: Rectangle {
         id: well
 
         property alias list: list
@@ -165,6 +167,10 @@ FocusScope {
         property bool changing: false
 
         height: root.listHeight
+        radius: root.inWindow ? Tokens.radiusGroup : Tokens.radiusControl
+        color: root.inWindow ? Appearance.colors.groupFill : Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity / 2) : Appearance.lightWellFill
+        border.width: root.inWindow ? 0 : PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+        border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
         StateMessage {
             anchors.fill: parent
@@ -186,6 +192,7 @@ FocusScope {
             }
 
             anchors.fill: parent
+            anchors.margins: Tokens.spacingXs
             visible: well.rows.length > 0
             clip: true
             model: well.rows
@@ -201,6 +208,11 @@ FocusScope {
                 target: list
             }
 
+            // The Change… of a row, which Tab goes to.
+            FocusInView {
+                view: list
+            }
+
             // The first row of a group carries its heading (ListView's sections do not read a field of a JavaScript array's
             // entries: no heading showed).
             delegate: Item {
@@ -213,7 +225,8 @@ FocusScope {
                 readonly property bool changeable: well.changing && row.modelData.entry !== null
                 readonly property bool headed: row.index === 0 || well.rows[row.index - 1]?.group !== row.modelData.group
 
-                width: list.width - bar.width
+                // The list places its rows at its own edge: the inset is inside them.
+                width: list.width
                 height: line.y + line.height
                 Accessible.role: Accessible.ListItem
                 Accessible.name: row.modelData.title + ", " + row.shownKeys
@@ -222,15 +235,17 @@ FocusScope {
                     id: heading
                     objectName: "shortcutHeading"
                     visible: row.headed
+                    x: Tokens.spacingSm
                     y: row.index === 0 ? 0 : Tokens.spacingMd
-                    width: parent.width
+                    width: line.width
                     text: row.modelData.group
                 }
 
                 Item {
                     id: line
+                    x: Tokens.spacingSm
                     y: row.headed ? heading.y + heading.height : 0
-                    width: parent.width
+                    width: parent.width - x - bar.width
                     height: Math.max(row.changeable ? Tokens.controlButtonHeight + Tokens.spacingXs : Tokens.menuItemHeight, action.implicitHeight + Tokens.spacingXs)
 
                     Text {
@@ -255,6 +270,9 @@ FocusScope {
                         anchors.rightMargin: row.changeable ? changeButton.width + Tokens.spacingMd : 0
                         textFormat: Text.PlainText
                         text: row.shownKeys
+                        // The action's line, so that both stand on one baseline.
+                        lineHeightMode: Text.FixedHeight
+                        lineHeight: Tokens.typographyBodyLineHeight
                         color: root.secondaryColor
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
@@ -293,11 +311,13 @@ FocusScope {
         ScrollBar {
             id: bar
             flickable: list
-            anchors.right: parent.right
-            height: parent.height
+            anchors.right: list.right
+            anchors.top: list.top
+            height: list.height
         }
 
         FocusRing {
+            shapeRadius: well.radius
             visible: listFocus.active
         }
     }

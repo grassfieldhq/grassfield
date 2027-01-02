@@ -3,6 +3,15 @@ import QtTest
 import "../../shell/overlay/controlcenter/Model.js" as Model
 
 TestCase {
+    // One rule between two groups of a menu, whatever is hidden between them (audit of January 2027, VQ-006).
+    function test_oneRuleBetweenTwoGroups() {
+        const words = rows => Model.oneRule(rows.map(r => r === "-" ? {separator: true} : {id: r})).map(r => r.separator ? "-" : r.id).join("");
+        compare(words(["a", "-", "-", "b"]), "a-b", "the state line between two rules is hidden");
+        compare(words(["-", "a", "-", "b", "-", "-"]), "a-b", "none first or last");
+        compare(words(["a", "-", "b"]), "a-b");
+        compare(words([]), "");
+    }
+
     name: "ControlCenterModel"
 
     function net(name, strength, extra) {
@@ -199,6 +208,13 @@ TestCase {
             verify(/Behavior on height \{\s*enabled: root\.glide && !Appearance\.reduceMotion/.test(src), f + ": its height glides");
             verify(src.indexOf("Model.holdOrder(") >= 0 && /HoverHandler \{\s*id: listHover/.test(src), f + ": held under the pointer");
         }
+    }
+
+    // The note under the tiles said "undefined": a call that leaves out a `string` gives that word (visual audit 2027-01, VQ-038).
+    function test_theDevGuardsNoteIsGivenItsText() {
+        const cc = source("shell/overlay/QuickSettings.qml");
+        verify(/function showDevNote\(text: string\)/.test(cc) && (cc.match(/showDevNote\("/g) || []).length > 0, "the note and its calls");
+        compare((cc.match(/showDevNote\(\)/g) || []).length, 0, "no call without its text");
     }
 
     // Quick Settings opens without building what it does not show (audit note): each detail section (Wi-Fi, Bluetooth, Sound,

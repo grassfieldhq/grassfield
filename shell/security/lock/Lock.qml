@@ -882,10 +882,12 @@ Singleton {
                         const other = switchUser.failed ? qsTr("The login screen for another person could not be opened. This session stays locked.") : "";
                         return [dev, recovery, other].filter(t => t !== "").join(" · ");
                     }
+                    typing: lockTyping
                     onSubmitted: password => controller.submit(password)
                     onEdited: controller.clearMessage()
                     onFieldEmptyChanged: root.filledFields = Math.max(0, root.filledFields + (fieldEmpty ? -1 : 1))
                     Component.onDestruction: {
+                        lockTyping.gone(view);
                         if (!fieldEmpty)
                             root.filledFields = Math.max(0, root.filledFields - 1);
                     }
@@ -1181,6 +1183,11 @@ Singleton {
         id: faillock
         user: root.loginName ?? ""
         service: "omarchy-lock-password"
+    }
+
+    // One password, whatever the display its field is on.
+    LockTyping {
+        id: lockTyping
     }
 
     // The keyboard layout in use, shown in the field when there are several, and "Change User" (ADR-0096). Neither can unlock.

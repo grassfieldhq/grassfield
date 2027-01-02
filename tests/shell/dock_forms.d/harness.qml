@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import Quickshell.Wayland
 import Grassfield.Ui
 import qs.dock
 import qs.platform
@@ -172,6 +173,14 @@ ShellRoot {
     }
 
     // ---- hover: the veil ----
+    // The region the compositor is asked to blur is where the veil is drawn, in numbers (a region that follows an item does not hear
+    // its tile move).
+    function blurIsUnder(veil: Item, where: string): void {
+        const region = root.win.BackgroundEffect.blurRegion;
+        const at = veil.mapToItem(null, 0, 0);
+        root.check("the blur is the veil's place " + where + " (" + (region ? region.x + "," + region.y + " " + region.width + "x" + region.height : "none") + " for " + at.x + "," + at.y + " " + veil.width + "x" + veil.height + ")",
+            region !== null && region.item === null && Math.abs(region.x - at.x) <= 0.5 && Math.abs(region.y - at.y) <= 0.5 && Math.abs(region.width - veil.width) <= 0.5 && Math.abs(region.height - veil.height) <= 0.5);
+    }
     property var hoverTile: null
     function hover(): void {
         root.hoverTile = root.tiles().find(c => c.modelData.kind === "app" || c.modelData.kind === "files");
@@ -187,11 +196,18 @@ ShellRoot {
             const veil = root.find(root.hoverTile, c => c.objectName === "dockVeil", [])[0];
             root.check("the veil rises behind the hovered icon", veil !== undefined && veil.visible && veil.mist && veil.mistClass === "dock");
             if (veil) {
-                root.check("dock.veilOpacity", Math.abs(veil.opacity - Tokens.dockVeilOpacity) < 0.001);
-                root.check("dock.veilRadius", veil.radius === Tokens.dockVeilRadius);
+                root.check("the veil is the Dock's Mist, whole (" + veil.opacity + ")", veil.opacity === 1);
+                root.check("dock.veilRadius at this size", Math.abs(veil.radius - Tokens.dockVeilRadius * w.iconSize / Tokens.dockIconSize) < 0.001);
                 root.check("the icon inset in it", veil.width === w.iconSize + 2 * Math.round(Tokens.dockVeilInset / 2));
             }
             root.check("the Dock blurs under the veil", w.veilItem !== null);
+            if (veil) {
+                root.blurIsUnder(veil, "under a tile at rest");
+                // An app that opens meanwhile moves the row under the pointer: the blur goes with the veil (VQ-063).
+                root.hoverTile.glide = 24;
+                root.blurIsUnder(veil, "under a tile that glides");
+                root.hoverTile.glide = 0;
+            }
             root.check("the horizon line keeps the icon still", root.hoverTile.hoverLift === 0);
             // Over another icon, then back before the first veil has faded: the Dock still blurs under the hovered icon's veil
             // once the other one has gone.
@@ -339,7 +355,7 @@ ShellRoot {
             root.check("Reduce Motion: no veil", veil !== undefined && !veil.visible);
         } else {
             root.check("motion.normal", g.plan.duration === Tokens.motionNormal);
-            root.check("into the Dock's Mist", veil !== undefined && veil.visible && veil.mist && veil.mistClass === "dock" && veil.radius === Tokens.dockVeilRadius);
+            root.check("into the Dock's Mist", veil !== undefined && veil.visible && veil.mist && veil.mistClass === "dock" && Math.abs(veil.radius - Tokens.dockVeilRadius * g.size / Tokens.dockIconSize) < 0.001);
         }
         midDissolve.interval = Math.round(g.plan.duration / 2);
         midDissolve.start();

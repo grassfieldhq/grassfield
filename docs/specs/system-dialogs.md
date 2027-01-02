@@ -71,8 +71,8 @@ measurements.
   (format pop-up, check boxes) when it has any, Cancel, the default button ("Open" or the app's label).
 - Folder mode: only folders can be chosen; the default button reads "Open" or the app's label ("Choose").
 - Multiple selection when the app allows it (Shift/Cmd click, Cmd-A).
-- Save panel: compact by default (its labels, Save As and Where, right-aligned in a column as wide as the widest of them and never past `files.panelLabelMaxWidth`, eliding past it: UI audit 2026-12-09 § 10.2; Save As field with the name selected without its extension, Tags, Where pop-up with recent
-  places) with a disclosure button that expands it to the full browser, at once at its whole size (`files.panelWidth` × `files.panelHeight`; remembered per app). New Folder in the expanded panel.
+- Save panel: compact by default (the name, selected without its extension, and the folder, with recent places), opened up to the full
+  browser (remembered per app). New Folder in the expanded panel.
   A Format pop-up when the app offers formats; changing it changes the extension. "Hide extension". Saving over an existing
   file asks "“name” already exists. Do you want to replace it?" with "A file or folder with the same name already exists in
   the folder “X”. Replacing it will overwrite its current contents.": Cancel (default) / Replace.
@@ -81,6 +81,16 @@ measurements.
   Cmd-Shift-A Applications, Cmd-Option-L Downloads; Cmd-1…4 views; Cmd-Shift-. hidden files; Space = Quick Look; type to
   select; Tab cycles name field, sidebar, list.
 - Remembers the last folder and view per app; dragging a file from Finder onto the panel selects it.
+
+### Grassfield's form (VQ-082, January 2027; the audit of 2026-12-09, section 9)
+The habits above are kept; the form is the one of the print sheet (section 7) and of Settings (R-0.4, `docs/design-system.md` section 12.10):
+- **Title.** The application's title at the sheet's leading edge in the window title style (15/600, `window.titleSize`); Choose Application's
+  sentence is set the same way.
+- **Save.** The name, the format when the application offers several, and the folder are rows of one group (`PanelGroup`, `PanelRow`: the title
+  at the row's leading edge, its control at the trailing edge, no label ending in a colon). **Browse…** at the leading edge of the footer opens
+  the panel up, at once at its whole size (`files.panelWidth` × `files.panelHeight`): the browser takes the place of the folder's row, and
+  **Show Less**, beside New Folder, closes it.
+- **Options.** What an Open panel shows, and the application's choices, start at the sheet's leading edge over the footer.
 
 ### Purpose and non-goals
 Purpose: every portal Open/Save request of the Grassfield session gets this panel; the session routes GTK 3's native chooser
@@ -117,7 +127,7 @@ Built in step 4b (`grassfield-portal`, `apps/files/qml/FilePanel.qml`; the decis
 - FC5: the views, sidebar, path pop-up (the toolbar's folder button), search, Glance on Space, Go to Folder, hidden files and,
   per application in `portal-filechooser.json`, the last folder, the view and whether the Save panel was expanded. Items a filter refuses
   are dimmed and cannot be selected (4b-5); a panel changes no file but New Folder (Save, folder Open, SaveFiles; 4b-7).
-- FC6: one filter shows no pop-up; several show "Show:" (Open) or "Format:" (Save, where the extension follows); each choice is
+- FC6: one filter shows no pop-up; several show "Show" (Open) or "Format" (Save, where the extension follows); each choice is
   a pop-up or a check box.
 - FC7: the UI loads at the first request; no window in 3 s, a window made that has not drawn 12 s later (`setDrawDeadlineMs`), a QML
   that does not load, or no display: the call goes to x-d-p-gtk; the process quits 5 minutes after its last request (4b-11). A process whose GUI thread stops going round for 30 s is ended by its unit (`WatchdogSec=45`, "alive" every 15 s from the event loop, `apps/watchdog.h`; stability audit ST-A02: it kept its bus name, and every application's panels waited on it); the next call starts another, as after a crash (no `Restart=`: a portal that hangs at each start is not started in a loop). Its longest known wait is a panel's first load, the 15 s of this rule. A process started before the display answered does not wait that long (stability audit ST-A11): it looks for the display every 5 s and, once it answers and no request has been open for 1 s, quits as when idle, so that the next call starts one with its panels (it reads `WAYLAND_DISPLAY` from its own environment: with none there, it stays as before). The panels never read the disk on the GUI thread: a
@@ -1457,6 +1467,11 @@ apply to every app.
   4.5:1, links 4.5:1, the focus ring and the thin marks 3:1 (`accentLine`, the shell's horizon line; 4.5:1 for yellow and
   green in light) against the Grassfield window and GTK's own window and view backgrounds (`tests/ci/gtk_themes.py`); the 36 themes rendered with GTK 3 and GTK 4 leave none of GTK's blue and
   show their own colours, against GTK's four stylesheets as controls (`tests/integration/gtk_themes.sh`).
+  GTK's sheets hold their blue as literal colours, and a selector more precise than the theme's keeps it: the selected row of the list
+  that has the keyboard, the selected text of a text view or a number field, a selected row under the pointer stayed blue (visual audit of
+  January 2027, VQ-041). The theme says those selectors again in its colours, by what they draw (`gen-gtk-themes.py` `PRECISE`), and a
+  selected row of a window that is not active in `inactiveSelection`; `tests/integration/gtk_blue.py` reads the sheets of the installed
+  GTK and refuses a blue left out.
 - A-AP3b (L0) the shapes of the controls: each size in the three stylesheets is the token's, the marks are the apps' symbols, the edge of
   what is off, the line, the knob and the marks hold 3:1, and the text of the buttons, fields, tabs, lists and messages 4.5:1, in every accent and
   appearance, with Increase Contrast too; what a GTK 4 theme gives is exactly what the sheet asks for (`tests/ci/gtk_themes.py`). Drawn by GTK 3, GTK 4 and libadwaita in
@@ -1540,7 +1555,9 @@ them, the settings beside them, Return to print and Esc to cancel. The form is G
 owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
 - **Surface.** Highland Mist of the panel class (`Material { mistClass: "panel" }`) at the sheet's radius (`radius.sheet`, the
   window's own corner); the window is clear under it so that the compositor's blur shows through. The compositor draws the
-  shadow.
+  shadow. The sheet is at the session's transparency and level, Reduce Transparency included (`FilesApp.mistTransparency`,
+  `mistLevel`, read by `apps/mist.h`), though the other windows of grassfield-portal are opaque; its groups are on the opaque group fill. What lies behind it
+  is unknown to that process: the tint is the one that keeps its text legible over black and over white.
 - **Title.** The sheet's title (the application's, else "Print") at the top of the settings in the window title style
   (15/600, `window.titleSize`); a heading role is never used on a sheet (`docs/design-system.md` sections 5 and 12.10).
 - **Grouped rows**, the form of Settings' groups (a caption in the headline style over rows on the group fill, `radius.group`,
@@ -1571,7 +1588,8 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
 - **Short screens.** The sheet never grows past its screen less `files.printScreenRoom` (1366 × 768 included): the title and
   the groups scroll above the footer, and the control that takes the keyboard is scrolled into view.
 - **Words** (`docs/design-system.md` section 13, sentence case): "No printers available", "Printers aren’t responding",
-  "Looking for printers…", "Preparing preview…", "No preview".
+  "Looking for printers…", "Preparing preview…", "No preview". A list's words fit `files.printFieldWidth` in French too
+  (`tst_printsheet`; « Les imprimantes ne réponden… » until 2027-01-01, VQ-040).
 
 ### Functional requirements
 - PR1 `PreparePrint`: the sheet without preview (the document is not sent yet), every option the destination reports through
@@ -1624,7 +1642,7 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
   `tests/integration/print_cups.sh` (libcups against a scratch cupsd: printers, options, a job with its options kept on it, a
   printer language refused before any job). A-PR2 without the nested session: `portal_filechooser.sh` scenario 9 (the real frontend, the sheet's test answer, the
   job in the scratch scheduler with its copies); evince in a nested session is the integrator's. A-PR3: the integrator's.
-- `tests/unit/tst_printsheet.qml`: the sheet's form (the Mist panel class, the title style, the groups, no right-aligned
+- `tests/unit/tst_printsheet.qml`: the sheet's form (the Mist panel class at the session's transparency, the title style, the groups, no right-aligned
   label, no colon), its states, keys, Save as PDF… and the late-keyboard hold.
 
 ### Built in step 6b (ADR-0035 6-10 to 6-30)
@@ -1873,7 +1891,7 @@ Other… opens the Choose Application panel. No progress window opens for Undo.
 
 ### Habit kept (cahier des charges R-0.4)
 Shift-Super-3 captures the screen and Shift-Super-4 an area or a window; Shift-Super-5 opens a capture toolbar near the bottom
-of the screen, over the Dock, to choose what is made and of what, the options and the action; Esc closes it, Return captures. A
+of the screen, over the Dock, to choose what is made and of what, the options and the action; Esc closes it, from a control of the bar too (an open Options menu first), Return captures. A
 recording shows a stop item in the menu bar until it is stopped. The forms and the words are Grassfield's (SC7, SC9; UI audit
 of 2026-12-09, 5.8: the toolbar recomposed, owner decision Q-35).
 

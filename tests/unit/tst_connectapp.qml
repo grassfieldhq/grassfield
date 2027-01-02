@@ -218,10 +218,10 @@ TestCase {
 
     function test_theCardDrawsTheCode_data(): var {
         return [
-            {tag: "roomy", room: 600, ratio: 1, module: Tokens.settingsQrModule},
+            {tag: "roomy", room: 600, ratio: 1, module: Tokens.qrModule},
             {tag: "narrow", room: 130, ratio: 1, module: 3},
             {tag: "narrow at 1.25", room: 130, ratio: 1.25, module: 2.4},
-            {tag: "at 1.25", room: 600, ratio: 1.25, module: Tokens.settingsQrModule}
+            {tag: "at 1.25", room: 600, ratio: 1.25, module: Tokens.qrModule}
         ];
     }
 
@@ -232,7 +232,7 @@ TestCase {
         compare(card.width, 41 * data.module);
         compare(card.height, card.width);
         compare(testCase.drawn(card), code.rows);
-        compare([String(card.color), String(card.children.find(c => c.modelData !== undefined).color)], [String(Tokens.settingsQrLight), String(Tokens.settingsQrDark)]);
+        compare([String(card.color), String(card.children.find(c => c.modelData !== undefined).color)], [String(Tokens.qrLight), String(Tokens.qrDark)]);
         card.code = null;
         verify(!card.visible);
         compare(card.width, 0);

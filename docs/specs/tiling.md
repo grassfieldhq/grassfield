@@ -541,6 +541,7 @@ Each requirement says what is built. The payloads and the token values are fixed
   a copy of its active one. The lock, a full-attention surface or the display going away closes it; its changes wait and the next
   opening goes on with them, unless the stored layouts changed meanwhile. It does not open under a security sheet, and one that comes closes it, the changes kept the same way. Entry points:
   the layout menu and the Window menu (Edit Layouts…), Search, Settings › Windows (IPC `layouts edit`).
+  The question's Mist and its blur grow with it, from the middle of its fade (VQ-063).
   `tests/shell/layout_editor_service.sh` runs the host offscreen. Not verified yet on a compositor: the layer order, the blur, the work area.
 - **TL38** The active layout (8b). One per desktop: the desktop's own (by workspace id, gone with the desktop unless it has a name and so stays, ADR-0070),
   else its display's (by `DisplayRole.identity`, ADR-0044), else the first of the output class. `windows.activeLayouts`. Changed from
@@ -577,8 +578,9 @@ Each requirement says what is built. The payloads and the token values are fixed
   person's first, the active one always among them; a zone the window does not fit is greyed and takes nothing. Never for a
   window that cannot be tiled, over a special workspace, nor with Alt or Shift held. Esc sends it back up and the drag goes on; it comes
   down again once the pointer has left the band. That Esc and its release reach no one else: the only key the plugin takes.
-  `tests/shell/layout_strip_service.sh` runs the host offscreen. Not verified yet on a compositor: the zones drawn under a drag, the
-  strip's timing against a real pointer, its blur, Esc.
+  `tests/shell/layout_strip_service.sh` runs the host offscreen. Seen on Hyprland 0.57.2 in a virtual machine (2027-01-02): the
+  strip under a drag, the zone lit and its preview, a greyed zone, the placement at the release, Esc while the drag goes on. Not verified yet: its timing
+  under a real pointer, its blur.
 - **TL41** A display that returns (8d, amends TL11). The record keeps the identity of the display that went away and the zone held there;
   when it returns, a window still where the removal put it takes that zone again. A window moved, tiled, resized or closed since is
   left alone.
@@ -593,8 +595,8 @@ Each requirement says what is built. The payloads and the token values are fixed
   showed. Nothing is placed on an output just connected before its menu bar is up (or 3 s without a shell): its work area is not
   known before. Its output is the one its Desktop is on, never the one under the window (the raw offset can leave a window on a
   neighbour). When the only display goes away, a Desktop has none: its tiles wait as they are, and its other windows are gathered
-  (D67) only once it has one again. `tiling.sh` case `return` (the same connector, on a headless output). Not verified yet: a real display unplugged and
-  plugged again, another connector, the only display unplugged, the lock in between.
+  (D67) only once it has one again. `tiling.sh` case `return` (the same connector, on a headless output). Seen in a virtual machine (2027-01-02): a display
+  unplugged and plugged again, one plugged in while locked. Not verified yet: a real display, another connector, the only display unplugged.
 - **TL42** The person changes the place of the Dock or of the menu bar (owner report of 2026-12-31, Q-189; amends TL1). A window filled
   while the Dock hides was left under it once the Dock stayed, and one filled above the Dock kept the empty strip once it hid. The
   settings that count: hide automatically, position, size, form, all displays, the values of each display, and the menu bar's hiding.
@@ -617,6 +619,7 @@ Each requirement says what is built. The payloads and the token values are fixed
   window of fixed size, a dialog, a window in full screen, zoomed, or on a special workspace. A place of the screen (an edge, a zone, the
   strip) comes first: the bridge shows only where nothing else would be taken. The bridge is the only drop shape outside the Dock and the
   capsule; it is drawn between the two sides, over nothing, with the drop's program (`tiling.joinMist`), and it lasts as long as the hold.
+  Only its necks hold the two windows: how far its parts melt into each other follows the gap, or two close sides would melt along their length.
   Without the shader, with Reduce Transparency or with Increase Contrast it is a plain strip.
   The record of each says `joined`, no place, no zone; TL10 holds: dragged away, tiled elsewhere or made Free, a window leaves the group, and
   what no longer touches is no longer joined (core `partJoined`: a group cut in two makes two, a window left alone is Free). One of them taken

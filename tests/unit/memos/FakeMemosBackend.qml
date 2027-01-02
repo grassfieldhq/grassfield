@@ -112,11 +112,12 @@ QtObject {
         return m ? root.tag(m) : "";
     }
 
-    // The tags the windows sent again (a collapse or an expand), in order.
+    // The tags the windows sent again (a collapse, an expand, the translucency), in order.
     property var retags: []
 
     function retag(window, tag) {
         root.retags = root.retags.concat([tag]);
+        window.gfChromeRole = tag;
     }
 
     signal framesRead

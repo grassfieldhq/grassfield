@@ -143,6 +143,9 @@ QtObject {
     // Text on a field, tab or chip fill keeps `colors.textSecondary`, which holds 4.5:1 on those fills (A2); outside an
     // app window this is textSecondary, and Increase Contrast makes it the primary text colour.
     readonly property color windowSecondary: increaseContrast ? colors.text : (windowSurface ? colors.windowTextSecondary : colors.textSecondary)
+    // A field's placeholder: lighter in an app's window (colors.fieldPlaceholder), the material's secondary text elsewhere. TextField and
+    // TextArea take it; an app gives it to its PasswordField, whose own default the lock holds to the palette (VQ-003).
+    readonly property color fieldPlaceholder: windowSurface && !increaseContrast ? colors.fieldPlaceholder : colors.textSecondary
 
     // The dark palette for surfaces that are always dark (Apps), hooked like `colors`.
     readonly property var darkColors: devGlyphMode !== "" ? glyphColors(accentedDark) : accentedDark

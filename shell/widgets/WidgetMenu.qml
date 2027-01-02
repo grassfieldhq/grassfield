@@ -32,7 +32,7 @@ PopupMenu {
                 text: Registry.sizeLabel(sizes[i]),
                 checked: !!entry && sizes[i] === entry.size
             });
-        const labels = {left: qsTr("Move Left"), right: qsTr("Move Right"), up: qsTr("Move Up"), down: qsTr("Move Down")};
+        const labels = {left: qsTr("Move Left"), right: qsTr("Move Right"), up: qsTranslate("WidgetMenu", "Move Up"), down: qsTr("Move Down")};
         const dirs = Object.keys(labels).filter(d => d in moves);
         if (dirs.length > 0) {
             items.push({

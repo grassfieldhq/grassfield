@@ -110,6 +110,9 @@ class FilesApp : public QObject
     Q_PROPERTY(QString density READ density NOTIFY appearanceChanged)
     // windows.controlsSide: "left" or "right", the side of the capsule (apps/controlsside.h; cahier des charges R-4.1.5).
     Q_PROPERTY(QString controlsSide READ controlsSide NOTIFY appearanceChanged)
+    // The session's Mist (apps/mist.h), for the print sheet alone: every other window here is opaque.
+    Q_PROPERTY(qreal mistTransparency READ mistTransparency NOTIFY appearanceChanged)
+    Q_PROPERTY(QString mistLevel READ mistLevel NOTIFY appearanceChanged)
     // windows.titlebarDoubleClick of grassfield.json: zoom (default), minimize or none (the toolbar's double-click).
     Q_PROPERTY(QString titlebarDoubleClick READ titlebarDoubleClick NOTIFY appearanceChanged)
     // False when the shell says the compositor plugin is absent: the minimize light is greyed (ADR-0015 Q4b, chromecaps.h).
@@ -246,6 +249,8 @@ public:
     qreal textScale() const { return m_textScale; }
     QString density() const { return m_density; }
     QString controlsSide() const { return m_controlsSide; }
+    qreal mistTransparency() const { return m_mistTransparency; }
+    QString mistLevel() const { return m_mistLevel; }
     QString titlebarDoubleClick() const { return m_titlebarDoubleClick; }
     bool canMinimize() const { return m_canMinimize; }
     // Icon appearance (ADR-0014): default | dark | clear | tinted, and "accent" or #rrggbb.
@@ -1086,6 +1091,8 @@ private:
     qreal m_textScale = 1;
     QString m_density = QStringLiteral("comfort");
     QString m_controlsSide = QStringLiteral("left");
+    qreal m_mistTransparency = -1;
+    QString m_mistLevel = QStringLiteral("mist");
     QString m_titlebarDoubleClick = QStringLiteral("zoom");
     bool m_canMinimize = true;
     QString m_accentColor = QStringLiteral("multicolor");

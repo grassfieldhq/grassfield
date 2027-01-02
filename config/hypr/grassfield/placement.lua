@@ -282,7 +282,7 @@ local function memo_place(window)
   if window.class ~= "org.grassfield.Memos" then
     return
   end
-  local tag = window.xdg_tag or ""
+  local tag = (window.xdg_tag or ""):gsub("~$", "") -- "~": a translucent memo (windows.lua, gf-memos-blur)
   local id = "^memo:" .. string.rep("[0-9a-f]", 32)
   -- The tag may end with "!<w>x<h>" (a collapse or an expand sent it later, memo_resize below): not a position's concern.
   local hx, hy = tag:match(id .. "@(%-?%d+),(%-?%d+)$")
@@ -336,7 +336,7 @@ end
 -- request is only ever for the window that sent it, and the size is bounded: nothing here gives a client more than it could
 -- take by resizing its own window. Only a change of the suffix acts, so a resize by the user is never undone.
 local MEMO_SIZE_MAX = 16384
-local MEMO_TAG_MAX = 96 -- a real tag is at most ~70 characters; a longer one is not Memos'
+local MEMO_TAG_MAX = 96 -- a real tag is at most ~71 characters; a longer one is not Memos'
 local memo_sizes = {}
 
 local function memo_resize(window)
@@ -347,6 +347,7 @@ local function memo_resize(window)
   if #tag > MEMO_TAG_MAX then
     return
   end
+  tag = tag:gsub("~$", "")
   local id = "^memo:" .. string.rep("[0-9a-f]", 32)
   -- The tag also carries the position the memo had when it asked ("@x,y": the app read it from Hyprland just before the
   -- change); Hyprland moves a window whose surface grows or shrinks, so the corner is put back there.

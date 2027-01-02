@@ -20,8 +20,11 @@ a notify-send action (-A id=Label); option values such as icon names (-i dialog-
     « » » and none after « « » in a French translation: French puts a no-break space there (U+00A0, written `&#xa0;` by
     lupdate; a narrow one, U+202F, is accepted). `--french-typography-list` prints each entry with its corrected French;
     `--fix-french-typography` writes those corrections into translations/grassfield_fr.ts (translations only, sources never).
+(h) an English text with several French (« Désactivé », « Coupé » for "Off") that a file of the shell writes in an expression names its
+    file: qsTranslate("Osd", "Off"). A qsTr() evaluated again during a click on a shared control has another file's context, and took
+    another file's French (docs/specs/i18n.md; visual audit 2027-01, VQ-036). `--contexts-selftest` checks the rule itself.
 Usage: python3 -I scripts/dev/check-i18n.py [--no-lupdate] | --helpers-only DIR | --cpp-only DIR | --typography-selftest
-       | --french-typography-list | --fix-french-typography
+       | --french-typography-list | --fix-french-typography | --contexts-selftest
 """
 import ast
 import re
@@ -713,7 +716,69 @@ def typography_selftest():
     print("i18n: french typography selftest passed")
 
 
+QSTR = re.compile(r'qsTr\("((?:[^"\\]|\\.)*)"(?:, "((?:[^"\\]|\\.)*)")?')
+# A property bound straight to one text: Qt reads its context from the file's own name, and never evaluates it again.
+STRAIGHT = re.compile(r'^\s*(?:readonly )?(?:property \w+ )?[\w.]+: qsTr\("(?:[^"\\]|\\.)*"(?:, "(?:[^"\\]|\\.)*")?\)\s*;?\s*(?://.*)?$')
+
+
+def french_by_source(root):
+    """{English text: {(context, comment): French}}, spaces of any kind alike."""
+    french = {}
+    for context in root.findall("context"):
+        for message in context.findall("message"):
+            translation = message.find("translation")
+            text = (translation.text or "") + "".join(f.text or "" for f in translation.findall("numerusform"))
+            french.setdefault(message.findtext("source"), {})[(context.findtext("name"), message.findtext("comment") or "")] = " ".join(text.split())
+    return french
+
+
+def scan_contexts_text(rel, text, french):
+    """(h) the lines of a file of the shell whose text another file says with another French, and that do not name their own."""
+    if re.search(r"^pragma Translator:", text, re.M):
+        return []
+    context = Path(rel).stem
+    found = []
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("//") or STRAIGHT.match(line):
+            continue
+        for match in QSTR.finditer(line):
+            source, comment = (re.sub(r"\\(.)", r"\1", part or "") for part in match.groups())
+            known = french.get(source, {})
+            own = known.get((context, comment))
+            other = next((f"{text_!r} in {name}" for (name, _), text_ in known.items() if text_ != own), None)
+            if own is not None and other:
+                found.append(f'{rel}:{number}: "{source}" is {own!r} here and {other}: name the file, qsTranslate("{context}", "{source}"{", …" if comment else ""})')
+    return found
+
+
+def scan_contexts(root):
+    french = french_by_source(root)
+    return [v for path in sorted((ROOT / "shell").rglob("*.qml"))
+            for v in scan_contexts_text(str(path.relative_to(ROOT)), path.read_text(encoding="utf-8"), french)]
+
+
+def contexts_selftest():
+    root = ET.fromstring('<TS><context><name>Osd</name><message><source>Off</source><translation>Coupé</translation></message>'
+                         '<message><source>On</source><translation>Activé</translation></message></context>'
+                         '<context><name>Tile</name><message><source>Off</source><translation>Désactivé</translation></message>'
+                         '<message><source>On</source><translation>Activé</translation></message>'
+                         '<message><source>in %1</source><comment>a month</comment><translation>en %1</translation></message></context>'
+                         '<context><name>List</name><message><source>in %1</source><comment>a folder</comment><translation>dans %1</translation></message></context></TS>')
+    french = french_by_source(root)
+    cases = ((1, 'text: root.on ? qsTr("On") : qsTr("Off")'), (0, 'text: qsTr("Off")'), (0, 'readonly property string off: qsTr("Off") // said once'),
+             (0, 'text: root.on ? qsTr("On") : qsTranslate("Tile", "Off")'), (1, 'return qsTr("in %1", "a month").arg(month);'), (0, '// qsTr("Off") is a word'),
+             (0, 'pragma Translator: "Tile"\ntext: root.on ? "" : qsTr("Off")'), (1, '({on: qsTr("On"), off: qsTr("Off")})'))
+    for wanted, text in cases:
+        found = scan_contexts_text("shell/Tile.qml", text, french)
+        if len(found) != wanted:
+            sys.exit(f"i18n: contexts selftest: {text!r}: {found}")
+    print("i18n: contexts selftest: ok")
+
+
 def main():
+    if "--contexts-selftest" in sys.argv:
+        contexts_selftest()
+        return 0
     if "--typography-selftest" in sys.argv:
         typography_selftest()
         return 0
@@ -762,7 +827,7 @@ def main():
     if unfinished:
         failed = True
 
-    violations = scan_qml() + scan_desktop_entries() + scan_helpers() + scan_cpp()
+    violations = scan_qml() + scan_desktop_entries() + scan_helpers() + scan_cpp() + scan_contexts(root)
     typography = french_typography(root)
     violations += [f"French typography ({context}): a plain space before : ; ! ? » or after « in {text!r}; write {fixed!r}"
                    for context, source, text, fixed in typography]

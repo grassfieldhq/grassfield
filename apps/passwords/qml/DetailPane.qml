@@ -24,6 +24,10 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar {}
 
+    FocusInView {
+        view: root
+    }
+
     Column {
         id: column
         x: Tokens.spacingLg

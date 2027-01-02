@@ -13,6 +13,13 @@ SettingsPage {
     required property var backend
     required property var system
 
+    // The keys, as the person has them (Keyboard > Keyboard Shortcuts…); "" once switched off.
+    ShortcutKeys {
+        id: shortcutKeys
+        backend: root.backend
+    }
+    readonly property string keys: shortcutKeys.keys("Turn the screen reader on or off", "SUPER + F5", qsTr("Super+F5"))
+
     title: qsTr("Screen Reader")
     headingDetail: qsTr("A voice reads what is on the screen as you move with the keyboard or the pointer.")
 
@@ -74,7 +81,7 @@ SettingsPage {
     }
 
     SettingsGroup {
-        footnote: qsTr("Super + F5 turns the screen reader on or off from anywhere.")
+        footnote: root.keys !== "" ? qsTr("%1 turns the screen reader on or off from anywhere.").arg(root.keys) : ""
 
         SettingsRow {
             title: qsTr("Screen reader")

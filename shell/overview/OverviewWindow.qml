@@ -91,6 +91,8 @@ Variants {
         // The window the ring and the name belong to: the selected one (hover, keys) or, until the user has chosen, the window
         // that was active when the overview opened (the frontmost window is the one the eye lands on).
         readonly property string marked: selected !== "" ? selected : (byKey[root.controller.previousAddress] ? root.controller.previousAddress : "")
+        // Where the marked window's name is drawn (the names it would cover step aside).
+        property var markedName: null
         readonly property int spaceFocus: root.controller.spaceScreen === screenName ? root.controller.spaceFocus : -1
         readonly property int minFocus: root.controller.minScreen === screenName ? root.controller.minFocus : -1
         // Drag state.
@@ -954,14 +956,22 @@ Variants {
                             width: tile.isButton ? Tokens.overviewAddSize : win.tileW
                             radius: tile.isButton ? height / 2 : Tokens.overviewThumbRadius
                             // A button is a bare symbol at rest, a light circle under the pointer or the keyboard; a miniature the
-                            // material's fill at rest, the neutral selection of an item on Mist under the pointer or as a drop target
-                            // (which also takes the ring; one role each, ADR-0039 step 12, G6).
-                            readonly property bool buttonLit: tile.isButton && (tileMouse.containsMouse || tile.focused)
-                            color: tile.isButton ? (face.buttonLit ? Appearance.withAlpha(Appearance.colors.knob, Appearance.dark ? Tokens.overviewAddFillOpacityDark : Tokens.overviewAddFillOpacity) : "transparent")
-                                : tile.dropTarget || tileMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialSelectionOpacity)
-                                : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
-                            border.width: tile.isButton && !face.buttonLit ? 0 : win.hairline
+                            // material's fill, under its picture, and the shared hover ink over it (a drop target wears the drop ring).
+                            color: tile.isButton ? "transparent" : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                            border.width: tile.isButton ? 0 : win.hairline
                             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
+
+                            Rectangle {
+                                objectName: "buttonLight"
+                                anchors.fill: parent
+                                radius: parent.radius
+                                visible: opacity > 0
+                                color: Appearance.withAlpha(Appearance.colors.knob, Appearance.dark ? Tokens.overviewAddFillOpacityDark : Tokens.overviewAddFillOpacity)
+                                border.width: win.hairline
+                                border.color: face.border.color
+                                opacity: tile.isButton && (tileMouse.containsMouse || tile.focused) ? 1 : 0
+                                HoverFade on opacity {}
+                            }
 
                             // The selection ring outside the miniature, so the picture keeps its size: the keyboard's place, in the
                             // horizon line's colour (win.ringColor). A drop target wears the one drop ring (DropRing).
@@ -988,6 +998,14 @@ Variants {
                                 capture: !tile.desk.active
                                 wallpaper: win.wallpaper
                                 radius: face.radius - face.border.width
+                            }
+
+                            // Over the picture, which hid the plate's own hover (VQ-096).
+                            HoverInk {
+                                objectName: "miniatureHover"
+                                radius: parent.radius
+                                hovered: !tile.isButton && tileMouse.containsMouse
+                                pressed: !tile.isButton && tileMouse.pressed
                             }
 
                             // The current desktop's horizon line: window.activeLineHeight of colors.accentLine along the top edge, clipped
@@ -1038,7 +1056,9 @@ Variants {
                             z: 2
                             width: Tokens.notificationCloseSize
                             height: width
-                            visible: offered && (tileMouse.containsMouse || removeHover.hovered || tile.focused)
+                            visible: opacity > 0
+                            opacity: offered && (tileMouse.containsMouse || removeHover.hovered || tile.focused) ? 1 : 0
+                            HoverFade on opacity {}
 
                             Rectangle {
                                 anchors.fill: parent
@@ -1059,7 +1079,7 @@ Variants {
                                 dimsWithWindow: false
                                 focusPolicy: Qt.NoFocus
                                 iconName: "close-glyph"
-                                accessibleName: qsTr("Remove %1").arg(tile.tileLabel)
+                                accessibleName: qsTranslate("OverviewWindow", "Remove %1").arg(tile.tileLabel)
                                 onClicked: win.removeDesktop(tile.index)
                             }
                         }
@@ -1293,6 +1313,7 @@ Variants {
                     }
                     Accessible.role: Accessible.Button  // button-ok: a window's thumbnail
                     Accessible.name: info ? (info.title !== "" ? info.title : Apps.nameFor(info.appId)) : ""
+                    Accessible.description: info && info.title !== "" ? Apps.nameFor(info.appId) : ""
                     // The keyboard stays on the Overview: a screen reader says the window the arrows reach from this (R-8.2).
                     Accessible.focused: isSelected
                     Accessible.onPressAction: win.activateWindow(key)
@@ -1652,69 +1673,87 @@ Variants {
                 }
             }
 
-            // App icon and window title under the selected (hovered) window, the app's name for a window without a title (cahier des
-            // charges § 6.4: the windows with their app's name; UI audit 2026-11-05, LOW). Shown only for that window.
-            // The window's name on a plate: a small text plate under the pointer, as a tooltip is, in the menu class
-            // (docs/design-system.md section 4.3: the densest class that carries text).
-            Material {
-                id: label
-                mistClass: "menu"
+            // Every window wears its app's icon and name under it (cahier des charges section 6.4; docs/design-system.md section 12.13), no
+            // wider than the window, so two neighbours never meet. The marked one (hover, keys) says its title instead, which tells two
+            // windows of one app apart, as wide as it needs; a name it would cover steps aside.
+            // On a plate in the menu class, as a tooltip (docs/design-system.md section 4.3: the densest class that carries text).
+            Repeater {
+                model: winModel
 
-                readonly property var info: win.marked !== "" && win.spaceFocus < 0 ? win.byKey[win.marked] : undefined
-                readonly property var rect: win.marked !== "" ? win.placedMap[win.marked] : undefined
-                readonly property var entry: info ? Apps.lookup(info.appId) : null
-                readonly property string appName: info ? Apps.nameFor(info.appId) : ""
-                readonly property string title: info && info.title !== "" ? info.title : appName
+                delegate: Material {
+                    id: label
 
-                visible: info !== undefined && rect !== undefined && box !== null && win.dragKey === ""
-                opacity: win.progress >= 1 ? 1 : 0
-                radius: Tokens.overviewLabelHeight / 2
-                shadowEnabled: false
-                width: Math.min(Tokens.overviewLabelMaxWidth, labelRow.implicitWidth + 2 * Tokens.spacingMd)
-                height: Tokens.overviewLabelHeight
-                // Never over another window's rectangle (Layout.labelRect).
-                // The rectangle's index in the placement: placedMap and placement change in one step, but a binding can read one before
-                // the other is re-evaluated (-1 then: no label for that turn, not a TypeError).
-                readonly property int at: rect ? win.placement.rects.indexOf(rect) : -1
-                readonly property var box: at >= 0 ? Layout.labelRect(win.placement.rects, at, width, height, Tokens.spacingSm, {
-                    w: win.width,
-                    h: win.height
-                }) : null
-                x: box ? box.x : 0
-                y: box ? box.y : 0
-                z: 50
-                Accessible.role: Accessible.StaticText
-                Accessible.name: title
+                    required property var modelData
+                    readonly property string key: modelData.address
+                    readonly property bool isMarked: win.marked === label.key && win.spaceFocus < 0
+                    readonly property var info: win.byKey[label.key]
+                    readonly property var rect: win.placedMap[label.key]
+                    readonly property var entry: info ? Apps.lookup(info.appId) : null
+                    readonly property string appName: info ? Apps.nameFor(info.appId) : ""
+                    readonly property string title: isMarked && info && info.title !== "" ? info.title : appName
+                    readonly property real maxWidth: isMarked || !rect ? Tokens.overviewLabelMaxWidth : Math.min(Tokens.overviewLabelMaxWidth, rect.w)
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.duration(Tokens.motionFast)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.curve
-                    }
-                }
+                    objectName: "windowName"
+                    mistClass: "menu"
+                    visible: info !== undefined && rect !== undefined && box !== null && win.dragKey === ""
+                        && (isMarked || win.markedName === null || !win.byKey[win.marked] || win.spaceFocus >= 0 || !Layout.intersects(box, win.markedName))
+                    opacity: win.progress >= 1 ? 1 : 0
+                    radius: Tokens.overviewLabelHeight / 2
+                    shadowEnabled: false
+                    width: Math.min(maxWidth, labelRow.implicitWidth + 2 * Tokens.spacingMd)
+                    height: Tokens.overviewLabelHeight
+                    // Never over another window's rectangle (Layout.labelRect).
+                    // The rectangle's index in the placement: placedMap and placement change in one step, but a binding can read one before
+                    // the other is re-evaluated (-1 then: no label for that turn, not a TypeError).
+                    readonly property int at: rect ? win.placement.rects.indexOf(rect) : -1
+                    readonly property var box: at >= 0 ? Layout.labelRect(win.placement.rects, at, width, height, Tokens.spacingSm, {
+                        w: win.width,
+                        h: win.height
+                    }) : null
+                    x: box ? box.x : 0
+                    y: box ? box.y : 0
+                    z: isMarked ? 51 : 50
+                    // The window's own button says both (its name, and the app as its description).
+                    Accessible.ignored: true
 
-                Row {
-                    id: labelRow
-                    anchors.centerIn: parent
-                    spacing: Tokens.spacingSm
-
-                    TintedIcon {
-                        size: Tokens.overviewLabelIconSize
-                        anchors.verticalCenter: parent.verticalCenter
-                        source: ThemeIcons.appIcon(label.entry ? label.entry.icon : "", "application-x-executable")
-                        asynchronous: true
+                    Binding {
+                        when: label.isMarked && label.box !== null
+                        target: win
+                        property: "markedName"
+                        value: label.box
+                        restoreMode: Binding.RestoreNone
                     }
 
-                    ElidedText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: Math.min(implicitWidth, Tokens.overviewLabelMaxWidth - 2 * Tokens.spacingMd - Tokens.overviewLabelIconSize - Tokens.spacingSm)
-                        text: label.title
-                        textFormat: Text.PlainText
-                        color: Appearance.colors.text
-                        font.family: Appearance.fontFamily
-                        font.pixelSize: Tokens.typographyBodySize
-                        font.weight: Tokens.typographyMenuWeight
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Appearance.duration(Tokens.motionFast)
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.curve
+                        }
+                    }
+
+                    Row {
+                        id: labelRow
+                        anchors.centerIn: parent
+                        spacing: Tokens.spacingSm
+
+                        TintedIcon {
+                            size: Tokens.overviewLabelIconSize
+                            anchors.verticalCenter: parent.verticalCenter
+                            source: ThemeIcons.appIcon(label.entry ? label.entry.icon : "", "application-x-executable")
+                            asynchronous: true
+                        }
+
+                        ElidedText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, Math.max(0, label.maxWidth - 2 * Tokens.spacingMd - Tokens.overviewLabelIconSize - Tokens.spacingSm))
+                            text: label.title
+                            textFormat: Text.PlainText
+                            color: Appearance.colors.text
+                            font.family: Appearance.fontFamily
+                            font.pixelSize: Tokens.typographyBodySize
+                            font.weight: Tokens.typographyMenuWeight
+                        }
                     }
                 }
             }

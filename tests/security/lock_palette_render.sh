@@ -186,6 +186,6 @@ refused() { # <name> <reason> <file> <find> <replace>
   [[ ${LOCK_RENDER_KEEP:-} == 1 ]] || rm -rf "$dir"
 }
 refused field-left-empty "the password was not typed" ui/Grassfield/Ui/PasswordField.qml "        readOnly: root.busy\n" "        readOnly: root.busy\n        maximumLength: 0\n"
-refused focus-elsewhere "does not have the keyboard focus" "cfg/$view" "        focusField();\n        root.shown = true;" "        root.shown = true;"
+refused focus-elsewhere "does not have the keyboard focus" "cfg/$view" "        focusField();\n        root.tellKeyboard();" "        root.tellKeyboard();"
 refused notice-hidden "is not fully shown" "cfg/$view" "visible: root.notice !== \"\"" "visible: false"
 exit "$fail"

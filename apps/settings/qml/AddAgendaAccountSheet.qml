@@ -185,7 +185,7 @@ Sheet {
             width: parent.width
             height: Math.max(choose.height, chosen.height)
 
-            Text {
+            ElidedText {
                 id: chosen
                 textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter

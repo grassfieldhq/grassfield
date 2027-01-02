@@ -238,7 +238,7 @@ Item {
             font.weight: Tokens.typographyMenuWeight
         }
 
-        Text {
+        ElidedText {
             objectName: "origin"
             width: parent.width
             visible: root.origin !== ""
@@ -246,7 +246,6 @@ Item {
             text: root.appName !== "" ? qsTr("%1 on %2").arg(root.appName).arg(root.origin) : root.origin
             textFormat: Text.PlainText
             color: Appearance.colors.textSecondary
-            elide: Text.ElideRight
             topPadding: Tokens.spacingXs
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize

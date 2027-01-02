@@ -137,6 +137,8 @@ TestCase {
         verify(/case Qt\.Key_Escape:\s*root\.controller\.hide\(\);/.test(text));
         verify(/case Qt\.Key_Enter:\s*win\.act\(\);/.test(text));
         verify(/case Qt\.Key_Left:\s*root\.controller\.step\(-1\);/.test(text) && /case Qt\.Key_Right:\s*root\.controller\.step\(1\);/.test(text));
+        // Esc closes from a control of the bar too, once Tab has put the keyboard there (VQ-058): the keys' item is no parent of the bar.
+        verify(/Accessible\.role: Accessible\.ToolBar\s*Accessible\.name: qsTr\("Capture"\)\s*Keys\.onEscapePressed: root\.controller\.hide\(\)/.test(text), "Esc on a button closes");
     }
 
     // ---- The Apps panel's delete mode (UI audit 5.7: rocking icons with a red badge were a copy) ----

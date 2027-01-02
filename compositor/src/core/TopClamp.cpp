@@ -75,6 +75,20 @@ namespace gf::topclamp {
         return std::nullopt;
     }
 
+    bool leastHeightGrew(double known, double least) {
+        return least > known + 0.5;
+    }
+
+    bool grewToLeast(double before, double height, double least) {
+        return height > before + 0.5 && std::abs(height - least) <= 0.5;
+    }
+
+    Rect withLeastHeight(const Rect& surface, double least) {
+        Rect tall = surface;
+        tall.h    = std::max(surface.h, least);
+        return tall;
+    }
+
     Rect afterMove(const Rect& surface, double band, const Output& output) {
         const double top = lowestAllowedTop(band, output);
         if (surface.y >= top - 0.5)

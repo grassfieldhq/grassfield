@@ -91,7 +91,8 @@ Item {
         const rest = root.sessions.filter(s => s !== session);
         if (at < 0 || rest.length === 0)
             return at < 0;
-        const had = root.session === session, active = root.activeFocus;
+        // The pane is the focus scope, not the tab: asked of the tab, the keyboard was lost with the pane (VQ-067).
+        const had = root.session === session, active = root.pane?.activeFocus ?? false;
         root.zoomed = root.zoomed && !had;
         if (had)
             root.session = rest[Math.max(0, at - 1)];
@@ -142,7 +143,14 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent
-                    color: grab.containsMouse || grab.pressed ? Appearance.colors.accentLine : Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+                    color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Appearance.colors.accentLine
+                    opacity: grab.containsMouse || grab.pressed ? 1 : 0
+                    HoverFade on opacity {}
                 }
             }
 

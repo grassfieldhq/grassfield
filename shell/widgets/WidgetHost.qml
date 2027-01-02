@@ -18,6 +18,8 @@ FocusScope {
     property bool active: true
     // Inside a panel the tile is a flat fill; on the desktop it is the frosted material.
     property bool flat: false
+    // The tile's shadow, on the desktop. The Feed's list clips what stands out of it, and none of its cards has a shadow.
+    property bool shadowed: true
     // Pointer interaction is off for gallery previews.
     property bool interactive: true
 
@@ -88,7 +90,7 @@ FocusScope {
         anchors.fill: parent
         visible: !root.flat
         radius: Tokens.widgetRadius
-        shadowEnabled: true
+        shadowEnabled: root.shadowed
     }
 
     Rectangle {

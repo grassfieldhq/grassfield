@@ -21,7 +21,7 @@ sRGB, as Qt does. Backdrops:
   accent         the solid accent colour
   selection      the solid selection colour: the light appearance's accent in the light appearance, color.selectionDark in the dark one (Appearance.accentedDark/Light,
                  Accent.withSelection), the fill of a selected row, a default button or a checked box
-  rename-field   colors.fieldFill at desktopIcon.renameFillOpacity over the wallpaper (the inline rename field)
+  rename-field   colors.windowBackground, whole, over the wallpaper (a desktop icon's rename field)
   bar-light-tone / bar-dark-tone  the adaptive menu bar (shell/services/BarTone.qml): the opaque wallpaper itself, only for the
                  wallpaper colours the tone can be chosen for (light text up to menubar.toneDarkAbove, dark text from
                  menubar.toneLightBelow); the faint shadow is decoration and not counted
@@ -329,7 +329,7 @@ def backdrops(tok, role, appearance, t, wallpaper):
     if kind == "selection":
         return [tok.color(pal, appearance, "selection")]
     if kind == "rename-field":
-        return [over(tok.color("colors", appearance, "fieldFill"), tok.path("desktopIcon.renameFillOpacity"), wallpaper)]
+        return [tok.color("colors", appearance, "windowBackground")]
     if kind == "desktop-label":
         return [over(tok.color("darkColors", appearance, "shadow"), tok.path("desktopIcon.labelShadowOpacity"), wallpaper)]
     if kind == "lock-selection":
@@ -341,9 +341,9 @@ def backdrops(tok, role, appearance, t, wallpaper):
         return [over(shadow, tok.path(a), wallpaper) for a in ("lock.dimOpacity", "saver.wallpaperDimOpacity")]
     if kind in LOCK_BACKDROPS:
         # The near plane of the lock's Mist (every text line lies on it) at both levels, then what lies on it.
-        tint = tok.color("darkColors", appearance, "materialTint")
+        # On every tint it can take: the day's, and the hour's of the hills behind it (Q-52, LockMist.variant).
         shadow = tok.color("darkColors", appearance, "shadow")
-        bases = [over(tint, lock_mist_alpha(tok, level, t, True), wallpaper) for level in MIST_LEVELS]
+        bases = [over(tint, lock_mist_alpha(tok, level, t, True), wallpaper) for tint in mist_tints(tok, "dark") for level in MIST_LEVELS]
         if kind == "lock":
             return bases
         if kind == "lock-avatar":
@@ -625,26 +625,26 @@ class ContrastTokens(unittest.TestCase):
         self.assertEqual(lock_mist_alpha(self.tok, "mist", d, False), self.tok.path("mist.classLockDark"))
         self.assertEqual(lock_mist_alpha(self.tok, "mist", 0.0, True), self.tok.path("mist.levelOpaque"))
         self.assertLess(band, self.tok.path("mist.levelOpaque"))
-        tint = self.tok.color("darkColors", "dark", "materialTint")
         text = self.tok.color("darkColors", "dark", "text")
-        floor = next(i / 100 for i in range(101)
-                     if all(wcag(text, over(tint, i / 100, back)) >= 4.5 for back in glass_backdrops(0.0) + glass_backdrops(1.0)))
-        self.assertGreaterEqual(band, floor)
-        self.assertEqual(floor, 0.64, "the worst-case floor of the lock's text on the dark Mist")
+        for tint in mist_tints(self.tok, "dark"):
+            floor = next(i / 100 for i in range(101)
+                         if all(wcag(text, over(tint, i / 100, back)) >= 4.5 for back in glass_backdrops(0.0) + glass_backdrops(1.0)))
+            self.assertGreaterEqual(band, floor, tint)
+            self.assertLessEqual(floor, 0.64, "the worst-case floor of the lock's text on the dark Mist %s" % (tint,))
 
     def test_lock_text_holds_under_the_grain(self):
         # The grain is decoration, but it lightens the near plane where its tile is brightest (shaders/grain.frag: the grain
         # colour at 2 x strength x the tile's value, at most 1): the lock's text still holds 4.5:1 there over every wallpaper
         # colour, at both levels (the margin of lock.mistBandAlpha over the floor is for it).
         text = self.tok.color("darkColors", "dark", "text")
-        tint = self.tok.color("darkColors", "dark", "materialTint")
         grain = hex_rgb(self.tok.path("mist.grainDark"))
         peak = 2 * self.tok.path("mist.grainStrengthDark")
         d = self.tok.path("material.defaultTransparency")
-        for level in MIST_LEVELS:
-            for wp in WALLPAPER_COLORS:
-                base = over(tint, lock_mist_alpha(self.tok, level, d, True), wp)
-                self.assertGreaterEqual(wcag(text, over(grain, peak, base)), 4.5, "%s %s" % (level, wp))
+        for tint in mist_tints(self.tok, "dark"):
+            for level in MIST_LEVELS:
+                for wp in WALLPAPER_COLORS:
+                    base = over(tint, lock_mist_alpha(self.tok, level, d, True), wp)
+                    self.assertGreaterEqual(wcag(text, over(grain, peak, base)), 4.5, "%s %s %s" % (tint, level, wp))
 
     def test_lock_model_matches_the_qml(self):
         # The lock backdrops above mirror these lines; a change in the QML must change the model (and this test) too.
@@ -662,8 +662,11 @@ class ContrastTokens(unittest.TestCase):
                      "readonly property real density: Appearance.mistDensity(\"lock\", scrim.transparency, true)",
                      "readonly property real farAlpha: Appearance.mistRaised(scrim.density, scrim.transparency)",
                      "readonly property real nearAlpha: Appearance.mistRaised(Math.max(Tokens.lockMistBandAlpha, scrim.density), scrim.transparency)",
-                     "readonly property color near: Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)",
-                     "readonly property color far: Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)",
+                     "readonly property color near: Appearance.withAlpha(root.tint, scrim.nearAlpha)",
+                     "readonly property color far: Appearance.withAlpha(root.tint, scrim.farAlpha)",
+                     # Its hour's tint over the hills, by the gates of every Mist; the day's otherwise.
+                     "readonly property color tint: MistPhase.open(MistPhase.valid(root.phase), Appearance.effectiveTransparency, Appearance.increaseContrast)\n"
+                     "        ? MistPhase.colours(root.phase, Tokens).dark : root.colors.materialTint",
                      "readonly property real upperEdge: root.upperY / Math.max(1, height)",
                      "readonly property real lowerEdge: root.lowerY / Math.max(1, height)",
                      "readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)",
@@ -689,8 +692,9 @@ class ContrastTokens(unittest.TestCase):
                      "selectionColor: root.colors.accent\n",
                      "selectedTextColor: root.colors.accentText\n"):
             self.assertIn(line, view)
-        for line in ("color: Appearance.withAlpha(root.textColor, submitMouse.containsMouse ? Tokens.lockSubmitFillOpacity * 2"
-                     " : Tokens.lockSubmitFillOpacity)",
+        for line in (# The disc once, and once more over it under the pointer: never more than twice its alpha.
+                     "color: Appearance.withAlpha(root.textColor, Tokens.lockSubmitFillOpacity)\n        }\n",
+                     "color: Appearance.withAlpha(root.textColor, Tokens.lockSubmitFillOpacity)\n            opacity: submitMouse.containsMouse ? 1 : 0\n",
                      "color: root.textColor\n        selectionColor: root.selectionColor\n        selectedTextColor: root.selectedTextColor\n",
                      "property color selectionColor: Appearance.colors.accent\n",
                      "property color selectedTextColor: Appearance.colors.accentText\n",
@@ -1560,8 +1564,9 @@ class WindowSurfacePairs(unittest.TestCase):
             group = self.tok.color("colors", ap, "groupFill")
             fill = self.tok.color("colors", ap, "fill")
             text = self.tok.color("colors", ap, "text")
-            for name in ("settings.soundTableStripeOpacity", "settings.soundTableSelectionOpacity"):
-                bg = over(fill, self.tok.path(name), group)
+            grounds = (("settings.soundTableStripeOpacity", over(fill, self.tok.path("settings.soundTableStripeOpacity"), group)),
+                       ("inactiveSelection", self.tok.color("colors", ap, "inactiveSelection")))
+            for name, bg in grounds:
                 self.assertGreaterEqual(wcag(text, bg), 7.0, "text on %s, %s: %.2f:1" % (name, ap, wcag(text, bg)))
 
     def test_row_secondary_on_the_hover_fill(self):

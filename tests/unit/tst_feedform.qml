@@ -68,6 +68,27 @@ TestCase {
             verify(feed.indexOf(gone) < 0, gone + " is gone");
     }
 
+    // Visual audit of January 2027, VQ-033: Undo and Your Day's two buttons were rounded rectangles among the Feed's capsules.
+    function test_everyButtonOfTheFeedIsACapsule() {
+        for (const f of ["FeedHead.qml", "FeedDay.qml", "Feed.qml", "NotificationList.qml", "NotificationContent.qml", "Banner.qml"]) {
+            const text = code("shell/notifications/" + f);
+            for (let at = text.search(/(^|[^A-Za-z.])Button \{/); at >= 0;) {
+                const button = block(text.slice(at), "Button {");
+                verify(/\b(push|capsule): true/.test(button), f + ": " + button.slice(0, 120));
+                const next = text.slice(at + 8).search(/(^|[^A-Za-z.])Button \{/);
+                at = next < 0 ? -1 : at + 8 + next;
+            }
+        }
+    }
+
+    // The Feed's list clips what stands out of a card: none of its cards has a shadow, the widgets' neither (audit of January 2027, VQ-004).
+    function test_noCardOfTheFeedHasAShadowTheListWouldCut() {
+        const host = block(code("shell/notifications/Feed.qml"), "WidgetHost {");
+        verify(host.indexOf("shadowed: false") > 0, "a widget in the Feed is a card of the Feed");
+        verify(code("shell/widgets/WidgetHost.qml").indexOf("shadowEnabled: root.shadowed") > 0, "the host decides");
+        verify(!/shadowEnabled: true/.test(code("shell/notifications/NotificationList.qml")), "nor do the notifications");
+    }
+
     function test_aGroupNotOpenedSaysHowManyInWords() {
         const list = code("shell/notifications/NotificationList.qml");
         for (const gone of ["notificationStack", "stackLayers", "stackSurface", "stacked"])
@@ -91,9 +112,20 @@ TestCase {
         const list = code("shell/notifications/NotificationList.qml");
         verify(list.indexOf("objectName: \"groupCounter\"") > 0, "the Counter (R-4.8.5: Pastille -> Compteur)");
         verify(list.indexOf("Accessible.name: qsTr(\"%n notifications\", \"\", item.headCount)") > 0);
-        const clear = block(list, "component GroupClear: Item {");
-        verify(clear.indexOf("width: gcLabel.implicitWidth + 2 * Tokens.spacingSm") > 0, "Clear All is a worded capsule");
-        verify(clear.indexOf("close-glyph") < 0 && clear.indexOf("Behavior on width") < 0, "no x that grows into a pill");
+        const actions = list.substr(list.indexOf("id: groupActions"), 3500);
+        for (const [id, text] of [["showLess", "Show Less"], ["clearGroup", "Clear All"]]) {
+            const button = actions.substr(actions.indexOf("id: " + id), 1200);
+            verify(button.indexOf("push: true") > 0 && button.indexOf('text: qsTr("' + text + '")') > 0, text + ": a worded push button (VQ-087)");
+            verify(button.indexOf("if (!item.actable(" + id + "))") > 0, text + ": never on a card that is leaving (R12)");
+        }
+        verify(actions.indexOf("close-glyph") < 0, "no x that grows into a pill");
+        // A long name ends before the buttons while they show (VQ-087).
+        const name = list.substr(list.indexOf("objectName: \"groupName\"") - 60, 600);
+        verify(name.indexOf("ElidedText {") > 0 && name.indexOf("groupHead.actionsShown ? groupActions.width") > 0, "the name leaves the buttons their room");
+        // One height for every button of a card, the head and the foot: the push button's, never under the smallest target.
+        for (const h of [Tokens.notificationActionHeight, Tokens.notificationCenterPillHeight])
+            compare(h, Tokens.controlButtonHeight);
+        verify(Tokens.controlButtonHeight >= Tokens.densityMinHit);
     }
 
     function test_theFeedComesInFromItsEdge() {

@@ -292,6 +292,12 @@ TestCase {
             ["../../shell/apps/AppsCell.qml", "text: root.info.name"],
             ["../../apps/files/qml/CardRow.qml", "id: labelText"],
             ["../../shell/notifications/NotificationContent.qml", "text: root.body"],
+            // VQ-092: the last five.
+            ["../../shell/notifications/NotificationContent.qml", "objectName: \"origin\""],
+            ["../../shell/overlay/ConfirmDialog.qml", "text: modelData"],
+            ["../../apps/messages/qml/MessageRow.qml", "objectName: \"writer\""],
+            ["../../apps/settings/qml/AddAgendaAccountSheet.qml", "id: chosen"],
+            ["../../apps/settings/qml/AddBackupPlaceSheet.qml", "id: label"],
         ];
         for (const [path, marker] of cases) {
             const src = read(path);

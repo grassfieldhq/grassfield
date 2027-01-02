@@ -3,7 +3,8 @@
 # shell/lib/MonitorRecovery.js): the real DisplayCheck, offscreen, against a fake Hyprland. Each recovery request the check
 # dispatches is run by a real Lua interpreter against a stub of Hyprland's `hl` that holds the fake's monitors (hl.get_monitor
 # by exact name, hl.get_monitors, hl.dsp.dpms, whose unknown monitor means EVERY monitor as in Hyprland 0.56.2, and
-# hl.plugin.grassfield when the plugin is there), so the Lua itself is tested. Five runs (display_check.d/check.qml):
+# hl.plugin.grassfield when the plugin is there), so the Lua itself is tested. Five runs (display_check.d/check.qml), then one of the
+# real Idle (display_check.d/early.qml):
 #  wake    (compositor plugin) nothing is checked or sent while the displays are meant off; then DP-2 is off in Hyprland's
 #          answer: one forced re-apply of DP-2 alone brings it back;
 #  black   (plugin with monitor-presented) DP-2 is listed on, at its size, but its output presented no frame since its DPMS on
@@ -14,7 +15,8 @@
 #  resume  (no plugin) a resume: its first check finds DP-2 off and brings it back by a DPMS cycle of DP-2 alone, its last one
 #          sends nothing; the display that came back (GF-REF) is never re-applied (a re-apply is a visible blink);
 #  never   (no plugin) DP-2 never gets a mode, and DP-9 is listed off but gone from the compositor: three recoveries, the DPMS
-#          requests for DP-9 find no monitor and do nothing (never every monitor), then the check gives up.
+#          requests for DP-9 find no monitor and do nothing (never every monitor), then the check gives up;
+#  early   (VQ-061) Idle sends "off" and "on" at its start, before Hyprland has said which syntax it takes: both reach it as Lua.
 # Display only: no lock is involved. Nothing here can reach a real Hyprland: HYPRLAND_INSTANCE_SIGNATURE and XDG_RUNTIME_DIR
 # point at the test's own directory. Needs `lua` (SKIP without it). Plain shell test: prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
@@ -34,7 +36,9 @@ chmod 700 "$rt" "$tmp/cache"
 for entry in shell/*; do
   [[ $(basename "$entry") == shell.qml ]] || ln -s "$root/$entry" "$tmp/cfg/$(basename "$entry")"
 done
+cp -a "$tmp/cfg" "$tmp/cfg-early"
 cp tests/security/display_check.d/check.qml "$tmp/cfg/shell.qml"
+cp tests/security/display_check.d/early.qml "$tmp/cfg-early/shell.qml"
 
 # Hyprland's side of a Lua request: `return hl.dispatch(<request>)` (HyprCtl.cpp dispatchRequest under a Lua configuration).
 cat >"$tmp/hl.lua" <<'LUA'
@@ -143,8 +147,8 @@ while True:
 PY
 
 out=""
-run_scenario() { # <scenario>
-  local scenario=$1 res
+run_scenario() { # <scenario> [configuration]
+  local scenario=$1 cfg=${2:-$tmp/cfg} res
   rm -rf "${rt:?}/hypr"
   mkdir -p "$rt/hypr/$sig"
   : >"$tmp/requests.log"
@@ -154,7 +158,7 @@ run_scenario() { # <scenario>
   out=$(env -u WAYLAND_DISPLAY -u GRASSFIELD_SESSION -u DBUS_SESSION_BUS_ADDRESS GRASSFIELD_DEV=1 GRASSFIELD_STATE_HOME="$tmp/state" \
     GRASSFIELD_CONFIG_HOME="$tmp/config" HYPRLAND_INSTANCE_SIGNATURE="$sig" XDG_RUNTIME_DIR="$rt" XDG_CACHE_HOME="$tmp/cache" \
     DISPLAY_CHECK_SCENARIO="$scenario" QT_QPA_PLATFORM=offscreen QML_IMPORT_PATH="$root/ui:$root/.dev/build/qml" \
-    timeout 60 qs -p "$tmp/cfg" --no-color 2>&1) || true
+    timeout 60 qs -p "$cfg" --no-color 2>&1) || true
   kill "$fake" 2>/dev/null || true
   wait "$fake" 2>/dev/null || true
   fake=""
@@ -223,4 +227,9 @@ else bad "(never) requests: DP-2 $(first DP-2), DP-9 $(first DP-9)/$(enable DP-9
 if [[ $(grep -c 'still not back after 3 attempts' <<<"$out") == 1 ]] && grep -q 'DP-2 (no mode), DP-9 (off) still not back after 3 attempts (the test wake)' <<<"$out"; then
   pass "(never) the check gives up once, and says which displays and why"
 else bad "(never) the give-up line: $(grep 'still not back' <<<"$out" | head -2)"; fi
+
+run_scenario early "$tmp/cfg-early"
+if [[ $(grep '^effect' "$tmp/requests.log" | head -2 | tr '\n' ';') == "effect dpms-all disable;effect dpms-all enable;" ]]; then
+  pass "(early) the displays go off and on at the first request, before Hyprland's syntax is known"
+else bad "(early) requests: $(grep -E '^(dispatch|effect)' "$tmp/requests.log" | cut -c1-120 | head -4 | tr '\n' ';')"; fi
 exit $fail

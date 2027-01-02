@@ -215,6 +215,18 @@ TestCase {
         compare(Object.keys(lay).length, 2);
     }
 
+    // A folder's window in Files grows from its icon (Q-54; VQ-089): the icon's own box in its slot, asked before the folder opens.
+    function test_aFolderOpensFromItsIcon() {
+        compare(Logic.iconBox(Qt.rect(900, 30, 100, 110), 64, 8), {x: 918, y: 38, w: 64, h: 64});
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/desktop/IconsView.qml"), false);
+        xhr.send();
+        const open = xhr.responseText.slice(xhr.responseText.indexOf("function openNames("), xhr.responseText.indexOf("function announce("));
+        verify(open.indexOf("Logic.isVolume(n) || files.isDir(n)") > 0, "a folder or a drive, never a document");
+        verify(open.indexOf("announce(first)") < open.indexOf("files.open(n)"), "the compositor knows the icon before the window comes");
+        verify(/function openMore\(\): void \{\s*announce\(moreKey\);/.test(xhr.responseText), "the desktop's folder from the tile of what has no slot");
+    }
+
     function test_slotMath() {
         // Area 1000 wide, cells 100x100: col 0 is the right-most.
         compare(Logic.slotPos(0, 0, 1000, 100, 100), {x: 900, y: 0});

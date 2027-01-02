@@ -239,7 +239,14 @@ FocusScope {
                     Rectangle {
                         anchors.fill: parent
                         radius: Tokens.radiusControl
-                        color: matchArea.containsMouse || matchRow.index === root.match ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity) : "transparent"
+                        color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                        visible: matchRow.index === root.match
+                    }
+
+                    HoverInk {
+                        radius: Tokens.radiusControl
+                        hovered: matchArea.containsMouse
+                        pressed: matchArea.pressed
                     }
 
                     Label {
@@ -282,6 +289,10 @@ FocusScope {
             clip: interactive
             T.ScrollBar.vertical: ScrollBar {}
 
+            FocusInView {
+                view: list
+            }
+
             // The row the keys moved to is seen whole.
             function reveal(index: int): void {
                 const row = rowsView.itemAt(index);
@@ -320,7 +331,13 @@ FocusScope {
                         Rectangle {
                             anchors.fill: parent
                             radius: Tokens.radiusControl
-                            color: rowArea.containsMouse || (root.keyNav && root.activeFocus && cityRow.index === root.current) ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity) : "transparent"
+                            color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                            visible: root.keyNav && root.activeFocus && cityRow.index === root.current
+                        }
+
+                        HoverInk {
+                            radius: Tokens.radiusControl
+                            hovered: rowArea.containsMouse
                         }
 
                         MouseArea {
@@ -420,7 +437,7 @@ FocusScope {
                                     visible: !cityRow.row.here
                                     compact: true
                                     iconName: "minus"
-                                    accessibleName: qsTr("Remove %1").arg(cityRow.row.city)
+                                    accessibleName: qsTranslate("WorldClockPopover", "Remove %1").arg(cityRow.row.city)
                                     onClicked: WorldClock.remove(cityRow.row.zone)
                                 }
                             }

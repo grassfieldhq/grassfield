@@ -84,7 +84,7 @@ Scope {
     property var usage: Ranking.newUsage()
 
     readonly property var categoryLabels: ({
-            all: qsTr("All"),
+            all: qsTranslate("AppsController", "All"),
             productivity: qsTr("Productivity"),
             creativity: qsTr("Creativity"),
             utilities: qsTr("Utilities"),
@@ -432,7 +432,7 @@ Scope {
     function appMenu(item: var): var {
         const inside = Arrangement.folderOf(arrangement, item.id);
         const folders = arrangement.folders.filter(f => f !== inside && f.id !== inside?.id).map(f => ({id: "into:" + f.id, text: f.name}));
-        const rows = [{id: "open", text: qsTr("Open")}];
+        const rows = [{id: "open", text: qsTranslate("AppsController", "Open")}];
         // The Files tile is the Dock's own: it is always there.
         if (item.id !== "org.grassfield.Files")
             rows.push(Apps.inDock(item.id) ? {id: "outOfDock", text: qsTr("Remove from Dock")} : {id: "keepInDock", text: qsTr("Keep in Dock")});
@@ -453,7 +453,7 @@ Scope {
     }
 
     function folderMenu(item: var): var {
-        return [{id: "open", text: qsTr("Open")}, {id: "rename", text: qsTr("Rename…")}, {separator: true}].concat(placeMenu(item.id), [{separator: true},
+        return [{id: "open", text: qsTranslate("AppsController", "Open")}, {id: "rename", text: qsTr("Rename…")}, {separator: true}].concat(placeMenu(item.id), [{separator: true},
             {id: "ungroup", text: qsTr("Take All Apps Out")}]);
     }
 

@@ -3,7 +3,8 @@ import Grassfield.Ui
 
 // Grassfield.Ui's Appearance in the Files process, from FilesApp's reading of grassfield.json: appearance, accent, Reduce
 // Motion, Increase Contrast, Text size, shortcut style and icon appearance, live. Grassfield Files (Main.qml) and grassfield-portal's Open and Save panels
-// (FilePanels.qml) hold one each.
+// (FilePanels.qml) hold one each; so does the question of grassfield-passkeys (apps/passkeys/qml/PasskeyAlert.qml), whose reader carries no icon
+// settings: the defaults.
 QtObject {
     id: root
 
@@ -20,6 +21,12 @@ QtObject {
             target: Appearance
             property: "transparency"
             value: 0
+        },
+        // The level of what is Mist here: the print sheet, which takes the session's transparency itself (PrintSheet.qml).
+        Binding {
+            target: Appearance
+            property: "mistLevel"
+            value: root.app.mistLevel || "mist"
         },
         // The window's own white background and secondary text (Appearance.windowSurface).
         Binding {
@@ -77,17 +84,17 @@ QtObject {
         Binding {
             target: Appearance
             property: "iconMode"
-            value: root.app.iconMode
+            value: root.app.iconMode || "default"
         },
         Binding {
             target: Appearance
             property: "iconTintSetting"
-            value: root.app.iconTint
+            value: root.app.iconTint || "accent"
         },
         Binding {
             target: Appearance
             property: "folderColorSetting"
-            value: root.app.folderColor
+            value: root.app.folderColor || "theme"
         }
     ]
 }

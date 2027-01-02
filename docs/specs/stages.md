@@ -625,7 +625,7 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   name, because they are the wire or belong to modules not reworked here: the gfc/1 features `stages` and `stages-available`,
   the verb `hl.plugin.grassfield.stages` with its ops and fields (`strips`, `tiles`, `slot`, `stage`), the event type
   `stages`, `hyprctl grassfield-stages`, the layer namespace `grassfield-stages` (the plugin checks it, ST17; the layer rule
-  `gf-shell-blur` lists it), the plugin's config key `stagesEnabled`, the setting `windows.stages` (`Settings.windowsStages`,
+  `gf-fading-blur` lists it), the plugin's config key `stagesEnabled`, the setting `windows.stages` (`Settings.windowsStages`,
   `setStagesEnabled`), the IPC target `stages`, the platform files `StagesLink.qml`, `StagesState.js` and `StagesFront.js`
   (the link to the wire, shared with Compositor, the menu bar and AppEnergy), `StagesToggle.qml` (Quick Settings, reworked in
   lot 6: now `PlateausToggle.qml`), `compositor/src/**/Stages.*` and this file's name. Renaming the wire needs an ADR (ADR-0007's table,
@@ -660,7 +660,8 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   plugin slides hidden thumbnails out to the left of the monitor (core `hiddenShift`) and takes a window dropped by its
   titlebar left of the tiles' right edge (core `inDropZone`, contract 5); tiers elsewhere (above or behind the current group)
   would need the protocol to carry a hiding direction and a drop zone: an ADR, not this lot.
-- **Surface.** One per output, namespace `grassfield-stages` (the layer rule `gf-shell-blur` blurs the plates), Top layer,
+- **Surface.** One per output, namespace `grassfield-stages` (the layer rule `gf-fading-blur` blurs the plates: its threshold is
+  over the hover's veil, which lies on the live thumbnail and blurred it, VQ-046), Top layer,
   anchored top-left with explicit margins (`ExclusionMode.Ignore`), transparent over the tiles; it is as wide as the front
   plate, its margins and the label room, and goes below the front tier by the selection ring's width and gap, whose lower
   side was cut there (audit of 2026-12-25, A3-09). Its input region is the tiers' box while they are shown, else the edge zone.
@@ -681,6 +682,8 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   anywhere else nothing; a press that became a drag is never a click. The thumbnail cannot follow the pointer (the plugin
   draws it in the window layer): a ghost with the group's icon follows it and the target tier gets the ring in the accent
   (during a drag only the target has a ring: not colour alone). The plate's name never dims (A2 holds throughout).
+- **Under the Layout Editor.** While it is open on a display (`coveredScreen`, shell.qml), that display's tiers go: its zones are Mist, and the
+  plates showed through them (VQ-047).
 - **Overlap and reveal.** `overlap` true: `hidden:true`, input region shrinks to the thin edge zone (`plateaus.revealZone`); the
   pointer resting there for `plateaus.revealDwell` reveals the tiers (`hidden:false`); leaving them for `plateaus.hideGrace`
   hides them again. The keyboard mode reveals them too, until it ends. With no group but the current one the tiers are hidden.

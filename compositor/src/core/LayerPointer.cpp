@@ -9,11 +9,31 @@ namespace gf::layerpointer {
     bool CRefreshState::onLayerEvent(std::string_view ns) {
         if (m_inRefresh || !isGrassfieldNamespace(ns))
             return false;
+        m_layerOwed = true;
+        return owe();
+    }
+
+    bool CRefreshState::onWindowOpened() {
+        return !m_inRefresh && owe();
+    }
+
+    bool CRefreshState::owe() {
         m_owed = true;
         if (m_scheduled)
             return false;
         m_scheduled = true;
         return true;
+    }
+
+    void CRefreshState::settle() {
+        m_owed           = false;
+        m_refreshesLayer = m_layerOwed;
+        m_layerOwed      = false;
+        ++m_refreshes;
+    }
+
+    bool CRefreshState::refreshesLayer() const {
+        return m_refreshesLayer;
     }
 
     Step CRefreshState::onAttempt(bool pointerDevice, bool buttonsHeld) {
@@ -22,8 +42,7 @@ namespace gf::layerpointer {
             return Step::None;
         if (!pointerDevice || buttonsHeld)
             return Step::Wait;
-        m_owed = false;
-        ++m_refreshes;
+        settle();
         return Step::Refresh;
     }
 
@@ -35,8 +54,7 @@ namespace gf::layerpointer {
             // it (Hyprland has handled the map by then; the attempt then finds nothing owed).
             if (!pointerDevice || buttonsHeld)
                 return Step::None;
-            m_owed = false;
-            ++m_refreshes;
+            settle();
             return Step::Refresh;
         }
         // A release: Hyprland handles it next (and refocuses when it was the last held button); the attempt comes after.
@@ -92,6 +110,8 @@ namespace gf::layerpointer {
     void CRefreshState::reset() {
         m_scheduled       = false;
         m_owed            = false;
+        m_layerOwed       = false;
+        m_refreshesLayer  = false;
         m_refreshes       = 0;
         m_keyboardSurface = 0;
         m_inRefresh       = false;

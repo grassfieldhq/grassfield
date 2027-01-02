@@ -36,10 +36,10 @@ TestCase {
             id: hosted
             accessibleName: "Hosted"
 
-            FilesQml.ViewGlyph {
+            Icon {
                 id: hostedGlyph
                 anchors.centerIn: parent
-                kind: "columns"
+                name: "columns"
             }
         }
 
@@ -66,6 +66,12 @@ TestCase {
         }
     }
 
+    Component {
+        id: switcherComponent
+
+        FilesQml.ViewSwitcher {}
+    }
+
     function find(root, test) {
         const stack = [root];
         while (stack.length > 0) {
@@ -89,12 +95,35 @@ TestCase {
         for (const s of [Tokens.panelCcChevron, Tokens.settingsNavChevronSize, Tokens.filesChevronSize, Tokens.filesGroupChevronSize,
                          Tokens.filesViewPopupChevronSize, Tokens.captureToolbarChevronSize, Tokens.activityChevronSize])
             compare(s, Tokens.controlChevronSize, "every other chevron is the small size");
-        // Group By on the grid: whole at 1, 1.25 and 2 (it was 12.5 and 46.5).
+        // Group By and the folded view switcher, the same capsule, on the grid: whole at 1, 1.25 and 2 (they were 46.5 and 46).
+        compare(Tokens.filesViewPopupWidth, Tokens.filesGroupButtonWidth);
+        compare(Tokens.filesViewPopupInset, Tokens.filesGroupButtonInset);
         for (const r of [1, 1.25, 2]) {
             verify(PixelGrid.onGrid(Tokens.filesGroupButtonWidth, r), "Group By's width at " + r);
             verify(PixelGrid.onGrid(Tokens.filesGroupChevronSize, r), "Group By's chevron at " + r);
         }
         compare(plain.glyphSize, Tokens.controlToolIconSize, "a tool button draws its glyph at the tool size");
+    }
+
+    // Every symbol of Files' toolbar is one of the set (R-4.9.2, VQ-100): none is drawn in QML.
+    function test_theFilesToolbarDrawsWithTheSymbolSet() {
+        const switcher = createTemporaryObject(switcherComponent, tc, {tab: {viewMode: "icons"}, menuLayer: null});
+        const shown = [];
+        const walk = i => {
+            if (i instanceof Icon && i.visible && i.name !== "")
+                shown.push(i.name);
+            for (const c of i.children)
+                walk(c);
+        };
+        walk(switcher);
+        compare(shown, ["grid", "list", "columns", "gallery"]);
+        switcher.compact = true;
+        for (const [mode, name] of [["icons", "grid"], ["list", "list"], ["columns", "columns"], ["gallery", "gallery"]]) {
+            switcher.tab = {viewMode: mode};
+            shown.length = 0;
+            walk(switcher);
+            compare(shown, [name, "chevron-up-down"], mode);
+        }
     }
 
     function test_backAndForwardDrawTheOneChevron() {
@@ -139,9 +168,6 @@ TestCase {
         compare(hostedGlyph.opacity, 1);
         verify(Qt.colorEqual(hostedGlyph.color, hosted.glyphColor), "the glyph takes the button's glyph colour by default");
         fuzzyCompare(hostedGlyph.color.a, Tokens.controlToolGlyphOpacity, 0.01);
-        // The columns' dividers lie inside the frame's outline: no overlap.
-        const dividers = find(hostedGlyph, i => i.height !== undefined && i.y === Tokens.filesViewGlyphStroke && i.width === Tokens.filesViewGlyphStroke);
-        verify(dividers !== null, "a divider starts inside the frame");
     }
 
     function test_aBusyEjectLooksDisabled() {

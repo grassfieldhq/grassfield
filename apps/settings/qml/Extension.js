@@ -4,8 +4,6 @@
 // as the shell reads them (shell/platform/ExtensionStatus.js). Pure functions, unit-tested (tests/unit/tst_settingsextension.qml).
 
 var TOOL = "/usr/lib/grassfield/grassfield-compositor-rebuild";
-// The build tools, installed in Omarchy's terminal: one command, the same words as src/systemguard.cpp isLaunch.
-var INSTALL_TOOLS = "omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols";
 
 function values(text) {
     const out = {state: "", result: "", reason: "", version: "", tools: ""};

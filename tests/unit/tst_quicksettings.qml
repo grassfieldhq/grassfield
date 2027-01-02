@@ -311,7 +311,7 @@ TestCase {
         // Every toggle says its name and its state in words (audit of 2026-12-24: four were a glyph alone, one cell wide).
         verify(/^ {4}cols: 2$/m.test(code("shell/overlay/controlcenter/ToggleTile.qml")) && !/cols: 1\b/.test(qs) && !/cols: 1\b/.test(code("shell/overlay/controlcenter/PlateausToggle.qml")), "two cells each");
         const tile = code("shell/overlay/controlcenter/Tile.qml");
-        verify(tile.indexOf("objectName: \"tileHover\"") > 0 && tile.indexOf("duration: Appearance.duration(Tokens.motionFast)") > 0);
+        verify(tile.indexOf("objectName: \"tileHover\"") > 0 && /HoverInk \{\s*objectName: "tileHover"/.test(tile));
         compare(Tokens.quicksettingsEdgeMargin, Tokens.notificationCenterInset);
         compare(Tokens.quicksettingsTopGap, Tokens.notificationCenterInset);
     }

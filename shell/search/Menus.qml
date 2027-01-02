@@ -28,7 +28,7 @@ Scope {
     readonly property string title: app !== "" ? root.words.group.arg(app) : root.words.menus
     readonly property var words: ({
             group: qsTr("In %1", "the results' group of an application's menu commands; %1 is its name"),
-            menus: qsTr("Menus"), on: qsTr("On"), off: qsTr("Off"),
+            menus: qsTr("Menus"), on: qsTr("On"), off: qsTranslate("Menus", "Off"),
             gone: qsTr("This command is no longer in the menus")
         })
     // The titles already asked since Search opened.

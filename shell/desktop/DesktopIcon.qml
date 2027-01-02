@@ -407,10 +407,12 @@ Item {
 
         // The rename field: the shared field (TextField: one fill, the focus ring outside it; UI audit of 2026-12-12, K5: it was a
         // field of its own with the accent as its edge), at least control.fieldHeight tall and growing with a long name that
-        // wraps; the name keeps the size and weight of the label it replaces. A refused name is said under it in words.
+        // wraps; the name keeps the size and weight of the label it replaces. A refused name is said under it in words. Its ground is
+        // whole: the dark appearance's shared fill is a veil made for a window, and here the wallpaper is what lies under it (A2, VQ-105).
         TextField {
             id: field
             objectName: "desktopRenameField"
+            fieldColor: Appearance.colors.windowBackground
             visible: root.renaming
             // Disabled outside a rename: a hidden field can never hold focus or commit.
             enabled: root.renaming

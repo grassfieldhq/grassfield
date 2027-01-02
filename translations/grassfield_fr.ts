@@ -551,8 +551,16 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Filtres de couleur</translation>
     </message>
     <message>
-        <source>Super + Alt + 9 turns the filter off and on from anywhere. Black, white and greys never change. Screenshots and shared screens keep the true colours.</source>
-        <translation>Super + Alt + 9 coupe et remet le filtre, où que vous soyez. Le noir, le blanc et les gris ne changent jamais. Les captures et les écrans partagés gardent les vraies couleurs.</translation>
+        <source>Super+Alt+9</source>
+        <translation>Super+Alt+9</translation>
+    </message>
+    <message>
+        <source>%1 turns the filter off and on from anywhere.</source>
+        <translation>%1 coupe et remet le filtre, où que vous soyez.</translation>
+    </message>
+    <message>
+        <source>Black, white and greys never change. Screenshots and shared screens keep the true colours.</source>
+        <translation>Le noir, le blanc et les gris ne changent jamais. Les captures et les écrans partagés gardent les vraies couleurs.</translation>
     </message>
     <message>
         <source>Colour filter</source>
@@ -891,8 +899,12 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Le lecteur d’écran n’a pas pu être installé</translation>
     </message>
     <message>
-        <source>Super + F5 turns the screen reader on or off from anywhere.</source>
-        <translation>Super + F5 allume ou éteint le lecteur d’écran, où que vous soyez.</translation>
+        <source>Super+F5</source>
+        <translation>Super+F5</translation>
+    </message>
+    <message>
+        <source>%1 turns the screen reader on or off from anywhere.</source>
+        <translation>%1 allume ou éteint le lecteur d’écran, où que vous soyez.</translation>
     </message>
     <message>
         <source>Screen reader</source>
@@ -5143,7 +5155,7 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Low Power Mode</source>
-        <translation>Mode Économie d’énergie</translation>
+        <translation>Mode économie d’énergie</translation>
     </message>
     <message>
         <source>Never</source>
@@ -7413,11 +7425,11 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Turn Airplane Mode On</source>
-        <translation>Activer le mode Avion</translation>
+        <translation>Activer le mode avion</translation>
     </message>
     <message>
         <source>Turn Airplane Mode Off</source>
-        <translation>Désactiver le mode Avion</translation>
+        <translation>Désactiver le mode avion</translation>
     </message>
     <message>
         <source>flight mode</source>
@@ -10283,7 +10295,7 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Airplane Mode turns Wi-Fi and Bluetooth off one at a time on this computer.</source>
-        <translation>Sur cet ordinateur, le mode Avion coupe le Wi-Fi et le Bluetooth l’un après l’autre.</translation>
+        <translation>Sur cet ordinateur, le mode avion coupe le Wi-Fi et le Bluetooth l’un après l’autre.</translation>
     </message>
 </context>
 <context>
@@ -10568,6 +10580,10 @@ Son visage est dessiné à sa mémoire.</translation>
 </context>
 <context>
     <name>DateTimePage</name>
+    <message>
+        <source>The date and time cannot be set: the time service does not answer.</source>
+        <translation>La date et l’heure ne peuvent pas être réglées&#xa0;: le service de l’heure ne répond pas.</translation>
+    </message>
     <message>
         <source>Date &amp; Time</source>
         <translation>Date et heure</translation>
@@ -14084,28 +14100,8 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>dossier sans titre</translation>
     </message>
     <message>
-        <source>Save As:</source>
-        <translation>Enregistrer sous&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Save As</source>
-        <translation>Enregistrer sous</translation>
-    </message>
-    <message>
         <source>Show Less</source>
         <translation>Afficher moins</translation>
-    </message>
-    <message>
-        <source>Show More</source>
-        <translation>Afficher plus</translation>
-    </message>
-    <message>
-        <source>Where:</source>
-        <translation>Emplacement&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Where</source>
-        <translation>Emplacement</translation>
     </message>
     <message>
         <source>Location: %1</source>
@@ -14116,20 +14112,24 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Afficher toutes les apps</translation>
     </message>
     <message>
-        <source>Show:</source>
-        <translation>Afficher&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Format:</source>
-        <translation>Format&#xa0;:</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Afficher</translation>
     </message>
     <message>
         <source>Format</source>
         <translation>Format</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
     </message>
     <message>
         <source>New Folder</source>
@@ -32023,11 +32023,11 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Printers aren’t responding</source>
-        <translation>Les imprimantes ne répondent pas</translation>
+        <translation>Imprimantes injoignables</translation>
     </message>
     <message>
         <source>No printers available</source>
-        <translation>Aucune imprimante disponible</translation>
+        <translation>Aucune imprimante</translation>
     </message>
     <message>
         <source>Add a printer…</source>
@@ -32303,11 +32303,11 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>US Letter</source>
-        <translation>US Letter</translation>
+        <translation>Lettre US</translation>
     </message>
     <message>
         <source>US Legal</source>
-        <translation>US Legal</translation>
+        <translation>Légal US</translation>
     </message>
     <message>
         <source>Tabloid</source>
@@ -33487,7 +33487,7 @@ Son visage est dessiné à sa mémoire.</translation>
     </message>
     <message>
         <source>Airplane Mode</source>
-        <translation>Mode Avion</translation>
+        <translation>Mode avion</translation>
     </message>
     <message>
         <source>Night Light</source>
@@ -40982,6 +40982,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Arrêter une app…</translation>
     </message>
     <message>
+        <source>Super+Alt+Esc</source>
+        <translation>Super+Alt+Échap</translation>
+    </message>
+    <message>
         <source>Hibernate</source>
         <translation>Veille prolongée</translation>
     </message>
@@ -41627,6 +41631,14 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Shared folders, WebDAV servers and clouds need one more piece of software, rclone. Omarchy installs it in a Terminal window and asks for your password there. Then add the place here.</source>
         <translation>Les dossiers partagés, les serveurs WebDAV et les clouds demandent un logiciel de plus, rclone. Omarchy l’installe dans une fenêtre du Terminal et y demande votre mot de passe. Ajoutez ensuite l’emplacement ici.</translation>
+    </message>
+    <message>
+        <source>Install the Tools</source>
+        <translation>Installer les outils</translation>
+    </message>
+    <message>
+        <source>The window extension is built on this computer, with tools that are not installed. Omarchy installs them in a Terminal window and asks for your password there. Then press Repair here.</source>
+        <translation>L’extension des fenêtres se construit sur cet ordinateur, avec des outils qui ne sont pas installés. Omarchy les installe dans une fenêtre du Terminal et y demande votre mot de passe. Appuyez ensuite sur Réparer ici.</translation>
     </message>
     <message>
         <source>Update the Firmware</source>

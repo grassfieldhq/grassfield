@@ -8,8 +8,8 @@ import "PanelLogic.js" as PanelLogic
 // the application's window (FileChooser::present: xdg-foreign v2 and xdg-dialog v1, Hyprland dims and blocks the parent).
 // - Open: files (or folders, `directory`); items the application cannot take are dimmed; the default button chooses the
 //   selection, opens a selected folder in a file panel, or chooses the shown folder in a folder panel.
-// - Save: compact (Save As and Where) or expanded to the browser by the disclosure button, as the application's panel was
-//   left; the Format pop-up changes the name's extension; an existing name asks before replacing it.
+// - Save: its name, its format and its folder in grouped rows (PanelGroup, the print sheet's), or the browser under the name ("Browse…"), as
+//   the application's panel was left; the format changes the name's extension; an existing name asks before replacing it.
 // - SaveFiles: a folder for several files; the names that exist there are asked about together.
 // Options: the Format pop-up (several filters) and the application's choices (pop-ups and check boxes). Only items on this
 // computer are answered (the interface allows file:// only); a network location is refused with a message.
@@ -52,7 +52,7 @@ Window {
     readonly property string lastChoice: panel.choosingApp ? String(panel.request.lastChoice || "") : ""
     readonly property bool saving: panel.kind === "save"
     readonly property bool foldersOnly: PanelLogic.choosesFolders(panel.request)
-    // The compact Save panel (Save As and Where) or the whole browser.
+    // The compact Save panel (the rows alone) or the whole browser.
     property bool expanded: !panel.saving || panel.memory.expanded === true
     // Choose Application starts with the recommended ones when the frontend gave a candidate or a last choice, else with every
     // one ("Show all apps" on; from the request: candidates an UpdateChoices brings later never flip the switch under the user).
@@ -400,7 +400,7 @@ Window {
         alertSheet.open();
     }
 
-    // What has the keyboard when nothing else does: the Save As field, else the view.
+    // What has the keyboard when nothing else does: the Save panel's name, else the view.
     function focusTarget(): Item {
         return panel.saving ? nameField : tab.view;
     }
@@ -683,6 +683,13 @@ Window {
 
     // Layout ----------------------------------------------------------------------------------------------------------------
 
+    // One of the application's filters: what an Open panel shows, or the format a Save panel writes (the name's extension follows it).
+    function pickFormat(index: int): void {
+        if (panel.saving)
+            nameField.text = PanelLogic.nameForFormat(nameField.text, panel.request.filters[index].globs);
+        panel.filterIndex = index;
+    }
+
     // Everything but the sheets and the menus: Esc and Cmd-. that no control took cancel the panel (the views answer Esc
     // themselves, the search field clears first; a pop-up or a sheet keeps its own).
     FocusScope {
@@ -709,23 +716,26 @@ Window {
             }
         }
 
-        // The application's message: one line above everything.
+        // The application's title, or what Choose Application opens: one line above everything, in the window title style at the sheet's
+        // leading edge, as the print sheet's (a heading role is never used on a sheet).
         ElidedText {
             id: titleLine
             visible: panel.message !== ""
             width: parent.width
-            height: visible ? implicitHeight + 2 * Tokens.spacingSm : 0
-            topPadding: Tokens.spacingSm
-            leftPadding: Tokens.spacingLg
-            rightPadding: Tokens.spacingLg
-            horizontalAlignment: Text.AlignHCenter
+            height: visible ? implicitHeight : 0
+            topPadding: Tokens.spacingLg
+            bottomPadding: Tokens.spacingMd
+            leftPadding: Tokens.panelSheetPadding
+            rightPadding: Tokens.panelSheetPadding
             textFormat: Text.PlainText
             maximumLineCount: 1
             text: panel.shownMessage
+            Accessible.role: Accessible.Heading
             Accessible.name: panel.message
-            color: Appearance.windowSecondary
+            color: Appearance.colors.text
             font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyCaptionSize
+            font.pixelSize: Tokens.windowTitleSize
+            font.weight: Tokens.typographyTitleWeight
         }
 
         // Choose Application's line: the sentence without the name, and the name cut in its middle to the width left.
@@ -742,112 +752,92 @@ Window {
             text: panel.messageName
         }
 
-        // Save As (Save): the name, the disclosure button, and Where while compact.
+        // What is saved: its name, its format when the application offers several, and its folder while the browser is not shown, as the
+        // grouped rows of the print sheet and of Settings (R-0.4).
         Item {
             id: saveHeader
             anchors.top: titleLine.bottom
             visible: panel.saving
             width: parent.width
-            height: visible ? saveGrid.implicitHeight + 2 * Tokens.spacingMd : 0
+            height: visible ? saveGroup.implicitHeight + Tokens.spacingLg : 0
 
-            Grid {
-                id: saveGrid
-                // The labels' column: as wide as the widest label, never past files.panelLabelMaxWidth (R-8.5: French runs
-                // longer; a label past it ends in an ellipsis, its field keeps its accessible name).
-                readonly property real labelWidth: Math.ceil(Math.min(Tokens.filesPanelLabelMaxWidth, Math.max(saveAsLabel.implicitWidth, whereLabel.implicitWidth)))
-                anchors.centerIn: parent
-                columns: 3
-                columnSpacing: Tokens.spacingSm
-                rowSpacing: Tokens.spacingSm
-                verticalItemAlignment: Grid.AlignVCenter
+            PanelGroup {
+                id: saveGroup
+                x: Tokens.panelSheetPadding
+                width: parent.width - 2 * Tokens.panelSheetPadding
+                Accessible.name: panel.title
 
-                ElidedText {
-                    id: saveAsLabel
-                    width: saveGrid.labelWidth
-                    horizontalAlignment: Text.AlignRight
-                    textFormat: Text.PlainText
-                    text: qsTr("Save As:")
-                    color: Appearance.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                }
+                PanelRow {
+                    title: qsTr("Name")
 
-                TextField {
-                    id: nameField
-                    width: Tokens.filesPanelFieldWidth
-                    accessibleName: qsTr("Save As")
-                    Keys.onReturnPressed: event => {
-                        panel.pressDefault();
-                        event.accepted = true;
-                    }
-                    Keys.onEnterPressed: event => {
-                        panel.pressDefault();
-                        event.accepted = true;
-                    }
-                }
-
-                // The disclosure button: the compact panel or the browser (a chevron in a square).
-                ToolButton {
-                    iconName: "chevron-down"
-                    iconRotation: panel.expanded ? 180 : 0
-                    accessibleName: panel.expanded ? qsTr("Show Less") : qsTr("Show More")
-                    onClicked: panel.expanded = !panel.expanded
-                }
-
-                ElidedText {
-                    id: whereLabel
-                    visible: !panel.expanded
-                    width: saveGrid.labelWidth
-                    horizontalAlignment: Text.AlignRight
-                    textFormat: Text.PlainText
-                    text: qsTr("Where:")
-                    color: Appearance.colors.text
-                    font.family: Appearance.fontFamily
-                    font.pixelSize: Tokens.typographyBodySize
-                }
-
-                // Where: the shown folder and the folders enclosing it, then the standard places. One entry per folder: a
-                // folder's URL as QML prints it (a URL may come encoded or decoded) without a trailing "/", except a root's
-                // ("file:///", "sftp://host/", "network:/").
-                ComboBox {
-                    id: whereBox
-                    function key(url: var): string {
-                        const text = String(Qt.url(url));
-                        const bare = text.replace(/\/+$/, "");
-                        return /^[^:/]+:(\/\/[^/]*)?$/.test(bare) ? text : bare;
-                    }
-                    visible: !panel.expanded
-                    width: Tokens.filesPanelFieldWidth
-                    accessibleName: qsTr("Where")
-                    value: whereBox.key(tab.url)
-                    model: {
-                        const items = [];
-                        const seen = {};
-                        const segments = tab.segments;
-                        const add = (url, label) => {
-                            const key = whereBox.key(url);
-                            if (key === "" || seen[key])
-                                return;
-                            seen[key] = true;
-                            items.push({id: key, text: DisplayName.text(label)});
-                        };
-                        add(tab.url, tab.title);
-                        for (let i = segments.length - 2; i >= 0; i--)
-                            add(segments[i].url, segments[i].label);
-                        for (const key of ["desktop", "documents", "downloads", "home"]) {
-                            const url = panel.places[key];
-                            if (url)
-                                add(url, panel.folderLabel(url));
+                    TextField {
+                        id: nameField
+                        width: Tokens.filesPanelFieldWidth
+                        accessibleName: qsTr("Name")
+                        Keys.onReturnPressed: event => {
+                            panel.pressDefault();
+                            event.accepted = true;
                         }
-                        return items;
+                        Keys.onEnterPressed: event => {
+                            panel.pressDefault();
+                            event.accepted = true;
+                        }
                     }
-                    onPicked: id => tab.navigate(Qt.url(id), true)
                 }
 
-                Item {
+                PanelRow {
+                    title: qsTr("Format")
+                    visible: options.formats
+
+                    ComboBox {
+                        width: Tokens.filesPanelFieldWidth
+                        accessibleName: qsTr("Format")
+                        model: panel.formatEntries
+                        value: String(panel.filterIndex)
+                        onPicked: id => panel.pickFormat(parseInt(id))
+                    }
+                }
+
+                PanelRow {
+                    title: qsTr("Folder")
                     visible: !panel.expanded
-                    width: 1
-                    height: 1
+
+                    // The shown folder and the folders enclosing it, then the standard places. One entry per folder: a folder's URL as
+                    // QML prints it (a URL may come encoded or decoded) without a trailing "/", except a root's ("file:///",
+                    // "sftp://host/", "network:/").
+                    ComboBox {
+                        id: whereBox
+                        function key(url: var): string {
+                            const text = String(Qt.url(url));
+                            const bare = text.replace(/\/+$/, "");
+                            return /^[^:/]+:(\/\/[^/]*)?$/.test(bare) ? text : bare;
+                        }
+                        width: Tokens.filesPanelFieldWidth
+                        accessibleName: qsTr("Folder")
+                        value: whereBox.key(tab.url)
+                        model: {
+                            const items = [];
+                            const seen = {};
+                            const segments = tab.segments;
+                            const add = (url, label) => {
+                                const key = whereBox.key(url);
+                                if (key === "" || seen[key])
+                                    return;
+                                seen[key] = true;
+                                items.push({id: key, text: DisplayName.text(label)});
+                            };
+                            add(tab.url, tab.title);
+                            for (let i = segments.length - 2; i >= 0; i--)
+                                add(segments[i].url, segments[i].label);
+                            for (const key of ["desktop", "documents", "downloads", "home"]) {
+                                const url = panel.places[key];
+                                if (url)
+                                    add(url, panel.folderLabel(url));
+                            }
+                            return items;
+                        }
+                        onPicked: id => tab.navigate(Qt.url(id), true)
+                    }
                 }
             }
         }
@@ -971,7 +961,8 @@ Window {
                             anchors.verticalCenter: parent.verticalCenter
                             tab: tab
                             menuLayer: menus
-                            compact: searchCapsule.expanded || navCapsule.width + pathButton.width + viewSwitcher.fullWidth + searchCapsule.width + 2 * Tokens.windowItemsGap + 2 * Tokens.windowItemsInset + Tokens.spacingSm > main.width
+                            // As the browser window's: the open field counts at its width, and folds the switcher only where the two have no room.
+                            compact: navCapsule.width + pathButton.width + viewSwitcher.fullWidth + (searchCapsule.expanded ? searchCapsule.expandedWidth : Tokens.toolbarGroupButtonWidth) + 2 * Tokens.windowItemsGap + 2 * Tokens.windowItemsInset + Tokens.spacingSm > main.width
                         }
 
                         SearchCapsule {
@@ -1017,11 +1008,12 @@ Window {
             }
         }
 
-        // Options: the Format pop-up and the application's choices; Choose Application's "Show all apps" switch row.
+        // Options: what an Open panel shows and the application's choices, from the sheet's leading edge; Choose Application's "Show all
+        // apps" switch row.
         Item {
             id: options
-            readonly property bool formats: panel.choosingApp || (panel.request.filters || []).length > 1
-            readonly property bool shown: options.formats || (panel.request.choices || []).length > 0
+            readonly property bool formats: !panel.choosingApp && (panel.request.filters || []).length > 1
+            readonly property bool shown: panel.choosingApp || (options.formats && !panel.saving) || (panel.request.choices || []).length > 0
             anchors.bottom: footer.top
             width: parent.width
             visible: options.shown
@@ -1035,8 +1027,9 @@ Window {
 
             Flow {
                 id: optionsFlow
-                anchors.centerIn: parent
-                width: Math.min(implicitWidth, parent.width - 2 * Tokens.spacingLg)
+                x: Tokens.panelSheetPadding
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 2 * Tokens.panelSheetPadding
                 spacing: Tokens.spacingLg
 
                 // Choose Application: every application, not only the recommended ones (a switch row, not a pop-up).
@@ -1062,28 +1055,23 @@ Window {
                 }
 
                 Row {
-                    visible: options.formats && !panel.choosingApp
+                    visible: options.formats && !panel.saving
                     spacing: Tokens.spacingSm
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         textFormat: Text.PlainText
-                        text: panel.kind === "open" ? qsTr("Show:") : qsTr("Format:")
+                        text: qsTr("Show")
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyBodySize
                     }
 
                     ComboBox {
-                        accessibleName: panel.kind === "open" ? qsTr("Show") : qsTr("Format")
+                        accessibleName: qsTr("Show")
                         model: panel.formatEntries
                         value: String(panel.filterIndex)
-                        onPicked: id => {
-                            const index = parseInt(id);
-                            if (panel.saving)
-                                nameField.text = PanelLogic.nameForFormat(nameField.text, panel.request.filters[index].globs);
-                            panel.filterIndex = index;
-                        }
+                        onPicked: id => panel.pickFormat(parseInt(id))
                     }
                 }
 
@@ -1132,7 +1120,8 @@ Window {
             }
         }
 
-        // The footer: New Folder at the leading edge; Cancel and the default button at the trailing edge.
+        // The footer: what the panel shows at the leading edge (a Save panel's browser, New Folder); Cancel and the default button at the
+        // trailing edge.
         Item {
             id: footer
             anchors.bottom: parent.bottom
@@ -1145,29 +1134,46 @@ Window {
                 color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
-            Button {
+            Row {
                 anchors.left: parent.left
                 anchors.leftMargin: Tokens.panelSheetPadding
                 anchors.verticalCenter: parent.verticalCenter
-                visible: panel.canMakeFolder && panel.expanded && !panel.keysHeld
-                enabled: tab.activeFolder !== null && tab.activeFolder.writable
-                text: qsTr("New Folder")
-                onClicked: panel.newFolder()
+                spacing: Tokens.spacingSm
+                visible: !panel.keysHeld
+
+                Button {
+                    objectName: "browseButton"
+                    visible: panel.saving
+                    text: panel.expanded ? qsTr("Show Less") : qsTr("Browse…")
+                    onClicked: panel.expanded = !panel.expanded
+                }
+
+                Button {
+                    visible: panel.canMakeFolder && panel.expanded
+                    enabled: tab.activeFolder !== null && tab.activeFolder.writable
+                    text: qsTr("New Folder")
+                    onClicked: panel.newFolder()
+                }
             }
 
             Text {
+                objectName: "keysHint"
                 anchors.left: parent.left
                 anchors.leftMargin: Tokens.panelSheetPadding
+                anchors.right: trailingButtons.left
+                anchors.rightMargin: Tokens.spacingLg
                 anchors.verticalCenter: parent.verticalCenter
                 visible: panel.keysHeld
                 textFormat: Text.PlainText
                 text: qsTr("Click the panel to use the keyboard in it.")
+                wrapMode: Text.Wrap
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
             }
 
             Row {
+                id: trailingButtons
                 anchors.right: parent.right
                 anchors.rightMargin: Tokens.panelSheetPadding
                 anchors.verticalCenter: parent.verticalCenter

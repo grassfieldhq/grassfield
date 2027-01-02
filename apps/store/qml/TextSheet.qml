@@ -29,7 +29,7 @@ Sheet {
         radius: Tokens.radiusControl
         color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
 
-        Flickable {
+        Flickable {  // focus-ok: one text, no control
             id: view
             objectName: "textSheetView"
             anchors.fill: parent

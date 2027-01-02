@@ -58,9 +58,10 @@ SettingsPage {
         return qsTr("Other");
     }
 
+    // The folders' symbols are Files' (apps/files/src/placesymbols.cpp; R-4.9.2, one drawing for one thing).
     function glyph(id: string): string {
-        return ({applications: "apps", documents: "document", downloads: "download", desktop: "display", pictures: "wallpaper",
-                music: "now-playing", videos: "media-play", trash: "trash"})[id] || "drive";
+        return ({applications: "apps", documents: "document", downloads: "download", desktop: "desktop", pictures: "wallpaper",
+                music: "music-note", videos: "film", trash: "trash"})[id] || "drive";
     }
 
     // The category's colour, the same in the bar and the legend, from the brand palette (docs/design-system.md section 2.1: Ocre,

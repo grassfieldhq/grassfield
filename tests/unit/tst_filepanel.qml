@@ -830,20 +830,47 @@ TestCase {
         return null;
     }
 
-    // UI audit 2026-12-09 § 10.2 (R-8.5): the Save panel's labels take a measured column, as wide as the widest of them and
-    // never past files.panelLabelMaxWidth; a label past it ends in an ellipsis, never over the field.
-    function test_save_labels_take_a_measured_column(): void {
-        const panel = test.openPanel({kind: "save", currentName: "a.txt", currentFolder: "file:///home/u/Documents"});
-        const saveAs = test.findText(panel.contentItem, "Save As:");
-        const where = test.findText(panel.contentItem, "Where:");
-        verify(saveAs !== null && where !== null);
-        compare(saveAs.width, where.width, "one column");
-        compare(saveAs.width, Math.ceil(Math.max(saveAs.implicitWidth, where.implicitWidth)), "as wide as the widest label");
-        verify(!saveAs.truncated && !where.truncated);
-        saveAs.text = "Enregistrer le document sous le nom suivant, très longuement :";
-        verify(saveAs.width <= Tokens.filesPanelLabelMaxWidth, "bounded: " + saveAs.width);
-        compare(where.width, saveAs.width, "the column follows the widest label");
-        verify(saveAs.truncated, "a label past the bound ends in an ellipsis");
+    // VQ-082 (R-0.4): what is saved is one group of rows, as in the print sheet and in Settings: the title at the row's leading edge, its
+    // control at the trailing edge, one column of controls; no label set to the right, none ending in a colon, no chevron in a square. The title is the
+    // print sheet's.
+    function test_what_is_saved_is_a_group_of_rows(): void {
+        const filters = [{name: "Text", rules: [], globs: ["*.txt"], mimeTypes: []}, {name: "Markdown", rules: [], globs: ["*.md"], mimeTypes: []}];
+        const panel = test.openPanel({kind: "save", title: "Save Report", currentName: "a.txt", currentFolder: "file:///home/u/Documents", filters: filters, currentFilter: 0});
+        const shown = () => {
+            const rows = [];
+            test.find(panel.contentItem, it => { if (it.subtitle !== undefined && it.control !== undefined && it.visible) rows.push(it); return false; });
+            return rows.sort((a, b) => a.y - b.y);
+        };
+        compare(shown().map(r => r.title), ["Name", "Format", "Folder"]);
+        const group = shown()[0].mapToItem(panel.contentItem, 0, 0);
+        compare(group.x, Tokens.panelSheetPadding);
+        for (const row of shown()) {
+            const label = test.findText(row, row.title);
+            compare(label.mapToItem(row, 0, 0).x, Tokens.filesPrintRowInset, row.title);
+            compare(label.mapToItem(row, 0, 0).y % 1, 0, row.title + ": on the grid, as its control");
+            compare(label.horizontalAlignment, Text.AlignLeft);
+            verify(!label.truncated);
+            const box = row.control[0];
+            compare(box.width, Tokens.filesPanelFieldWidth, row.title);
+            compare(Math.round(box.mapToItem(row, box.width, 0).x), Math.round(row.width - Tokens.filesPrintRowInset), row.title);
+            compare(box.accessibleName, row.title);
+        }
+        compare(test.find(panel.contentItem, it => it.visible && typeof it.text === "string" && /:$/.test(it.text)), null, "no label ends in a colon");
+        const title = test.findText(panel.contentItem, "Save Report");
+        compare(title.font.pixelSize, Tokens.windowTitleSize);
+        compare(title.horizontalAlignment, Text.AlignLeft);
+        compare(title.leftPadding, Tokens.panelSheetPadding);
+        // The browser takes the folder's row away, and gives it back.
+        const browse = test.find(panel.contentItem, it => it.objectName === "browseButton");
+        compare(browse.text, "Browse…");
+        mouseClick(browse);
+        verify(panel.expanded);
+        compare(shown().map(r => r.title), ["Name", "Format"]);
+        compare(browse.text, "Show Less");
+        mouseClick(browse);
+        verify(!panel.expanded);
+        compare(panel.height, panel.compactHeight);
+        compare(shown().length, 3);
     }
 
     function test_save_with_a_folders_name_is_refused(): void {
@@ -928,13 +955,13 @@ TestCase {
                                      {places: {home: "file:///home/u/", desktop: "", documents: "file:///home/u/My%20Documents/", downloads: ""}});
         let where = null;
         const walk = item => {
-            if (item instanceof ComboBox && item.accessibleName === "Where" && !where)
+            if (item instanceof ComboBox && item.accessibleName === "Folder" && !where)
                 where = item;
             for (let i = 0; i < item.children.length; i++)
                 walk(item.children[i]);
         };
         walk(panel.contentItem);
-        verify(where !== null, "the Where pop-up");
+        verify(where !== null, "the folder's pop-up");
         const ids = [];
         for (let i = 0; i < where.model.length; i++)
             ids.push(where.model[i].id);
@@ -1216,6 +1243,7 @@ TestCase {
         tryVerify(() => tab.isApplications, 2000);
         const m = tab.folder;
         compare(test.rowOf(m, "org.example.Other"), -1, "not listed yet: nothing to choose");
+        compare(tab.listColumns, [], "an app's name alone: it has no date, no size, and every one is an app (VQ-083)");
         panel.filterIndex = 1;
         tryVerify(() => test.rowOf(m, "org.example.Other") >= 0 && !m.get(test.rowOf(m, "org.example.Other")).dimmed, 2000, "Show all apps");
         tab.activate(test.rowOf(m, "org.example.Other"), m, 0);
@@ -1421,7 +1449,7 @@ TestCase {
     }
 
     // The shown Sheet under `item` (Sheet.shown), or null.
-    // The Save As field: the panel's first TextField.
+    // The Save panel's name: the panel's first TextField.
     function findField(item: var): var {
         if (item instanceof TextField)
             return item;

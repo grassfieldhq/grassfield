@@ -175,6 +175,10 @@ FocusScope {
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
 
+        FocusInView {
+            view: answer
+        }
+
         Item {
             id: said
             width: answer.width
@@ -255,7 +259,7 @@ FocusScope {
                 compact: true
                 anchors.verticalCenter: parent?.verticalCenter
                 iconName: Jose.copied && Jose.copiedBy === "copy" ? "checkmark" : "copy"
-                accessibleName: Jose.copied && Jose.copiedBy === "copy" ? qsTr("Copied") : Jose.words.copy
+                accessibleName: Jose.copied && Jose.copiedBy === "copy" ? qsTranslate("Beside", "Copied") : Jose.words.copy
                 onClicked: Jose.run("copy")
             }
 

@@ -470,11 +470,20 @@ Singleton {
     // window fades in place, as every new window without a visible source does. Sent before the launch, so the plugin knows
     // the tile when the window maps.
     function announceLaunch(key: string, entry: var): void {
-        if (!Capabilities.has("sprout") || Settings.reduceMotion || !entry)
+        if (!entry)
             return;
         const owner = root.dockOwners[root.dockScreenName] || root.dockOwners[root.focusedScreenName];
-        const rect = owner ? owner.appTileRect(key) : null;
-        dispatchRequest(Minimized.sproutCall(entry.id, entry.startupClass, rect));
+        root.announceFrom(entry.id, entry.startupClass, owner ? owner.appTileRect(key) : null);
+    }
+
+    // The same from any icon the person just opened (`rect`, in layout coordinates): a folder of the desktop, whose window in Files
+    // grows from it.
+    function announceFrom(id: string, startupClass: string, rect: var): void {
+        if (!Capabilities.has("sprout") || Settings.reduceMotion)
+            return;
+        const call = Minimized.sproutCall(id, startupClass, rect);
+        if (call !== "")
+            dispatchRequest(call);
     }
 
     // Where the windows go when they close, by Dock (Minimized.homesText): the plugin is told once per change, however many Docks and
@@ -858,12 +867,25 @@ Singleton {
             property string value: ""
             property string reply: ""
             property bool judged: false
+            property int tries: 0
 
             function finish(): void {
                 if (sock.judged)
                     return;
                 sock.judged = true;
                 sock.answerTimeout.stop();
+                // Nobody answered: asked again with more patience, unless a newer push of the same thing went out since.
+                const patience = root.lastPushed[sock.what] === sock ? Minimized.pushAgain(sock.reply, sock.tries, Tokens.materialBlurAnswerMs) : 0;
+                if (patience > 0) {
+                    sock.tries++;
+                    sock.answerTimeout.interval = patience;
+                    sock.connected = false;
+                    Qt.callLater(() => {
+                        sock.judged = false;
+                        sock.connected = true;
+                    });
+                    return;
+                }
                 const answer = Minimized.blurAnswer(sock.reply);
                 if (sock.what === "ground" && answer === "ok") {
                     Ground.accepted = sock.value;
@@ -917,10 +939,15 @@ Singleton {
             // start, the shell restarting in a loop).
             Component.onCompleted: {
                 sock.error.connect(() => Qt.callLater(sock.finish));
+                root.lastPushed[sock.what] = sock;
                 sock.connected = true;
             }
+            Component.onDestruction: if (root.lastPushed[sock.what] === sock)
+                delete root.lastPushed[sock.what]
         }
     }
+    // The last request of each kind (not for bindings).
+    readonly property var lastPushed: ({})
 
     Timer {
         id: blurDebounce
@@ -2316,6 +2343,15 @@ Singleton {
             }
         }
         return root.splitShown(screenName);
+    }
+
+    // True when a window of the desktop the output shows lies over `strip` (output px): what is known of the windows' places is what
+    // Hyprland last said (refreshToplevels), and a window it has said nothing of yet does not count. Reactive on that data.
+    function windowOver(screenName: string, strip: rect): bool {
+        const mon = monitorByName(screenName);
+        const ws = mon ? mon.activeWorkspace : null;
+        const tops = ws && ws.toplevels ? ws.toplevels.values : [];
+        return SpaceGeometry.covered(tops.map(t => t.lastIpcObject), mon, strip);
     }
 
     // Whether the window is hidden from captures (the window rule no_screen_share: capture_privacy.lua, protected classes), asked of

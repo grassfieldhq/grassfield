@@ -29,3 +29,22 @@ function pattern(pattern, hours) {
     }
     return parts.join("'");
 }
+
+// A time pattern for a clock without AM/PM: Qt reads "h" as 0 to 23 unless the pattern has the marker, so the hour (0 to 23) is written
+// in it, from 1 to 12 (audit of January 2027, VQ-029: the lock said 17:44 where the region says 5:44). A pattern with the marker,
+// or with "H", is left as it is.
+function hour12(pattern, hour) {
+    var parts = String(pattern || "").split("'");
+    for (var i = 0; i < parts.length; i += 2)
+        if (/[aA]/.test(parts[i]))
+            return String(pattern);
+    var text = String(hour % 12 || 12);
+    for (var j = 0; j < parts.length; j += 2)
+        parts[j] = parts[j].replace(/h+/g, function (run) { return run.length > 1 && text.length < 2 ? "0" + text : text; });
+    return parts.join("'");
+}
+
+// The time `date` says in `pattern`, for a clock without AM/PM: the one call every such clock makes.
+function timeText(date, pattern) {
+    return Qt.formatTime(date, hour12(pattern, date.getHours()));
+}

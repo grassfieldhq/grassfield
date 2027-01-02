@@ -77,6 +77,12 @@ Sheet {
         border.width: Appearance.increaseContrast ? Tokens.controlBorderWidth : 0
         border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
 
+        // Round the box: the list cuts what goes out of it, its own ring too.
+        FocusRing {
+            objectName: "planRing"
+            visible: keys.active
+        }
+
         ListView {
             id: list
             objectName: "planRows"
@@ -94,10 +100,6 @@ Sheet {
             KeyFocus {
                 id: keys
             }
-            FocusRing {
-                visible: keys.active
-            }
-
             delegate: Item {
                 id: line
                 required property var row

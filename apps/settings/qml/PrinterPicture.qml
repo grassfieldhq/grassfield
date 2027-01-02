@@ -29,7 +29,7 @@ Item {
         width: root.width - 2 * x
         height: Math.round(root.height * root.art.bodyTop) + radius
         radius: Math.round(root.height * root.art.topRadius)
-        color: Tokens.settingsDeviceBezel
+        color: Tokens.devicePictureBezel
     }
 
     Rectangle {
@@ -37,7 +37,7 @@ Item {
         width: root.width
         height: root.height - y
         radius: Math.round(root.height * root.art.bodyRadius)
-        color: Tokens.settingsDeviceBezel
+        color: Tokens.devicePictureBezel
 
         // The output slot.
         Rectangle {
@@ -46,7 +46,7 @@ Item {
             width: root.width - 2 * x
             height: Math.max(1, Math.round(root.height * root.art.slotHeight))
             radius: height / 2
-            color: Tokens.settingsDeviceBodyShade
+            color: Tokens.devicePictureBodyShade
         }
     }
 
@@ -56,6 +56,6 @@ Item {
         y: root.height - height
         width: root.width - 2 * x
         height: Math.max(1, Math.round(root.height * root.art.trayHeight))
-        color: Tokens.settingsDeviceBody
+        color: Tokens.devicePictureBody
     }
 }

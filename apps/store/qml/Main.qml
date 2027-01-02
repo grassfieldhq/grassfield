@@ -139,14 +139,14 @@ Window {
     }
 
     // Typing searches at once (SR6): the first key opens the results page, the next ones change it in place; clearing the
-    // field goes back to the page before it.
+    // field goes back to the page before it. The results are of the whole Store: no row of the sidebar is selected with them (VQ-052).
     function search(text: string): void {
         if (text.trim() === "") {
             if (root.nav.current.page === "search")
                 root.goBack();
             return;
         }
-        const entry = {page: "search", id: "", query: text, tab: root.nav.current.tab};
+        const entry = {page: "search", id: "", query: text, tab: ""};
         root.nav = root.nav.current.page === "search" ? StoreNav.replace(root.nav, entry) : StoreNav.visit(root.nav, entry, root.currentScroll());
     }
 
@@ -646,10 +646,9 @@ Window {
                 onTriggered: loadingNote.delayed = true
             }
 
-            // The shared StateMessage, busy (UI audit of 2026-12-12, K8): the Spinner over its one line.
+            // The words alone: the horizon line of the toolbar says that the page loads (pageLoading), and one progress is enough.
             StateMessage {
                 anchors.fill: parent
-                busy: loadingNote.visible
                 text: qsTr("Loading apps…")
             }
         }

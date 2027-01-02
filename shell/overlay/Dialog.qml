@@ -111,10 +111,8 @@ FocusScope {
                     fallbackLabel: root.subjectName
                 }
 
-                Icon {
+                AlertSymbol {
                     visible: !root.appSubject
-                    anchors.centerIn: parent
-                    size: Tokens.panelAlertIconGlyph
                     name: root.icon
                     color: Appearance.colors.accentGlass
                 }

@@ -15,6 +15,7 @@
 #include "clockhours.h"
 #include "controlsside.h"
 #include "density.h"
+#include "mist.h"
 
 #include "filelogic.h"
 #include "filetype.h"
@@ -664,6 +665,8 @@ void FilesApp::readAppearance()
     const qreal scale = qBound(1.0, a11y.value(QStringLiteral("textSize")).toDouble(1), 1.3);
     const QString density = grassfield::apps::densityName(root.value(QStringLiteral("density")).toString());
     const QString controlsSide = grassfield::apps::controlsSideName(root);
+    const qreal mistTransparency = grassfield::apps::mistTransparency(root);
+    const QString mistLevel = grassfield::apps::mistLevelName(root);
     // The hours of every time shown (menubar.clockHours): the next text written has them.
     grassfield::apps::readClockHours(root);
     // Icon appearance: the same validation as the shell (unknown values fall back to the defaults).
@@ -706,7 +709,8 @@ void FilesApp::readAppearance()
         emit appearanceChanged();
     }
     if (dark != m_dark || reduce != m_reduceMotion || contrast != m_increaseContrast || scale != m_textScale || density != m_density || controlsSide != m_controlsSide || mode != m_iconMode || tint != m_iconTint
-        || folderColor != m_folderColor || accent != m_accentColor || highlight != m_accentHighlight || shortcuts != m_shortcutStyle) {
+        || folderColor != m_folderColor || accent != m_accentColor || highlight != m_accentHighlight || shortcuts != m_shortcutStyle
+        || mistTransparency != m_mistTransparency || mistLevel != m_mistLevel) {
         m_accentColor = accent;
         m_accentHighlight = highlight;
         m_shortcutStyle = shortcuts;
@@ -717,6 +721,8 @@ void FilesApp::readAppearance()
         m_textScale = scale;
         m_density = density;
         m_controlsSide = controlsSide;
+        m_mistTransparency = mistTransparency;
+        m_mistLevel = mistLevel;
         m_iconMode = mode;
         m_iconTint = tint;
         emit appearanceChanged();

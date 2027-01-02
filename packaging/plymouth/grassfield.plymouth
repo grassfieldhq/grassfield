@@ -24,3 +24,21 @@ TransitionDuration=0.0
 BackgroundStartColor=0x2f6d5f
 BackgroundEndColor=0x2f6d5f
 MessageBelowAnimation=true
+
+# The busy arc (throbber-*.png) turns while the computer starts and stops. Without these lines two-step takes throbber-*.png for the
+# animation of the end, as no other is here, and shows nothing while one waits (VQ-043; plugin.c, view_load_end_animation). One
+# section for each mode two-step has.
+[boot-up]
+UseEndAnimation=false
+[shutdown]
+UseEndAnimation=false
+[reboot]
+UseEndAnimation=false
+[updates]
+UseEndAnimation=false
+[system-upgrade]
+UseEndAnimation=false
+[firmware-upgrade]
+UseEndAnimation=false
+[system-reset]
+UseEndAnimation=false

@@ -24,6 +24,7 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 - **The welcome** (`Welcome.qml`), while nothing was asked: a greeting by the hour, what comes next today in one sentence, three ideas, and her portrait without a ground, standing on the field. The ideas are made by rule from what is there now
   (`Jose.js` `ideas`: a meeting that can be joined, something missed, the day, a timer that runs, dark mode in the evening, then a reminder, a timer, the weather), never from what was asked before: nothing is recorded to guess. One that is a whole
   sentence is asked; one that has to be ended goes to the field. With a text beside the field, the ideas are what can be done with it (Summarize, Improve…); with a selection that was there before, the first one is to use it.
+  It is gone before the conversation comes in, in the time of one fade (`motion.fast`): never one over the other (VQ-069).
 - **The head**, once there is a conversation: her portrait on ndop, her name, and under it what goes on ("Waiting for an answer…", "Asking for the weather…", "Listening…"), nothing at rest. She looks up when the panel opens, leans her head while the microphone is
   open, looks to one side and to the other while an answer is awaited, nods when a whole answer is there. A failure, a refusal and a stop move nothing. The line and the words say all of it without her; under Reduce Motion she is still (Q-192).
   **New Conversation** and **Fold into the Menu Bar** are at its end.

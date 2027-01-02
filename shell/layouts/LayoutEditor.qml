@@ -54,7 +54,8 @@ FocusScope {
     readonly property var plates: zonePlates.instancesShown
     readonly property Item panelSurface: panel
     readonly property Item menuSurface: newMenu.visible ? newMenu.surface : null
-    readonly property Item questionSurface: root.asking ? question.surface : null
+    // The question as drawn, from the middle of its fade (owner decision Q-47): it grows as it enters (AlertFrame.drawn).
+    readonly property rect questionBox: root.asking && Appearance.blurShown(question.opacity) ? question.drawn : Qt.rect(0, 0, 0, 0)
     readonly property real zoneRadius: Tokens.radiusSheet
 
     Accessible.role: Accessible.Dialog
@@ -68,7 +69,7 @@ FocusScope {
     function begin(layouts: var, id: string, starter: var): void {
         let next = WindowLayouts.openSession(layouts, id);
         if (next.layouts.length === 0)
-            next = Object.assign(WindowLayouts.added(next, qsTr("My Layout"), starter ? WindowLayouts.fromTwelfths(starter.zones) : [[0, 0, WindowLayouts.GRID, WindowLayouts.GRID]], qsTr("%1 %2"), Tokens.tilingLayoutNameMax), {past: []});
+            next = Object.assign(WindowLayouts.added(next, qsTr("My Layout"), starter ? WindowLayouts.fromTwelfths(starter.zones) : [[0, 0, WindowLayouts.GRID, WindowLayouts.GRID]], qsTranslate("LayoutEditor", "%1 %2"), Tokens.tilingLayoutNameMax), {past: []});
         root.resume(next, JSON.stringify(next.layouts));
     }
 
@@ -157,7 +158,7 @@ FocusScope {
     }
 
     function newLayout(name: string, zones: var): void {
-        if (root.apply(WindowLayouts.added(root.session, name, zones, qsTr("%1 %2"), Tokens.tilingLayoutNameMax)))
+        if (root.apply(WindowLayouts.added(root.session, name, zones, qsTranslate("LayoutEditor", "%1 %2"), Tokens.tilingLayoutNameMax)))
             root.showZone(0);
     }
 
@@ -187,7 +188,7 @@ FocusScope {
     }
 
     function rename(text: string): void {
-        root.apply(WindowLayouts.renamed(root.session, text, qsTr("%1 %2"), Tokens.tilingLayoutNameMax));
+        root.apply(WindowLayouts.renamed(root.session, text, qsTranslate("LayoutEditor", "%1 %2"), Tokens.tilingLayoutNameMax));
     }
 
     function save(): void {
@@ -930,10 +931,14 @@ FocusScope {
 
     // ---- leaving with changes ----
 
+    // It comes in with the question, never a whole plate under an alert that is not drawn yet.
     Backing {
+        objectName: "questionBacking"
         anchors.fill: question
         visible: root.asking
         radius: question.cornerRadius
+        scale: question.scale
+        opacity: question.opacity
         z: 2
     }
 

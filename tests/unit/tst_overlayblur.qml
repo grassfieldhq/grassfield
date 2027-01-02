@@ -149,14 +149,130 @@ TestCase {
     function test_theBlurTakesThePopoversTail() {
         const overlay = source("shell/overlay/Overlay.qml");
         const region = overlay.slice(overlay.indexOf("id: blurRegion"), overlay.indexOf("HoverHandler {", overlay.indexOf("id: blurRegion")));
-        verify(region.indexOf("item: (holder.item as OngoingPopover)?.tail ?? null") >= 0, region);
+        verify(region.indexOf("regions: tailRegions.instances") >= 0, region);
+        // The triangle, step by step, never the tail's box: that blurred the ground on both sides of the tip (VQ-076).
+        verify(region.indexOf("model: (holder.item as OngoingPopover)?.tailSteps ?? (holder.item as DockMenu)?.tailSteps ?? (holder.item as StackPopup)?.tailSteps ?? []") >= 0, region);
+        verify(source("shell/overlay/DockMenu.qml").indexOf("readonly property alias tailSteps: shape.tailSteps") >= 0);
+        verify(source("shell/overlay/StackPopup.qml").indexOf("readonly property alias tailSteps: panel.tailSteps") >= 0);
         const popover = source("shell/overlay/OngoingPopover.qml");
-        verify(popover.indexOf("readonly property alias tail: popover.tail") >= 0);
+        verify(popover.indexOf("readonly property alias tailSteps: popover.tailSteps") >= 0);
         verify(popover.indexOf("tailEdge: \"top\"") >= 0, "the tail points up at the bar item");
         verify(!/\bMaterial \{/.test(popover), "no menu glass of its own");
     }
 
     // Each dialog kind's shape: Force Quit, Keyboard Shortcuts and an app's About are sheets, the others alerts.
+    // A popup is blurred by a layer rule, whole: above its shadow and below the clearest Mist, or the shadow is blurred as well and the popup
+    // wears a halo (audit of January 2027, VQ-026: the desktop's menu).
+    function test_aPopupsShadowIsNotBlurred() {
+        const rules = source("config/hypr/grassfield/windows.lua").split("\n").filter(l => /^hl\.layer_rule\(.*blur_popups = true/.test(l));
+        verify(rules.length >= 2, "the desktop's popups and the menu bar's");
+        const clearest = Math.min(Tokens.mistClassMenuLight, Tokens.mistClassMenuDark, Tokens.mistClassPanelLight, Tokens.mistClassPanelDark) * Tokens.mistLevelLightScale;
+        for (const rule of rules) {
+            const alpha = Number((/ignore_alpha = ([0-9.]+)/.exec(rule) ?? [])[1]);
+            verify(alpha > Tokens.shadowMenuOpacity && alpha < clearest, rule);
+        }
+    }
+
+    // Visual audit of January 2027, VQ-034: Hyprland fades out the last picture of a surface that is gone, and blurs under it whatever is over
+    // the rule's threshold: the shadow of a banner or of the Switcher, and the whole screen behind a password prompt (its veil). The
+    // threshold stays under the clearest Mist of the Transparency slider, or the surface would lose its blur while it is shown too.
+    function test_aSurfaceThatFadesOutIsBlurredAloneNotItsShadowNorItsVeil() {
+        // What shaders/shadow.frag draws just under a surface's lower edge, where its shadow is the strongest outside the shape.
+        const outside = (opacity, blur, drop) => {
+            const t = (0.8 * blur + 1 - drop) / (2.1 * blur + 1);
+            return opacity * Math.pow(1 - t * t * (3 - 2 * t), 2);
+        };
+        const over = (a, b) => 1 - (1 - a) * (1 - b);
+        const base = outside(Tokens.shadowOpacity, Tokens.shadowBlur, Tokens.shadowOffsetY);
+        const menu = outside(Tokens.shadowMenuOpacity, Tokens.shadowMenuBlur, Tokens.shadowMenuOffsetY);
+        const alert = outside(Tokens.shadowAlertOpacity, Tokens.shadowAlertBlur, Tokens.shadowAlertOffsetY);
+        const banner = outside(Tokens.shadowNotificationOpacity, Tokens.shadowNotificationBlur, Tokens.shadowNotificationOffsetY);
+        // The clearest a class gets: Light Mist, Transparency at its end (Appearance.mistDensity).
+        const clearest = (light, dark) => Math.min(light, dark) * Tokens.mistLevelLightScale * Appearance.tintAlpha(1) / Appearance.tintAlpha(Tokens.materialDefaultTransparency);
+        const panel = clearest(Tokens.mistClassPanelLight, Tokens.mistClassPanelDark);
+        const limits = {
+            "switcher": [base, panel],
+            "osd": [base, panel],
+            "layout-strip": [base, panel],
+            // The Plateaus: the hover's veil over a group's live window (VQ-046: the window under the pointer was blurred), under the Mist
+            // of the plates.
+            "stages": [Tokens.materialHoverOpacity, panel],
+            // A live miniature (VQ-048: its shadow was a halo round it for as long as it was open).
+            "miniature": [base, panel],
+            "widgets-menu": [menu, clearest(Tokens.mistClassMenuLight, Tokens.mistClassMenuDark)],
+            "banners": [banner, clearest(Tokens.mistClassNotificationLight, Tokens.mistClassNotificationDark)],
+            "polkit": [over(Tokens.shadowOpacity, alert), over(Tokens.shadowOpacity, panel)],
+            "secret": [over(Tokens.shadowOpacity, alert), over(Tokens.shadowOpacity, panel)]
+        };
+        const seen = {};
+        for (const rule of source("config/hypr/grassfield/windows.lua").split("\n").filter(l => /^hl\.layer_rule\(.*[^_]blur = true/.test(l))) {
+            const alpha = Number((/ignore_alpha = ([0-9.]+)/.exec(rule) ?? [])[1]);
+            for (const name of (/namespace = "\^grassfield-\(?([a-z|-]+)/.exec(rule) ?? ["", ""])[1].split("|")) {
+                verify(seen[name] === undefined, name + " has one rule");
+                seen[name] = alpha;
+            }
+        }
+        for (const name in limits)
+            verify(seen[name] > limits[name][0] && seen[name] < limits[name][1], name + ": " + seen[name] + " between " + limits[name].map(v => v.toFixed(3)).join(" and "));
+        for (const name of ["menubar", "dock", "overlay", "overview", "search", "notification-center", "apps", "widgets", "layouts"])
+            compare(seen[name], 0.01, name + " keeps its blur");
+    }
+
+    // Visual audit of January 2027, VQ-063: a Region that follows an item hears the item's own place and size, not its scale nor its
+    // parents' moves. Quick Settings (placed once its window has its width), the Dock's veil (its tile glides) and the alerts that grow
+    // as they enter give theirs in numbers, built from what does change; the alerts only from the middle of their fade (Q-47).
+    // Behaviour: tests/shell/quick_settings_blur.sh, dock_forms.sh, whats_new_service.sh, tst_layouteditor.qml, tst_alertframe.qml.
+    function test_aSurfaceThatItsParentsMoveOrThatGrowsIsBlurredWhereItIsDrawn_data() {
+        return [
+            {tag: "Quick Settings", file: "shell/overlay/Overlay.qml", region: "id: quickSettingsRegion", place: "holder.x + panel.x"},
+            {tag: "the Dock's veil", file: "shell/dock/Dock.qml", region: "id: veilRegion", place: "win.veilItem.place"},
+            {tag: "What's New", file: "shell/whatsnew/WhatsNewWindow.qml", region: "id: blur\n", place: "panel.frameItem.drawn", fade: "Appearance.blurShown(panel.opacity * panel.frameItem.opacity)"},
+            {tag: "safe mode", file: "shell/security/safemode/SafeModeNotice.qml", region: "id: blurRegion", place: "card.frameItem.drawn", fade: "Appearance.blurShown(card.frameItem.opacity)"},
+            {tag: "the layout editor's question", file: "shell/layouts/LayoutEditorWindow.qml", region: "x: Math.round(editorItem.questionBox.x)", place: "editorItem.questionBox.x"}
+        ];
+    }
+
+    function test_aSurfaceThatItsParentsMoveOrThatGrowsIsBlurredWhereItIsDrawn(data) {
+        const text = source(data.file);
+        const at = text.indexOf(data.region);
+        verify(at >= 0, data.region);
+        const region = text.slice(at, text.indexOf("}", at));
+        verify(region.indexOf(data.place) >= 0, region);
+        verify(!/^\s*item:/m.test(region), "no item to follow");
+        for (const side of ["x", "y", "width", "height"])
+            verify(new RegExp("^\\s*" + side + ": ", "m").test("  " + region), side);
+        if (data.fade)
+            verify(text.indexOf(data.fade) >= 0, "from the middle of its fade");
+    }
+
+    // A surface whose rule blurs from 0.01 gives the shape to blur (BackgroundEffect); without it the rule blurs everything it draws, its
+    // shadow and its hover included (VQ-046, VQ-048).
+    function test_aSurfaceBlurredFromTheFirstPixelGivesItsShape() {
+        const files = {
+            "menubar": "menubar/MenuBar.qml",
+            "dock": "dock/Dock.qml",
+            "overlay": "overlay/Overlay.qml",
+            "overview": "overview/OverviewWindow.qml",
+            "search": "search/SearchPanel.qml",
+            "notification-center": "notifications/Feed.qml",
+            "apps": "apps/AppsWindow.qml",
+            "widgets": "desktop/DesktopWidgets.qml",
+            "layouts": "layouts/LayoutEditorWindow.qml",
+            "capture": "capture/CaptureToolbar.qml",
+            "capture-countdown": "capture/CaptureCountdown.qml",
+            "capture-thumbnail": "capture/CaptureThumbnailCard.qml",
+            "miniature-part": "miniature/PartPickerHost.qml"
+        };
+        const rule = source("config/hypr/grassfield/windows.lua").split("\n").find(l => /^hl\.layer_rule\(\{ name = "gf-shell-blur"/.test(l));
+        const names = /\^grassfield-\(([a-z|-]+)\)\$/.exec(rule)[1].split("|");
+        compare(names.slice().sort(), Object.keys(files).sort(), "the surfaces of the rule");
+        for (const name of names) {
+            const text = source("shell/" + files[name]);
+            verify(text.indexOf("grassfield-" + name + "\"") >= 0, name + " is that file's surface");
+            verify(/\bBackgroundEffect\.blurRegion:/.test(text), name + " gives its shape");
+        }
+    }
+
     function test_everyDialogKindHasItsShape_data() {
         return [
             {tag: "forcequit", file: "ForceQuitPanel.qml", sheet: true},

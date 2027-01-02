@@ -535,7 +535,22 @@ FocusScope {
             anchors.leftMargin: Tokens.spacingXs
             anchors.rightMargin: Tokens.spacingXs
             hovered: othersMouse.containsMouse
-            keyboardFocus: othersRow.activeFocus
+        }
+
+        // The line stands between the rows and the window's edge: its ring is inside it, as in a row of Settings (SettingsRow).
+        Item {
+            anchors.fill: parent
+            anchors.topMargin: root.hairline + othersRing.outset
+            anchors.bottomMargin: othersRing.outset
+            anchors.leftMargin: Tokens.spacingXs + othersRing.outset
+            anchors.rightMargin: Tokens.spacingXs + othersRing.outset
+
+            FocusRing {
+                id: othersRing
+                objectName: "othersRing"
+                shapeRadius: 0
+                visible: othersRow.activeFocus
+            }
         }
 
         Row {

@@ -75,22 +75,12 @@ NavItem {
             }
         }
 
-        // Pressed: the shared pressed fill over the disk.
-        // Hover and press: the shared fills over the disk, the hover fading in motion.fast.
-        Rectangle {
+        // Hover and press: the shared inks over the disk.
+        HoverInk {
             objectName: "diskHover"
-            anchors.fill: parent
             radius: width / 2
-            color: Appearance.withAlpha(Appearance.colors.hover, diskArea.pressed ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-            opacity: root.diskHovered || diskArea.pressed ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
+            hovered: root.diskHovered
+            pressed: diskArea.pressed
         }
 
         Icon {
@@ -132,6 +122,17 @@ NavItem {
             font.weight: stateText.font.weight
         }
 
+        // How much smaller the lines are drawn so that they stay inside the tile, off its edges: 1 at Text Size 1, and never under that
+        // size ("Mode avion" on two lines over its state touched both edges at 1.3; audit of January 2027, VQ-009).
+        readonly property real fit: {
+            void titleMetrics.font;
+            void stateMetrics.font;
+            const lines = (text, metrics) => text === "" ? 0 : metrics.advanceWidth(text) > labels.width ? 2 : 1;
+            const tall = lines(root.title, titleMetrics) * Tokens.typographyBodyLineHeight + lines(root.subtitle, stateMetrics) * Tokens.typographyCalloutLineHeight;
+            const room = Math.max(root.height, Tokens.quicksettingsCell) - 2 * Tokens.spacingXs;
+            return tall > room ? Math.min(1, Math.max(1 / Appearance.textScale, room / tall)) : 1;
+        }
+
         // The size `text` is drawn at in `width`: its role's (`size`, what `metrics` measures), or for a word wider than the tile, which a
         // larger Text Size makes ("Apparence", "Automatique" at 1.3), as large as the tile lets it, never under the smallest text's
         // size at 1 (Caption, 11): a letter less high is read, a word cut is not.
@@ -154,11 +155,11 @@ NavItem {
                 objectName: "toggleTitle"
                 width: parent.width
                 text: root.title
-                font.pixelSize: labels.fittedSize(text, titleMetrics, Tokens.typographyHeadlineSize, width)
+                font.pixelSize: Math.min(Math.round(Tokens.typographyHeadlineSize * labels.fit), labels.fittedSize(text, titleMetrics, Tokens.typographyHeadlineSize, width))
                 font.weight: Tokens.typographyTitleWeight
                 wrapMode: Text.WordWrap
                 lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.typographyBodyLineHeight
+                lineHeight: Math.round(Tokens.typographyBodyLineHeight * labels.fit)
                 maximumLineCount: 2
                 elide: Text.ElideRight
             }
@@ -176,10 +177,10 @@ NavItem {
                     id: stateText
                     width: parent.width
                     text: root.subtitle
-                    font.pixelSize: labels.fittedSize(text, stateMetrics, Tokens.typographyCalloutSize, width)
+                    font.pixelSize: Math.min(Math.round(Tokens.typographyCalloutSize * labels.fit), labels.fittedSize(text, stateMetrics, Tokens.typographyCalloutSize, width))
                     wrapMode: Text.WordWrap
                     lineHeightMode: Text.FixedHeight
-                    lineHeight: Tokens.typographyCalloutLineHeight
+                    lineHeight: Math.round(Tokens.typographyCalloutLineHeight * labels.fit)
                     maximumLineCount: 2
                 }
 

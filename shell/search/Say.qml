@@ -71,7 +71,7 @@ Scope {
             ask: qsTr("Ask", "a button: puts the sentence to José as a question"),
             run: qsTr("Run"),
             done: qsTr("Done"),
-            undo: qsTr("Undo"),
+            undo: qsTranslate("Say", "Undo"),
             undoAll: qsTr("Undo All"),
             keep: qsTr("Keep…", "a button: keeps the actions as a command of one's own"),
             nothingYet: qsTr("Nothing has changed yet."),

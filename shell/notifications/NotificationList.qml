@@ -13,7 +13,7 @@ import "CenterLogic.js" as CenterLogic
 // of its own. Layout positions are always the model's: a card whose place changed only animates a visual offset back to 0. Its
 // own file so that the tests (tests/shell/notif_center_list) run this very component.
 
-ListView {
+ListView {  // focus-ok: bring() below goes to the whole card
     id: list
 
     // The surface host (the column): blur surfaces (addSurface) and the hovered group (hoverApp, hoverCard).
@@ -69,106 +69,6 @@ ListView {
         });
     }
 
-    // "Clear All" of an opened group: a capsule with its word, on the group's header, shown while the pointer is over the
-    // group or the keyboard focus is on it.
-    component GroupClear: Item {
-        id: ctl
-
-        property string text: ""
-        // Tells whether the card that carries this control can still be acted on (see the delegate's `actable`).
-        property var gate: null
-        // False: invisible and not clickable (focus still shows it).
-        property bool active: false
-
-        signal clicked
-
-        width: gcLabel.implicitWidth + 2 * Tokens.spacingSm
-        height: Tokens.notificationCloseSize + Tokens.spacingXs
-        opacity: ctl.active || ctl.activeFocus || gcHover.hovered ? 1 : 0
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: ctl.text
-        Accessible.focusable: true
-        // The same guard as its keys below (R12): never a hidden control, a disabled one, or one whose card is leaving.
-        Accessible.onPressAction: if (ctl.visible && ctl.enabled && (!ctl.gate || ctl.gate()))
-            ctl.clicked()
-        Keys.onPressed: event => {
-            // A hidden control, or one of a card that left the rows in this very turn, never acts, whatever still holds the focus;
-            // its activation keys are swallowed (they would otherwise bubble up to the card and act there) and the resolver is
-            // queued; every other key (Escape...) propagates.
-            if (!ctl.visible || !ctl.enabled || (ctl.gate && !ctl.gate())) {
-                const activation = event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-                event.accepted = activation;
-                if (activation)
-                    list.queueResolve();
-                return;
-            }
-            if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                ctl.clicked();
-                event.accepted = true;
-            }
-        }
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Appearance.duration(Tokens.motionFast)
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-        }
-
-        HoverHandler {
-            id: gcHover
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            // Same backing as the x of a card (A2: the label must stay legible on any wallpaper).
-            color: Appearance.withAlpha(Appearance.mistTintOn(Screen.name, Appearance.dark), Appearance.fixedMistAlpha(Tokens.notificationCloseTintOpacity))
-            // One device pixel at every scale.
-            border.width: PixelGrid.hairline(PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
-            border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity * Tokens.notificationCloseBorderScale)
-        }
-
-        // Pressed: the shared pressed fill over the capsule.
-        Rectangle {
-            anchors.fill: parent
-            radius: height / 2
-            color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-            visible: gcArea.pressed
-        }
-
-        // The capsule keeps its rim; the shared ring goes outside it, after a key only (ADR-0039 step 7).
-        KeyFocus {
-            id: ctlFocus
-        }
-
-        FocusRing {
-            shapeRadius: height / 2
-            visible: ctlFocus.active
-        }
-
-        Text {
-            id: gcLabel
-            anchors.centerIn: parent
-            textFormat: Text.PlainText
-            text: ctl.text
-            color: Appearance.colors.text
-            font.family: Appearance.fontFamily
-            font.pixelSize: Tokens.typographyCaptionSize
-            font.weight: Tokens.typographyTitleWeight
-        }
-
-        MouseArea {
-            id: gcArea
-            anchors.fill: parent
-            enabled: ctl.opacity > 0
-            cursorShape: Qt.ArrowCursor
-            onClicked: ctl.clicked()
-        }
-    }
-
     topMargin: list.panel.gutter
     clip: true
     boundsBehavior: Flickable.StopAtBounds
@@ -189,28 +89,9 @@ ListView {
     // position the view gives it (always the model's layout) and only animates a visual offset (shift) from
     // where it was to there, so a layout that changes again mid-animation (a card above shrinking, as the
     // Show All button does) can never leave a stale offset. A removed card slides out to the right while it
-    // fades (the model already changed: this only animates the delegate the view keeps for it). A card that
-    // ARRIVES while the column is open slides in from the right while it fades in, run by the delegate itself
-    // (enter).
-    remove: Transition {
-        ParallelAnimation {
-            NumberAnimation {
-                property: "slide"
-                to: list.still ? 0 : list.width
-                duration: list.moveDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-
-            NumberAnimation {
-                property: "opacity"
-                to: 0
-                duration: list.fadeDuration
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.curve
-            }
-        }
-    }
+    // fades (the model already changed: this only animates the delegate the view keeps for it, away). A card that
+    // ARRIVES while the column is open slides in from the right while it fades in (enter). Both are run by the delegate
+    // itself: a remove transition of the view is dropped by the next layout (Qt 6.12), and the card was gone at once (VQ-066).
     // The Feed's state, in the shared form (StateMessage, UI audit 2026-12-09, section 10.6): "No notifications" in sentence case at
     // body size, or, when another program holds the notification name (Notifications.serverState "external": banners and history
     // are off), that apps' notifications do not reach the Feed. The Feed has no panel behind its cards, so the message sits on a
@@ -227,7 +108,7 @@ ListView {
             id: emptySurface
             mistClass: "notification"
             x: list.panel.gutter
-            width: parent.width - list.panel.gutter
+            width: parent.width - list.panel.gutter - list.panel.ringRoom
             height: parent.height - Tokens.notificationBannerGap
             radius: Tokens.radiusBanner
             shadowEnabled: false
@@ -295,6 +176,14 @@ ListView {
         return list.Window.activeFocusItem;
     }
 
+    // The row in view, with the room over it of its x and of the keyboard's ring (its bottom padding is the room of the ring under it).
+    function bring(at: int): void {
+        list.positionViewAtIndex(at, ListView.Contain);
+        const row = list.itemAtIndex(at);
+        if (row && row.y - list.topMargin < list.contentY)
+            list.contentY = Math.max(list.originY, row.y) - list.topMargin;
+    }
+
     function delegateFor(key: string, bringIn: bool): var {
         for (let pass = 0; pass < 2; pass++) {
             for (let i = 0; i < list.count; i++) {
@@ -305,7 +194,7 @@ ListView {
             const at = bringIn ? list.shownRows().findIndex(r => r.key === key) : -1;
             if (at < 0)
                 break;
-            list.positionViewAtIndex(at, ListView.Contain);
+            list.bring(at);
             list.forceLayout();
         }
         return null;
@@ -472,8 +361,11 @@ ListView {
         // Apply the model changes first: the layout they trigger would otherwise move the focus again afterwards.
         list.forceLayout();
         const who = list.focusId;
-        if (who === null)
+        if (who === null) {
+            // Settled all the same: the rows a focus that comes now starts from (noteFocus keeps them while a turn is queued).
+            list.snapRows = list.shownRows();
             return;
+        }
         const cur = list.itemOf(who);
         if (cur) {
             const f = list.activeItem();
@@ -601,7 +493,7 @@ ListView {
         }
         let d = list.at(t);
         if (!d) {
-            list.positionViewAtIndex(t, ListView.Contain);
+            list.bring(t);
             list.forceLayout();
             d = list.at(t);
         }
@@ -661,6 +553,10 @@ ListView {
             return;
         }
         dest.forceActiveFocus(reason);
+        // A card entered by its end (Shift+Tab: its x first) does not take the focus itself.
+        const at = list.regionOf(dest);
+        if (at >= 0 && at < list.count)
+            list.bring(at);
     }
 
     // Rows near the viewport stay alive so Tab can reach them.
@@ -686,7 +582,13 @@ ListView {
         required property bool headFirst
         required property int toggleCount
 
-        readonly property bool expanded: Notifications.expandedApps[appName] === true
+        readonly property bool opened: Notifications.expandedApps[appName] === true
+        // A group that is cleared forgets that it was open: its cards leave as they were, without "N more" coming back on them.
+        property bool expanded: false
+        onOpenedChanged: {
+            if (item.opened || Notifications.entryFor(item.key))
+                item.expanded = item.opened;
+        }
         // A group of two or more that is not opened shows its newest card(s) only (Notifications.groupCollapsed): the last one shown
         // carries the line that opens the group, "N more" (its Show All), N the cards it does not show (docs/design-system.md 12.11).
         readonly property bool collapsed: toggleCount > 0 && !expanded
@@ -695,8 +597,13 @@ ListView {
         readonly property Item rowItem: row
         // The pointer is over a card of this app.
         readonly property bool groupHot: list.host.hoverApp === appName
-        // Slide of the leave animation (list.remove) and whether this delegate is already out of the model.
+        // Slide of the entrance, in px; the leave animation (away), 0 to 1, and how far it takes the card; whether this delegate is
+        // already out of the model.
         property real slide: 0
+        property real leave: 0
+        property real exit: 0
+        // How far the layout moved a card that is on its way out: it is drawn where it was.
+        property real held: 0
         property bool removing: false
         // Visual offset of a card whose layout position changed (see above): glides back to 0 (glide.value).
         readonly property real shift: glide.value
@@ -751,32 +658,87 @@ ListView {
         enabled: !removing
         ListView.onRemove: {
             enter.stop();
+            reveal.stop();
             item.removing = true;
+            // A card that is cleared goes out to the right; one that its group only folds away (Show Less) fades where it is.
+            item.exit = list.still || Notifications.entryFor(item.key) ? 0 : list.width;
+            // It no longer holds a place: the cards below come up at once, while it is still seen.
+            item.ListView.delayRemove = true;
+            item.height = 0;
+            away.start();
             list.queueResolve();
         }
         Component.onCompleted: {
+            item.expanded = item.opened;
             if (Notifications.takeFresh(key))
                 enter.start();
         }
         onYChanged: {
             // The layout moved this card (a card above arrived, left or changed height): keep it where it
             // was on screen and glide it to its place. Never during Reduce Motion, nor for the first
-            // placement of a new card.
-            if (!list.still && !item.removing && !isNaN(item.lastY) && item.lastY !== item.y)
+            // placement of a new card. One on its way out stays where it was.
+            if (item.removing)
+                item.held += item.lastY - item.y;
+            else if (!list.still && !isNaN(item.lastY) && item.lastY !== item.y)
                 glide.displace(item.lastY - item.y);
             item.lastY = item.y;
             list.bumpTick();
         }
         onOpacityChanged: list.bumpTick()
         onSlideChanged: list.bumpTick()
+        onLeaveChanged: list.bumpTick()
         onShiftChanged: list.bumpTick()
 
         transform: [
             Translate {
-                x: item.slide
-                y: item.shift
+                x: item.slide + item.leave * item.exit
+                y: item.shift + item.held
             }
         ]
+
+        // A card of a group that opens shows at its place while the cards below make room: whole at once, it stood over the one that
+        // had not left yet, text on text (VQ-066). A new notification has its own entrance, below.
+        ListView.onAdd: {
+            if (list.panel.glide && !enter.running)
+                reveal.start();
+        }
+
+        // retarget-ok: a card just made, which fades in once; nothing of it was on screen
+        NumberAnimation {
+            id: reveal
+            target: item
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: list.fadeDuration
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.curve
+        }
+
+        // retarget-ok: a card that leaves does it once, from where it is; the view lets it go at the end
+        ParallelAnimation {
+            id: away
+
+            onFinished: item.ListView.delayRemove = false
+
+            NumberAnimation {
+                target: item
+                property: "leave"
+                to: 1
+                duration: list.moveDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+
+            NumberAnimation {
+                target: item
+                property: "opacity"
+                to: 0
+                duration: list.fadeDuration
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.curve
+            }
+        }
 
         // A card moved again before it settled keeps its speed (Glide: a spring, audit B-17); a bezier restarted on each
         // layout change made the cards below stall and set off again when notifications came faster than the motion.
@@ -823,7 +785,7 @@ ListView {
             readonly property bool hovered: rowHover.hovered
             readonly property bool live: item.nid >= 0
 
-            width: item.width - list.panel.gutter
+            width: item.width - list.panel.gutter - list.panel.ringRoom
             height: rowLoader.height
             activeFocusOnTab: true
             Accessible.role: Accessible.ListItem
@@ -864,7 +826,7 @@ ListView {
 
             onActiveFocusChanged: {
                 if (activeFocus)
-                    list.positionViewAtIndex(item.index, ListView.Contain);
+                    list.bring(item.index);
             }
 
             HoverHandler {
@@ -912,13 +874,7 @@ ListView {
                     }
                 }
 
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.duration(Tokens.motionFast)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.curve
-                    }
-                }
+                HoverFade on opacity {}
 
                 HoverHandler {
                     id: closeHover
@@ -1024,16 +980,21 @@ ListView {
                         // The header of an opened group: the app's name, its Counter (R-4.8.5: Pastille -> Compteur) and, while the
                         // pointer is over the group or the keyboard focus is on them, Show Less and Clear All.
                         Item {
+                            id: groupHead
                             visible: item.headCount > 1 && !item.collapsed
                             width: parent.width
-                            height: visible ? Math.max(clearGroup.height, showLess.implicitHeight) : 0
+                            height: visible ? Tokens.controlButtonHeight : 0
+                            readonly property bool actionsShown: (showLess.visible && showLess.opacity > 0) || (clearGroup.visible && clearGroup.opacity > 0)
 
                             Row {
                                 height: parent.height
                                 spacing: Tokens.spacingSm
 
-                                Text {
+                                // While the buttons show, a long name ends before them (R-8.5: the whole of it in the tooltip).
+                                ElidedText {
+                                    objectName: "groupName"
                                     anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.min(implicitWidth, Math.max(0, groupHead.width - groupCounter.width - Tokens.spacingSm - (groupHead.actionsShown ? groupActions.width + Tokens.spacingSm : 0)))
                                     text: Notifications.groupLabel(item.appName)
                                     textFormat: Text.PlainText
                                     color: Appearance.colors.text
@@ -1044,6 +1005,7 @@ ListView {
 
                                 // The Counter: how many notifications the group holds, on a capsule of the fill.
                                 Rectangle {
+                                    id: groupCounter
                                     objectName: "groupCounter"
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: item.headCount > 1
@@ -1068,16 +1030,17 @@ ListView {
                             }
 
                             Row {
+                                id: groupActions
+                                objectName: "groupActions"
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: Tokens.spacingSm
 
                                 Button {
                                     id: showLess
-                                    anchors.verticalCenter: parent.verticalCenter
                                     visible: item.expanded && item.headCount > Notifications.groupCollapsed
                                     opacity: item.groupHot || activeFocus ? 1 : 0
-                                    capsule: true
+                                    push: true
                                     text: qsTr("Show Less")
                                     Component.onCompleted: item.showLessCtl = showLess
                                     onVisibleChanged: list.queueResolve()
@@ -1101,17 +1064,30 @@ ListView {
                                     }
                                 }
 
-                                GroupClear {
+                                Button {
                                     id: clearGroup
-                                    anchors.verticalCenter: parent.verticalCenter
                                     // A single notification has only its own x: Clear All needs a group.
                                     visible: item.headCount > 1
-                                    active: item.groupHot
-                                    gate: () => item.actable(clearGroup)
+                                    opacity: item.groupHot || activeFocus ? 1 : 0
+                                    push: true
+                                    text: qsTr("Clear All")
                                     Component.onCompleted: item.clearGroupCtl = clearGroup
                                     onVisibleChanged: list.queueResolve()
-                                    text: qsTr("Clear All")
-                                    onClicked: item.clearCard(true, false)
+                                    onClicked: {
+                                        if (!item.actable(clearGroup)) {
+                                            list.queueResolve();
+                                            return;
+                                        }
+                                        item.clearCard(true, false);
+                                    }
+
+                                    Behavior on opacity {
+                                        NumberAnimation {
+                                            duration: Appearance.duration(Tokens.motionFast)
+                                            easing.type: Easing.BezierSpline
+                                            easing.bezierCurve: Appearance.curve
+                                        }
+                                    }
                                 }
                             }
                         }

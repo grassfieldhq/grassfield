@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "../../apps/passwords/qml" as Passwords
+import "rings.js" as Rings
 
 // Grassfield Passwords' window (apps/passwords/qml, docs/specs/passwords.md) with a fake backend: the list and the search, a password that stays hidden until the
 // backend gives it, a refusal said in words, the sheets, the import and the export, and what a locked, absent or empty Vault says. The backend's own logic has its
@@ -461,6 +462,8 @@ TestCase {
         const sheet = testCase.opened("importSheet");
         const rows = findChild(sheet, "planRows");
         compare(rows.count, 5);
+        rows.forceActiveFocus(Qt.TabFocusReason);
+        compare(Rings.wrong(sheet), "", "the plan's ring, which the list cut whole (VQ-075)");
         compare(sheet.title, "Import 2 Passwords?");
         verify(sheet.message.includes("2 one-time codes added."), sheet.message);
         compare([0, 1, 2, 3, 4].map(i => findChild(rows.itemAtIndex(i), "what").text), ["Password changed", "Added, code added", "Not a website", "Code added", "Already there, a code is there already and stays: not compared"]);

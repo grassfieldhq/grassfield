@@ -80,7 +80,7 @@ Item {
         root.setZoom(1);
     }
 
-    Flickable {
+    Flickable {  // focus-ok: one picture, no control
         id: flick
         anchors.fill: parent
         clip: true

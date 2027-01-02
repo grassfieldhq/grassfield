@@ -59,7 +59,7 @@ Window {
         return w + Math.max(0, n - 1) * tools.spacing;
     }
     readonly property real searchExtra: searchBox.visible && viewerWin.searchOpen ? Tokens.previewSearchMinWidth - Tokens.toolbarGroupButtonWidth : 0
-    readonly property real toolbarRest: (sidebarGroup.visible ? sidebarGroup.width + Tokens.spacingMd : 0) + viewerWin.toolsClosedWidth + viewerWin.searchExtra + Tokens.spacingMd
+    readonly property real toolbarRest: (sidebarGroup.visible ? sidebarGroup.width + Tokens.windowItemsGap : 0) + viewerWin.toolsClosedWidth + viewerWin.searchExtra + Tokens.windowItemsGap
     // The capsule on the right (cahier des charges R-4.1.5) takes its room at the right end (toolbar.contentEnd).
     readonly property real toolbarNeed: toolbar.contentEnd + viewerWin.toolbarRest
     // The narrowest window: the toolbar with the lights in it (the sidebar hidden), so its items never overlap.
@@ -546,9 +546,9 @@ Window {
                 left: sidebarGroup.visible ? sidebarGroup.right : parent.left
                 // Without the sidebar toggle the title is the first item after the lights: it starts at the toolbar's
                 // contentStart, as every app's leading items do, not at the window's edge under them.
-                leftMargin: sidebarGroup.visible ? Tokens.spacingMd : toolbar.contentStart
+                leftMargin: sidebarGroup.visible ? Tokens.windowItemsGap : toolbar.contentStart
                 right: tools.left
-                rightMargin: Tokens.spacingMd
+                rightMargin: Tokens.windowItemsGap
                 verticalCenter: parent.verticalCenter
             }
             visible: width > 0
@@ -584,10 +584,10 @@ Window {
             objectName: "toolsRow"
             anchors {
                 right: parent.right
-                rightMargin: Tokens.spacingMd
+                rightMargin: Tokens.windowItemsInset
                 verticalCenter: parent.verticalCenter
             }
-            spacing: Tokens.spacingMd
+            spacing: Tokens.windowItemsGap
 
             ToolbarGroup {
                 visible: viewerWin.fileCount > 1
@@ -743,8 +743,8 @@ Window {
                 visible: viewerWin.view?.canSearch ?? false
                 // Open: its own width where the toolbar has it, else the room the other items leave (the title yields), never
                 // under preview.searchMinWidth (the window's minimum counts that much).
-                readonly property real spare: toolbar.width - (sidebarGroup.visible ? sidebarGroup.x + sidebarGroup.width + Tokens.spacingMd : toolbar.contentStart)
-                    - viewerWin.toolsClosedWidth - Tokens.spacingMd - (toolbar.contentEnd - Tokens.windowItemsInset)
+                readonly property real spare: toolbar.width - (sidebarGroup.visible ? sidebarGroup.x + sidebarGroup.width + Tokens.windowItemsGap : toolbar.contentStart)
+                    - viewerWin.toolsClosedWidth - Tokens.windowItemsGap - (toolbar.contentEnd - Tokens.windowItemsInset)
                 width: viewerWin.searchOpen ? Math.floor(Math.max(Tokens.previewSearchMinWidth, Math.min(Tokens.previewSearchWidth, Tokens.toolbarGroupButtonWidth + searchBox.spare))) : Tokens.toolbarGroupButtonWidth
                 height: Tokens.toolbarCapsule
 
@@ -948,7 +948,7 @@ Window {
                     right: parent.right
                     margins: Tokens.spacingSm
                     // Where the rows stood beside the floating panel of before: the window's inset, then the list's own.
-                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
+                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.sidebarInset
                     topMargin: panel.contentTop
                     // The picture plates leave the right gap to the scroll bar: the list runs to the panel's edge.
                     rightMargin: fileList.compact ? Tokens.spacingSm : 0
@@ -1117,7 +1117,7 @@ Window {
                     left: parent.left
                     right: parent.right
                     margins: Tokens.spacingSm
-                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm
+                    leftMargin: Tokens.windowSidebarPanelInset + Tokens.sidebarInset
                     rightMargin: 0
                 }
                 active: viewerWin.isPdf && viewerWin.view !== null

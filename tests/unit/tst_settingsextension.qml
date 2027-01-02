@@ -122,7 +122,7 @@ TestCase {
         compare(asked, 1);
     }
 
-    // Without the compiler: the tools are installed first, in Omarchy's terminal, with a command of the package's own.
+    // Without the compiler: the tools are installed first, in Omarchy's terminal behind its sheet.
     function test_missingTools() {
         const t = make("state=mismatch\nversion=v0.57.2\ntools=missing\n");
         t.page.repair();
@@ -133,8 +133,11 @@ TestCase {
         verify(find(t.page, "extensionState").subtitle.indexOf("Install them") > 0);
         const tools = find(t.page, "extensionTools");
         verify(tools.visible);
+        const asked = [];
+        t.page.setupRequested.connect(setup => asked.push(setup));
         tools.clicked();
-        compare(t.backend.launches, [["omarchy-launch-floating-terminal-with-presentation", Extension.INSTALL_TOOLS]]);
+        compare(asked, ["extension-tools"], "the sheet that says why a terminal opens (VQ-101)");
+        compare(t.backend.launches, [], "nothing starts before it");
         verify(find(t.page, "extensionRepair").visible, "then the repair");
     }
 

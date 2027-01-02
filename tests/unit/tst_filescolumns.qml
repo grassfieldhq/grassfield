@@ -3,6 +3,7 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 import "../../apps/files/qml"
+import "rings.js" as Rings
 
 // grassfield-files column view (apps/files/qml/ColumnView.qml) on a stand-in listing: a double-click opens a file, a
 // folder only with Cmd (Ctrl here: a new tab, as in the other views), since a plain click already shows a folder in the
@@ -610,6 +611,21 @@ TestCase {
         // Too wide for the view: as wide as it.
         fakeTab.app.setFolderView("file:///sandbox", {columnWidth: 5000});
         compare(first.width, columns.width);
+        fakeTab.app.widths = {};
+        fakeTab.viewsRevision++;
+        backToTheSandbox();
+    }
+
+    // The last column's edge, at the end of a strip wider than the view: the pointer takes it and its ring is whole (VQ-075).
+    function test_theEdgeOfTheLastColumnIsInView() {
+        tryVerify(() => rowNamed("note.txt") !== null, 2000, "the column is listed");
+        fakeTab.app.setFolderView("file:///sandbox", {columnWidth: 5000});
+        const edge = edgeOf(0);
+        tryVerify(() => edge.width > 0 && columns.columnAt(0).width === columns.width, 2000);
+        edge.forceActiveFocus(Qt.TabFocusReason);
+        tryVerify(() => Rings.wrong(columns) === "", 1000, "its ring");
+        const from = edge.mapToItem(columns, 0, 0).x;
+        verify(from + edge.width <= columns.width + 0.5, "its grip: " + from);
         fakeTab.app.widths = {};
         fakeTab.viewsRevision++;
         backToTheSandbox();

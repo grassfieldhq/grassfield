@@ -69,6 +69,11 @@ function gridSize(w, h, cellW, cellH) {
     return {cols: Math.max(1, Math.floor(w / cellW)), rows: Math.max(1, Math.floor(h / cellH))};
 }
 
+// The icon itself in its slot `r`: centred, `top` under the slot's upper edge (DesktopIcon.qml).
+function iconBox(r, size, top) {
+    return {x: r.x + (r.width - size) / 2, y: r.y + top, w: size, h: size};
+}
+
 // Top-left corner (px, relative to the work area) of a slot.
 function slotPos(col, row, areaW, cellW, cellH) {
     return {x: areaW - (col + 1) * cellW, y: row * cellH};

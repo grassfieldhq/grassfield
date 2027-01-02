@@ -294,6 +294,8 @@ Item {
             compare(findChild(card, "safeModeTryAgain").Accessible.name, "Try Again");
             compare(findChild(card, "safeModeLogOut").Accessible.name, "Log Out");
             compare(findChild(card, "safeModeSymbol").name, "exclamationmark-triangle", "the subject's symbol, never the Grassfield mark");
+            // VQ-059: its drawing begins where the title does.
+            compare(findChild(card, "safeModeSymbol").mapToItem(card, Tokens.panelAlertSymbolInset, 0).x, findChild(card, "safeModeTitle").mapToItem(card, 0, 0).x);
         }
 
         // Return (and Enter) is Try Again, the default button, wherever the keyboard is; Tab moves it between the buttons and

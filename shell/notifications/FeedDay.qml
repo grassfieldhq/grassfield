@@ -229,6 +229,7 @@ Item {
             Button {
                 id: whole
                 objectName: "dayOpen"
+                push: true // a capsule, as the cards' own (VQ-033)
                 text: qsTr("Open the Day")
                 onClicked: {
                     const at = whole.mapToItem(root, 0, whole.height);
@@ -241,6 +242,7 @@ Item {
                 id: words
                 objectName: "dayWords"
                 visible: Day.words
+                push: true
                 text: qsTr("Sum Up…", "a model of this computer says the day in a few words")
                 onClicked: {
                     Notifications.closeCenter();

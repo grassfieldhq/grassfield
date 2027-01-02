@@ -79,6 +79,10 @@ check-shell:
     python3 -I tests/ci/qmldir_types.py
     python3 -I tests/ci/ui_names.py --selftest
     python3 -I tests/ci/ui_names.py
+    python3 -I tests/ci/hover_rule.py --selftest
+    python3 -I tests/ci/hover_rule.py
+    python3 -I tests/ci/token_use.py --selftest
+    python3 -I tests/ci/token_use.py
     python3 -I tests/ci/typographic_apostrophes.py --selftest
     python3 -I tests/ci/typographic_apostrophes.py
     python3 -I tests/ci/desktop_names.py --selftest
@@ -100,6 +104,7 @@ check-shaders:
 # Gate I1: every visible string is in qsTr(); the fr catalog is current and complete.
 check-i18n:
     python3 -I scripts/dev/check-i18n.py --typography-selftest
+    python3 -I scripts/dev/check-i18n.py --contexts-selftest
     python3 -I scripts/dev/check-i18n.py
 
 # Regenerate translations/grassfield_fr.ts after adding or changing qsTr() strings.
@@ -111,13 +116,18 @@ check-inventory:
     python3 -I tests/ci/inventory.py
 
 # The gfc/1 table in ADR-0007 = the compositor code = what the shell reads; every qmldir change of Grassfield.Ui has a changelog line;
-# every file, token, setting and shortcut a specification names exists.
+# every file, token, setting and shortcut a specification names exists; what holds the packages back names what it must; and Connect, the
+# passkeys and the synchronisation of Passwords start nothing while they are off.
 check-contracts:
     python3 -I tests/ci/doc_refs.py
     python3 -I tests/ci/gfc_parity.py --selftest
     python3 -I tests/ci/gfc_parity.py
     python3 -I tests/ci/ui_api.py --selftest
     python3 -I tests/ci/ui_api.py
+    python3 -I tests/ci/hold_parity.py
+    python3 -I tests/ci/connect_off.py
+    python3 -I tests/ci/passkeys_off.py
+    python3 -I tests/ci/passwords_sync_off.py
 
 # A new secondary, danger, derived or faded text colour without a role in tests/visual/contrast-roles.json fails here, not
 # only in scripts/dev/test.sh (ADR-0039 step 0b).
@@ -136,7 +146,8 @@ check-contrast:
 # every drop target wears the drop ring (drop_rings.py); an interrupted motion goes on from where it is (retarget.py, ADR-0059);
 # every hairline and snap goes through PixelGrid with the window's ratio (pixel_grid.py, ADR-0073); the popover's tail and the
 # text fields are the shared components (components.py, UI audit of 2026-12-12, K5 and K6); a button is Button or ToolButton,
-# never drawn by hand (buttons.py, K3); what the arrows reach is said by a screen reader (spoken_selection.py, R-8.2).
+# never drawn by hand (buttons.py, K3); what the arrows reach is said by a screen reader (spoken_selection.py, R-8.2), and what the
+# keyboard reaches is in view (focus_in_view.py, VQ-074).
 check-literals:
     python3 -I tests/ci/qml_literals.py --selftest
     python3 -I tests/ci/qml_literals.py
@@ -160,6 +171,8 @@ check-literals:
     python3 -I tests/ci/buttons.py
     python3 -I tests/ci/spoken_selection.py --selftest
     python3 -I tests/ci/spoken_selection.py
+    python3 -I tests/ci/focus_in_view.py --selftest
+    python3 -I tests/ci/focus_in_view.py
     python3 -I tests/ci/line_heights.py --selftest
     python3 -I tests/ci/line_heights.py
     python3 -I tests/ci/type_roles.py --selftest

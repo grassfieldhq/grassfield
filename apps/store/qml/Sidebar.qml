@@ -43,7 +43,7 @@ FocusScope {
         anchors.fill: parent
         baseWidth: Tokens.storeSidebarWidth
         labels: root.items.map(i => i.title)
-        labelRoom: Tokens.storeSidebarLabelX + Tokens.spacingSm + Tokens.storeSidebarInset
+        labelRoom: Tokens.windowSidebarPanelInset + Tokens.storeSidebarLabelX + Tokens.spacingSm + Tokens.storeSidebarInset
     }
 
     UnifiedToolbar {
@@ -60,9 +60,9 @@ FocusScope {
     // 29-pt slot of the sidebar. Return searches (and asks the AUR, SR7), Down moves to the list, Escape clears
     // the field and, once it is empty, leaves it for the list (SR6: the field lets that Escape through to its host here).
     Item {
-        x: Tokens.storeSidebarInset
+        x: Tokens.windowSidebarPanelInset + Tokens.storeSidebarInset
         y: Tokens.storeSidebarSearchTop
-        width: parent.width - 2 * Tokens.storeSidebarInset
+        width: parent.width - x - Tokens.storeSidebarInset
         height: Tokens.storeSidebarSearchHeight
         Keys.onEscapePressed: event => {
             list.forceActiveFocus();
@@ -98,14 +98,15 @@ FocusScope {
     ListView {
         id: list
         // Room for the focus ring outside the rows, on every side (the list clips).
-        x: Tokens.storeSidebarInset - Tokens.controlFocusOutline
-        y: Tokens.storeSidebarListTop - Tokens.controlFocusOutline
-        width: parent.width - 2 * list.x
+        readonly property real ringRoom: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
+        x: Tokens.windowSidebarPanelInset + Tokens.storeSidebarInset - list.ringRoom
+        y: Tokens.storeSidebarListTop - list.ringRoom
+        width: parent.width - list.x - Tokens.storeSidebarInset + list.ringRoom
         height: parent.height - y - Tokens.spacingSm
-        topMargin: Tokens.controlFocusOutline
-        bottomMargin: Tokens.controlFocusOutline
-        leftMargin: Tokens.controlFocusOutline
-        rightMargin: Tokens.controlFocusOutline
+        topMargin: list.ringRoom
+        bottomMargin: list.ringRoom
+        leftMargin: list.ringRoom
+        rightMargin: list.ringRoom
         model: root.items
         spacing: 0
         clip: true
@@ -162,7 +163,7 @@ FocusScope {
             readonly property string header: row.index === 0 || (root.items[row.index - 1] || {}).group !== row.modelData.group
                                              ? root.groupTitle(row.modelData.group || "") : ""
 
-            width: ListView.view.width - 2 * Tokens.controlFocusOutline
+            width: ListView.view.width - 2 * list.ringRoom
             height: Tokens.storeSidebarRowHeight + (row.header !== "" ? Tokens.storeSidebarHeaderHeight : 0)
             Accessible.role: Accessible.ListItem
             Accessible.name: row.count > 0 ? qsTr("%1, %2").arg(row.modelData.title).arg(row.count) : row.modelData.title

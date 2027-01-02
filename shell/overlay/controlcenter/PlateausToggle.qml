@@ -11,7 +11,7 @@ ToggleTile {
 
     iconName: "overview"
     title: qsTr("Plateaus")
-    subtitle: Settings.windowsStages ? qsTr("On") : qsTr("Off")
+    subtitle: Settings.windowsStages ? qsTr("On") : qsTranslate("PlateausToggle", "Off")
     toggleOn: Settings.windowsStages
     available: StagesLink.available
     onToggled: Settings.setStagesEnabled(!Settings.windowsStages)

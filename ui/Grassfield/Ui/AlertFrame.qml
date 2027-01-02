@@ -39,6 +39,9 @@ FocusScope {
     readonly property real textInset: Tokens.panelAlertTextInset
     // The room a window leaves round the alert for its shadow.
     readonly property int shadowMargin: material.shadowMargin
+    // The alert as drawn, in its parent's coordinates: grown about its centre while it enters. What a host's blur region takes, as
+    // numbers: a region that follows an item hears neither the item's scale nor its parents' moves (VQ-063).
+    readonly property rect drawn: Qt.rect(root.x + root.width * (1 - root.scale) / 2, root.y + root.height * (1 - root.scale) / 2, root.width * root.scale, root.height * root.scale)
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073): the text's height has fractions, so the footer's place
     // and the frame's height are rounded up to whole device pixels (UI audit of 2026-12-12, P9).
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)

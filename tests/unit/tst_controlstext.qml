@@ -61,6 +61,13 @@ TestCase {
         }
     }
 
+    function read(path) {
+        const x = new XMLHttpRequest();
+        x.open("GET", Qt.resolvedUrl("../../" + path), false);
+        x.send();
+        return x.responseText;
+    }
+
     function init() {
         tc.clearedCount = 0;
         tc.modified = 0;
@@ -78,6 +85,22 @@ TestCase {
         compare(field.text, "ab");
         compare(field.Accessible.name, "Name");
         compare(field.Accessible.role, Accessible.EditableText);
+    }
+
+    // One placeholder colour for every field of an app's window (audit of January 2027, VQ-003: the password's was the darker secondary
+    // text beside a lighter one). The apps give it: the component's own default is the one the lock's checks hold.
+    function test_theAppsGiveThePasswordFieldTheSharedPlaceholder() {
+        for (const inWindow of [true, false]) {
+            Appearance.windowSurface = inWindow;
+            verify(Qt.colorEqual(Appearance.fieldPlaceholder, field.placeholderTextColor), "window " + inWindow);
+        }
+        Appearance.windowSurface = false;
+        for (const file of ["apps/passwords/qml/CodeSheet.qml", "apps/passwords/qml/EditSheet.qml", "apps/passwords/qml/DeviceFileSheet.qml", "apps/preview/qml/PdfView.qml"]) {
+            const blocks = read(file).split(/\bPasswordField \{/).slice(1);
+            verify(blocks.length > 0, file);
+            for (const b of blocks)
+                verify(/^[^{}]*\n\s*placeholderColor: Appearance\.fieldPlaceholder\n/.test(b), file);
+        }
     }
 
     function test_fieldNameFallsBackToThePlaceholder() {
@@ -413,7 +436,8 @@ TestCase {
         compare((text.match(new RegExp("\\b" + data.type + " \\{", "g")) ?? []).length, data.count, data.path + ": the shared " + data.type);
         verify(!/\bTextInput \{/.test(text), data.path + ": no text input of its own");
         verify(text.indexOf("Accessible.EditableText") < 0, data.path + ": the field's role is the shared field's");
-        verify(text.indexOf("desktopIconRenameFillOpacity") < 0, data.path + ": no fill of its own");
+        // Only the desktop's stands on the wallpaper: a whole ground, never the dark appearance's veil (A2, VQ-105).
+        compare(/fieldColor: Appearance\.colors\.windowBackground\n/.test(text), data.path === "shell/desktop/DesktopIcon.qml", data.path + ": its ground");
     }
 
     // The item as an untyped object: FieldFrame, RimmedCapsule and the sheet's leaving image are not types a test can name (the

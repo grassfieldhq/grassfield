@@ -16,6 +16,12 @@ Item {
     // ends at its end, any other is centred on its place.
     property var labels: []
 
+    // The labels dim with the slider, which dims itself (Appearance.dimsDisabled).
+    readonly property bool dimmed: {
+        void root.enabled;
+        return Appearance.dimsDisabled(control);
+    }
+
     signal moved(real value)
 
     implicitWidth: Tokens.settingsRowWideControlMinWidth
@@ -25,7 +31,7 @@ Item {
     // to keep a gap from the label before it. A label that does not fit whole between its neighbours and the track's ends is
     // not shown (the first and last come first, then the middle ones in order); the slider's own name and value still tell it.
     function layout(): void {
-        const gap = Tokens.settingsDockSliderLabelGap;
+        const gap = Tokens.settingsSliderLabelGap;
         const n = labelRepeater.count;
         const items = [];
         for (let i = 0; i < n; i++)
@@ -98,7 +104,7 @@ Item {
             y: control.height + Tokens.settingsDockSliderLabelGap
             textFormat: Text.PlainText
             text: modelData.text
-            color: Appearance.colors.text
+            color: Appearance.withAlpha(Appearance.colors.text, root.dimmed ? Tokens.materialDisabledOpacity : 1)
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize
             onWidthChanged: root.layout()

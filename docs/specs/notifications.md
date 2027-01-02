@@ -17,13 +17,16 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
 
 ## Le Fil and the banners (lot 6: cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4; docs/design-system.md 4.3, 8, 12.11)
 - **Banners** keep their behaviour: they come in from the right edge at the top right under the menu bar, their top where the
-  Feed's column starts (`notification.centerInset` below the bar), `notification.bannerWidth` wide, Mist of the notification
+  Feed's column starts (`notification.centerInset` below the bar; lower while the OSD's card or the menu bar's capsule hangs over their
+  column: `docs/specs/osd.md` O14, audit of January 2027, VQ-035), `notification.bannerWidth` wide, Mist of the notification
   class with the notification shadow, `radius.banner`; app icon at the leading edge, bold title, the sender's name before the time (below), body up to 4 lines (Body's line
   height, `typography.bodyLineHeight`; a longer body ends in an ellipsis and shows whole in the shared tooltip, `ElidedText`: UI
   audit of 2026-12-12, T7 and T11), relative
   time ("now", "2m ago") at the trailing edge. They stay 5 s (alerts stay until acted on), hovering pauses the expiry, a drag to
   the right dismisses, a round x shows on hover at the top-left corner, actions as equal-width capsules. Several stack with
-  `notification.bannerGap` between them. Entrance (section 8): from the right over `motion.panel` on the panel curve; the exit
+  `notification.bannerGap` between them, the newest first. **Nothing moves under the pointer** (VQ-086): while the pointer is on a banner, or
+  an answer is typed in it, a new one takes its place under it, and the ones above it wait with it instead of leaving by themselves
+  (`Notifications.lastHeld`; `tests/shell/banner_stack`). Entrance (section 8): from the right over `motion.panel` on the panel curve; the exit
   slides out to the right and fades over `motion.normal` (220 ms) on `motion.curveExit` while the slot closes on the move curve
   (`BannerStack.qml`, `exit` and `demote`; `tests/unit/tst_feedform.qml`); under Reduce Motion a fade in place within `motion.reducedMax`. Calm holds them back but critical ones and those of its
   allowed apps.
@@ -44,7 +47,7 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   `notification.headHeight` 48, growing with Text Size), there whenever the Feed is open. On it: "The Feed" (fr « Le Fil ») in
   the small heading (26/500, R-5.3.2: the Feed's own title; it ends in an ellipsis with its whole text as its
   accessible name when a translation and Text Size leave it no room, R-8.5); Calm's switch: the moon glyph, "Calm" written
-  beside it and a switch bound to `calm.on` (`Notifications.setCalm`; a Calm set "for 1 hour" or "until tomorrow" from Search,
+  beside it where the title keeps its whole name (the switch has it as its accessible name; audit of January 2027, VQ-005) and a switch bound to `calm.on` (`Notifications.setCalm`; a Calm set "for 1 hour" or "until tomorrow" from Search,
   or turned on by its schedule, keeps its deadline until the switch is flipped); and, while there are notifications, Clear All, a round x
   (`notification.titleCloseSize`) that clears every notification (`Notifications.clearAll`). The text sits on its own Mist, so
   it holds A2 over any wallpaper at every level: no ink is read from the backdrop any more (the title of before was drawn on the
@@ -76,19 +79,21 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   never showed (Calm, alert style None), since the Feed was last open; the clock's accessible name says it. Opening the Feed, or
   clearing the card, takes it away (`Notifications.missed`, in memory only).
 - **Undo**: after a Clear All (the head's or a group's) the head shows Undo beside its name for `notification.undoMs` (10 s, or
-  until the Feed closes); it, or `Ctrl+Z`, brings the cards back as cards of the past. The keyboard follows: from Clear All to
+  until the Feed closes), a capsule as every button of the Feed (`push`; so are Your Day's two: audit of January 2027, VQ-033); it, or
+  `Ctrl+Z`, brings the cards back as cards of the past. The keyboard follows: from Clear All to
   Undo and back.
 - **A repeated alert**: the same sender with the same words while its first banner still stands (one that stays) replaces that
   banner; each keeps its card in the Feed (`Notifications.dropRepeated`).
 - **An opened group**: every card; the first carries the group's header: the app's name (13/600), its Counter (R-4.8.5:
   Pastille → Compteur; a capsule of the fill with the count, accessible name "n notifications"), and, while the pointer is over
-  the group or the keyboard focus is on them, Show Less and Clear All, a capsule with its word (no x that grows into a pill).
+  the group or the keyboard focus is on them, Show Less and Clear All, two push buttons with their words (no x that grows into a pill); a long name ends before them (VQ-087).
   Clear All clears the group (a group of two or more only: a single notification has its own x).
 - **The clear model** (kept): hovering (or focusing) a card shows a small round x at its top-left corner (accessible name
   "Close", fr « Fermer »). A clear takes effect at once (history, "No notifications", the file; the empty Feed shows its
   Highlands scene, a low sun over quiet hills, above the sentence, owner decision Q-55); the column only animates it: the
-  cleared card (or every card of a cleared group) slides out to the right while it fades (`motion.normal`) and the cards below
-  slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Undo (while it shows), Calm, then Clear All, then what Your Day
+  cleared card (or every card of a cleared group) slides out to the right while it fades (`motion.normal`), as it was, and the cards
+  below and the widgets slide up with them; a card of a group that opens fades in at its place, and one that Show Less folds away fades
+  out there (VQ-066). Closing the column mid-animation never loses a clear. Keyboard: Tab reaches Undo (while it shows), Calm, then Clear All, then what Your Day
   holds, the field of timers, then each card, then its x, then the group controls, the widgets, Edit Widgets and the close circle (`CenterLogic.headStep`); Space or Return
   on the x clears; Delete or Backspace on a focused card clears it and focuses the next card (the card that now holds its slot;
   when the group has no card left to reveal, the group's new last card, else the next group's first card, else the previous
@@ -242,14 +247,15 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   `Feed.qml` (window, head, footer, widgets) + `FeedHead.qml` (the head) + `NotificationList.qml` (the cards); `NotificationContent.qml`; pure `Sanitizer.js`, `History.js`).
 - Clear model (NotificationList.qml): `clearCard(group, refocus)` commits to the model at once: `Notifications.clear(key)` or, for a
   group, `Notifications.clearKeys(Notifications.keysOf(app))` (a snapshot of the keys at the click: a same-app notification that arrives
-  later stays). The ListView animates the result: `remove` (the delegate's `slide` to the right + `opacity` to 0), `motion.normal`. The cards below glide by a visual offset: a delegate always sits at the
+  later stays). The delegate animates the result (`away`, `motion.normal`): `leave` takes it to the right by `exit` (0 for a card that is only folded away, whose entry is still there) while its opacity goes to 0. The view keeps it meanwhile (`ListView.delayRemove`) with no height, so the cards below come up at once, and `held` draws it where it was whatever the layout does. The view's own `remove` transition is not used: the next layout drops it (Qt 6.12), and the cleared card was gone at once (VQ-066; `tests/shell/feed_motion.sh`). The cards below glide by a visual offset: a delegate always sits at the
   layout position the view gives it (the model layout) and, when that `y` changes (a card above arrived, left, or changed height as "Show All" does), adds
   `old y - new y` to its `shift` (a `Translate`) and lets `shift` glide to 0 (`Glide`, a critically damped spring that keeps its velocity when the card is moved again on the way: audit B-17), so no transition can leave a final offset (the old `displaced`/`move`
-  transitions animated an absolute `y` to a target fixed at their start and left the cards below a "Show All" 36 px too low). A card that arrives while the column is open slides in from the right while it fades in (run by the delegate, `enter`, for keys flagged by `Notifications.takeFresh`; never a card that is merely revealed). Reduce Motion (macOS: slides become fades): nothing moves (the cards stay in place and only fade in or out, within `motionReducedMax` through `Appearance.duration`; the cards below jump to their new place). A delegate that left the model is disabled
-  (`ListView.onRemove`): no input, no focus. The footer glides with a `Behavior on y`. Blur regions follow through `list.motionTick` (bumped at most once per frame, `list.bumpTick`, however many cards moved: 200 sliding cards bumped it 600 times a frame and each bump re-read every region; a faded card's region is skipped without mapping it); a card's region is cut to the list viewport on all four sides and shrinks about its centre with the
+  transitions animated an absolute `y` to a target fixed at their start and left the cards below a "Show All" 36 px too low). A card that arrives while the column is open slides in from the right while it fades in (run by the delegate, `enter`, for keys flagged by `Notifications.takeFresh`; never a card that is merely revealed: that one fades in where it is, `reveal`). The widgets under the cards glide with them (`Feed.qml`, `areaGlide`), and the list takes all the room of the column, so that nothing on its way up is cut at its new end; only the part its cards fill takes the pointer (`filled`). Reduce Motion (slides become fades): nothing moves (the cards stay in place and only fade in or out, within `motionReducedMax` through `Appearance.duration`; the cards below jump to their new place). A delegate that left the model is disabled
+  (`ListView.onRemove`): no input, no focus. What stands above and below the list glides in the same way (`PlaceGlide`: the clock's card, the list itself, the widgets, the footer): a timer that goes, or Your Day that comes, moves the whole column as one (VQ-070). Blur regions follow through `list.motionTick` (bumped at most once per frame, `list.bumpTick`, however many cards moved: 200 sliding cards bumped it 600 times a frame and each bump re-read every region; a faded card's region is skipped without mapping it); a card's region is cut to the list viewport on all four sides and shrinks about its centre with the
   card's opacity, so the blur never outlives the glass. Surface records carry a unique id: Variants ignores and warns about equal values, and
   records of destroyed cards ({item: null}) were equal (163 464 "same value specified twice" lines for a 600-notification burst). The list is
-  `panel.gutter` (close size / 3 for the x that sticks out of the card's corner like the banner's, and the width of its keyboard ring, which the list would cut) wider and taller than the column.
+  `panel.gutter` (close size / 3 for the x that sticks out of the card's corner like the banner's, and the room of its keyboard ring, `panel.ringRoom`, which the list would cut) wider and taller than the column, and as much as that room wider at the
+  other side and under its last row; what takes the keyboard comes in view with it (`list.bring`, VQ-075; `tests/shell/whole_rings.sh`).
   Where the keyboard focus goes after a clear is the focus resolver's (below), read from the model AFTER the update. Hover over the group controls is counted per hover handler (card and the x that sticks
   out of it; `CenterLogic.hoverStep`), also decremented when a card is destroyed under the pointer.
   `Notifications.clearAll()` stays as the IPC test hook `clearAll()` only; the UI has no global Clear All. The IPC test hooks `invoke`, `clearAll` and
@@ -314,7 +320,7 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   and stays actionable while the sender keeps the notification alive. x / drag-dismiss calls `dismiss()` (sender told "dismissed"),
   the entry stays in the Center as non-actionable. A sender `CloseNotification` removes the entry. Invoking an action or the default
   click clears the entry unless `resident`. Max 5 banners visible; older ones wait in the queue, at most `Notifications.bannerQueueMax` (20; the oldest non-critical leaves the queue first, the entry stays in the Center). A banner pushed back into the queue by a newer one leaves as a dismissed one does (slide, fade, close) before its slot empties (audit B-11); at most 5 exits play at once. The stack (`BannerStack.qml`, inside the `Banners.qml` window) holds the cards `spacing.lg` from the screen's right edge and `BannerStack.sideRoom` (the notification shadow's reach, `shadow.notificationBlur`) inside the window's left side, so their shadow fades out inside the surface (UI audit of 2026-12-12, O10). It syncs once per event-loop turn, with its live rows indexed by key, and judges every banner's glass over the stack at rest (`restHeight`, audit B-02). A replacement (replaces_id) is one update per turn whatever properties changed (summary, body, actions, urgency, expire_timeout, image, app icon, app name; audit B-09, B-12): the banner takes the replacement's own timeout, one raised to critical shows through Quiet and stays, one lowered from critical under Quiet loses its banner; a replacement that changes nothing emits no signal from Quickshell and is not seen. The attached picture is drawn once into a Canvas the thumbnail's size, cropped and rounded, and the full picture is let go (audit B-19: Quickshell's image provider ignores the requested size).
-- Actions: first 3 non-default actions are buttons, the rest appear after "More" (inline expansion, not a menu). Shape: equal-width capsules 22 pt tall (`notification.actionHeight`), 8 pt apart (`spacing.sm`), under the text; the close badge is 20 pt.
+- Actions: first 3 non-default actions are buttons, the rest appear after "More" (inline expansion, not a menu). Shape: equal-width capsules 24 px tall (`notification.actionHeight`, the push button's height), 8 pt apart (`spacing.sm`), under the text; the close badge is 20 pt.
 - Click on a banner/row runs `default` and focuses a window of `desktop-entry` when one is open.
 - The Feed's column (Le Fil): separate full-screen transparent window (Esc and click outside the cards close, the menu bar strip stays clickable so the
   clock toggles it). Groups by app name, newest first. A group of two or more that is not opened shows its newest card (`notification.centerGroupCollapsed` 1, `Notifications.groupCollapsed`) with no header, and on the last card it shows the line "N more" (`NotificationList` delegate `collapsed`, `moreCount`; the stack of cards drawn behind the front one, `notification.stack*`, went in lot 6). The line is the group's Show All (accessible name "Show All (n)", Tab stop, Space or Return): it opens the group, which then shows every card with the header (app name, Counter, Show Less, Clear All) on the first. A click elsewhere on the card still runs its default action (the focus tests rely on the card's own action). The focus tests (`tests/shell/notif_center_list`, `notif_clear`) drive their scenes with groups of three collapsed cards (`Notifications.groupCollapsed = 3`; the focus invariant does not depend on the count) and scene 37 covers the product's groups. Every card, each widget

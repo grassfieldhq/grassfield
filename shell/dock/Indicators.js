@@ -142,6 +142,12 @@ function veilRect(iconX, iconY, iconSize, inset) {
     return {x: iconX - half, y: iconY - half, w: iconSize + 2 * half, h: iconSize + 2 * half};
 }
 
+// The veil's corner at `iconSize`: the token is the one at the default size, and it follows the icon as the icon's own corner does
+// (Geometry.metrics), so a small Dock's veil is not a disc nor a large one's nearly square.
+function veilRadius(radius, iconSize, defaultSize) {
+    return radius * iconSize / defaultSize;
+}
+
 // Remove from Dock (docs/design-system.md section 8: the icon dissolves into Mist, 220 ms on the exit curve; UI audit 2026-12-09
 // T5.4): the icon fades out over `normal` while a Mist veil rises behind it and goes with it (`veil`: its half to rise, its half to
 // go). Under Reduce Motion a fade of the icon alone within `reducedMax`, no veil. Nothing moves or grows: no burst, no "poof".

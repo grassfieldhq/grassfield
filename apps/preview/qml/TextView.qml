@@ -211,7 +211,7 @@ FocusScope {
     // The content has scrolled under the window's toolbar: the toolbar draws its rule (ADR-0039 D3, step 16).
     readonly property bool scrolled: root.chunked ? list.contentY > list.originY : flick.contentY > flick.originY
 
-    Flickable {
+    Flickable {  // focus-ok: one text, no control
         id: flick
         anchors.fill: parent
         visible: !root.chunked

@@ -40,6 +40,8 @@ var TERMINAL = {
     "osk-setup": "omarchy-pkg-add squeekboard",
     // Backups > Add a Place…: what reaches a shared folder, a WebDAV server or a cloud (ADR-0104 section 8).
     "rclone-setup": "omarchy-pkg-add rclone",
+    // Windows > Compositor Extension: what builds it.
+    "extension-tools": "omarchy-pkg-add cmake gcc make pkgconf hyprwayland-scanner lua wayland-protocols",
     // Updates > Firmware (audit 2, A11-41).
     "firmware": "omarchy-update-firmware",
     // Updates and Backups, while the computer runs from a snapshot (ADR-0105): Omarchy's restore of the system.

@@ -24,7 +24,7 @@ PopupMenu {
         {separator: true},
         // Settings > Menu Bar > Recent items "None" hides the submenu.
         ...(Settings.menubarRecentItems > 0 ? [{id: "recentMenu", text: qsTr("Recents"), submenu: RecentItems.menu()}, {separator: true}] : []),
-        {id: "forcequit", text: qsTr("Stop an App…")},
+        {id: "forcequit", text: qsTr("Stop an App…"), shortcut: SessionConfig.menuShortcut("Force Quit Applications", "SUPER + ALT + ESCAPE", qsTr("Super+Alt+Esc"))},
         {separator: true},
         {id: "sleep", text: qsTr("Sleep")},
         // Only where the computer can and it is set up (Settings > Battery).
@@ -32,7 +32,7 @@ PopupMenu {
         {id: "restart", text: qsTr("Restart…")},
         {id: "shutdown", text: qsTr("Shut Down…")},
         {separator: true},
-        {id: "lock", text: qsTr("Lock Screen"), shortcut: SessionConfig.menuShortcut("Lock screen", "SUPER + CTRL + Q", qsTr("Super+Ctrl+Q"))},
+        {id: "lock", text: qsTranslate("SystemMenu", "Lock Screen"), shortcut: SessionConfig.menuShortcut("Lock screen", "SUPER + CTRL + Q", qsTr("Super+Ctrl+Q"))},
         // Only where the lock offers it too: two accounts or more, and Grassfield's login screen (ADR-0096).
         ...(SessionState.changeUserOffered ? [{id: "changeuser", text: qsTr("Change User…")}] : []),
         {id: "logout", text: qsTr("Log Out…")}

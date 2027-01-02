@@ -87,7 +87,7 @@ Singleton {
             if (root.guarded("sign-in notification"))
                 return;
             const title = root.networkName !== "" ? qsTr("“%1” needs you to sign in").arg(root.networkName) : qsTr("This network needs you to sign in");
-            signInNotice.command = Model.signInNotice(title, qsTr("You have no internet until then. Click to open the network’s page."), qsTr("Open"));
+            signInNotice.command = Model.signInNotice(title, qsTr("You have no internet until then. Click to open the network’s page."), qsTranslate("Connectivity", "Open"));
             signInNotice.running = true;
         }
     }
@@ -118,7 +118,7 @@ Singleton {
             return qsTr("Wi-Fi is off");
         if (wifiConnected)
             return qsTr("Connected to %1").arg(wifiConnected.name);
-        return qsTr("Not connected");
+        return qsTranslate("Connectivity", "Not connected");
     }
 
     // Every radio change goes through the dev guard, whoever calls it (menu bar, Control Center).

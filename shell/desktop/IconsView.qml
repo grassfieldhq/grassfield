@@ -261,9 +261,9 @@ FocusScope {
     // Cell of an icon; empty for a name without a slot (a delegate can be re-evaluated while a rename
     // swaps the old name for the new one in the folder model).
     function rectOf(name: string): rect {
-        if (!Logic.placed(lay, name))
+        if (!Logic.placed(layWithMore, name))
             return Qt.rect(0, 0, 0, 0);
-        const s = Logic.slotPos(lay[name].col, lay[name].row, areaW, root.cellW, root.cellH);
+        const s = Logic.slotPos(layWithMore[name].col, layWithMore[name].row, areaW, root.cellW, root.cellH);
         // On whole device pixels: the icons and labels stay crisp at a fractional scale (UI audit 2026-11-05, LOW).
         const dpr = root.pixelRatio;
         return Qt.rect(PixelGrid.snap(leftInset + s.x, dpr), PixelGrid.snap(topInset + s.y, dpr), root.cellW, root.cellH);
@@ -291,7 +291,7 @@ FocusScope {
         case "archive":
             return qsTr("Archives");
         }
-        return qsTr("Other");
+        return qsTranslate("IconsView", "Other");
     }
 
     // Opens a group in place, or closes it; the cursor stays on its tile. The files that were selected in it are no longer.
@@ -315,6 +315,7 @@ FocusScope {
     }
 
     function openMore(): void {
+        announce(moreKey);
         Apps.openDetached(["gio", "open", files.dir]);
     }
 
@@ -385,9 +386,21 @@ FocusScope {
         renaming = name;
     }
 
+    // A folder's window in Files grows from its icon (owner decision Q-54, R-7.2; docs/specs/compositor.md, Sprout): the first one of
+    // several, for the compositor keeps one source per app. Another app that opens the folders fades in, as any window without a source.
     function openNames(names: var): void {
+        const first = names.find(n => Logic.isVolume(n) || files.isDir(n));
+        if (first !== undefined)
+            announce(first);
         for (const n of names)
             files.open(n);
+    }
+
+    function announce(name: string): void {
+        const mon = root.screen ? Compositor.monitorByName(root.screen.name) : null;
+        const box = Logic.placed(layWithMore, name) ? Logic.iconBox(rectOf(name), root.iconSize, 2 * Tokens.spacingXs) : null;
+        if (mon && box)
+            Compositor.announceFrom("org.grassfield.Files", "", {x: mon.x + box.x, y: mon.y + box.y, w: box.w, h: box.h});
     }
 
     // Context menu: a PopupWindow anchored to the desktop surface with a grab (ADR-0012). The compositor

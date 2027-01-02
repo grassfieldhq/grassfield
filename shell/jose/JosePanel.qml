@@ -38,6 +38,8 @@ FocusScope {
 
     readonly property bool overflows: !root.home && Tokens.joseHeadHeight + said.implicitHeight + Tokens.spacingMd + root.footHeight > root.tallest
 
+    // How far the conversation has come in, once the welcome is gone.
+    readonly property real came: Math.max(0, 1 - 2 * welcome.stay)
     // From the welcome to a conversation it grows; a text that comes line by line is followed at once.
     property real shown: root.wanted
     Behavior on shown {
@@ -198,10 +200,13 @@ FocusScope {
         gives: drop
         still: root.listening
         doing: root.doing
-        opacity: root.home ? 1 : 0
-        visible: opacity > 0
+        // It is gone before the conversation comes, in the time of one fade: together they were text on text (VQ-069). Back from a
+        // conversation, which is cleared at once, it takes the whole fade.
+        property real stay: root.home ? 1 : 0
+        opacity: root.home ? stay : Math.max(0, 2 * stay - 1)
+        visible: stay > 0
         enabled: root.home
-        Behavior on opacity {
+        Behavior on stay {
             NumberAnimation {
                 duration: Appearance.reduceMotion ? Tokens.motionReducedMax : Tokens.motionFast
                 easing.type: Easing.BezierSpline
@@ -234,6 +239,7 @@ FocusScope {
         width: parent.width
         height: Tokens.joseHeadHeight
         visible: !root.home
+        opacity: root.came
 
         // Her face, and her name beside it (Q-195): José, whoever answers. Which model that is, and how to change it, are in Settings and never here (Q-193).
         JosePortrait {
@@ -324,6 +330,7 @@ FocusScope {
         contentHeight: said.implicitHeight + Tokens.spacingMd
         clip: true
         visible: !root.home
+        opacity: root.came
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
         onMovementStarted: root.follows = false
@@ -334,6 +341,10 @@ FocusScope {
             Qt.callLater(root.toLast);
         }
         onHeightChanged: Qt.callLater(root.toLast)
+
+        FocusInView {
+            view: talk
+        }
 
         Column {
             id: said
@@ -444,7 +455,7 @@ FocusScope {
                     // A text that goes to a service.
                     outward: entry !== null && entry.id === "send"
                     byReturn: true
-                    text: entry === null ? "" : Jose.copied && entry.id === Jose.copiedBy ? qsTr("Copied") : entry.text
+                    text: entry === null ? "" : Jose.copied && entry.id === Jose.copiedBy ? qsTranslate("JosePanel", "Copied") : entry.text
                     // What Return presses while nothing is typed.
                     primary: index === 0 && root.lead !== null && field.text.trim() === ""
                     // Where it would go may have closed since the answer.
@@ -463,7 +474,7 @@ FocusScope {
                 objectName: "joseCopy"
                 compact: true
                 iconName: Jose.copied && Jose.copiedBy === "copy" ? "checkmark" : "copy"
-                accessibleName: Jose.copied && Jose.copiedBy === "copy" ? qsTr("Copied") : Jose.words.copy
+                accessibleName: Jose.copied && Jose.copiedBy === "copy" ? qsTranslate("JosePanel", "Copied") : Jose.words.copy
                 onClicked: Jose.run("copy")
             }
 
@@ -771,11 +782,10 @@ FocusScope {
                 radius: height / 2
                 color: round.filled ? Appearance.colors.selection : "transparent"
 
-                Rectangle {
-                    anchors.fill: parent
+                HoverInk {
                     radius: height / 2
-                    color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                    visible: round.hovered
+                    hovered: round.hovered
+                    pressed: round.down
                 }
                 FocusRing {
                     visible: round.visualFocus

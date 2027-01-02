@@ -290,9 +290,8 @@ FocusScope {
 
     ListView {
         id: list
-        // FocusRing.outset
         property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
-        readonly property real ringRoom: PixelGrid.stroke(Tokens.controlFocusOutline, list.pixelRatio) + PixelGrid.stroke(Tokens.controlFocusGap, list.pixelRatio)
+        readonly property real ringRoom: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, list.pixelRatio)
         anchors.fill: parent
         anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - list.ringRoom
         // Room for the whole focus ring outside the rows, its gap too, on every side (the list clips): the rows stand where they did.

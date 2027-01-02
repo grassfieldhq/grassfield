@@ -95,8 +95,11 @@ Singleton {
     readonly property string percentText: BatteryLogic.percentText(percent)
     readonly property string glyphName: BatteryLogic.glyphName(percent, state, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent)
     readonly property string spoken: present ? BatteryLogic.spoken(percent, state, device.timeToEmpty, device.timeToFull, UPower.onBattery, Tokens.batteryLowPercent, Tokens.batteryCriticalPercent) : ""
-    // Second line of the module, e.g. "Power Adapter · 1:12 until full": where the power comes from, then the state.
+    // Second line of the module, e.g. "Power Adapter · 1:12 until full": where the power comes from, then the state; "On battery" alone,
+    // which says both.
     readonly property string description: {
+        if (BatteryLogic.saysSource(stateText))
+            return stateText;
         const sourceText = source === "adapter" ? qsTr("Power Adapter") : qsTr("Battery");
         return stateText !== "" ? qsTr("%1 · %2", "where the power comes from, then the battery's state").arg(sourceText).arg(stateText) : sourceText;
     }

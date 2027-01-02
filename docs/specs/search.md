@@ -112,16 +112,17 @@ Settings > Search > Commands.
 - The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). What only a clipboard row shows (its page or picture, its app's badge, its two buttons) is made for a clipboard row alone: on every row it was half of the cost of a search's list. The panel's height glides, its legibility floor judged over its height at rest.
 - Rows (lot 5, cahier § 6.6, `docs/design-system.md` § 12.8): one row per result; **the first row of each group draws the
   group's header above itself**: the group's title in 13/600 (`typography.headlineSize`, `typography.titleWeight`) in the
-  secondary text colour, level with the icons, in a band `search.groupHeaderHeight` 32 tall (the text on its bottom, `spacing.xs`
+  text colour (`docs/design-system.md` § 12.21), level with the icons, in a band `search.groupHeaderHeight` 32 tall (the text on its bottom, `spacing.xs`
   above the row), an accessible Heading; each row also says its group (its accessible description). The headers are a role of
   the keyed rows (`header`, `KeyedRows.headers`), so the row index stays the result index: Page Down and Page Up move between
   the groups as before and bring a group's header to the top with its first row, `status()` reports the groups, the list scrolls
   to its top while the selected row is in the first screenful (`KeyedRows.rowBottom`). The Clipboard view has no headers (its
   field says "Clipboard"). The rows are in the type scale (UI audit 5.7: they were 63 tall in 17 / 15): the title in the body role
   (`search.titleSize` ref `typography.bodySize`, 13) and its line in the callout role (`search.subtitleSize` ref
-  `typography.calloutSize`, 12), `search.rowHeight` 48 tall (two lines at Text Size 1.3 with `spacing.xs` above and below), the
+  `typography.calloutSize`, 12), `search.rowHeight` 48 tall (two lines at Text Size 1.3 with `spacing.xs` above and below; in every density its two lines keep that room,
+  so 42 in Compact and 38 in Dense, where 36 put them under the selection ring: audit of January 2027, VQ-030), the
   36 icon tile `search.rowIconInset` 24 and the text `search.rowTextInset` 72 from the panel's edge (each `spacing.md` past the
-  one before); the selected row `search.rowInset` = `spacing.md` from the panel sides, its corner nested in the panel's
+  one before, so the text follows the tile when a density makes it smaller); the selected row `search.rowInset` = `spacing.md` from the panel sides, its corner nested in the panel's
   (`search.rowRadius` = `search.panelRadius` − `search.rowInset`, 6), a neutral fill (`colors.fill` at `search.selectionFillOpacity`, ordinary text colours, inside the A2
   material fill overlay) with the one selection ring inside its edge (Grassfield.Ui's `SelectionRing`, `inside`; `search.selectionRingWidth`, ref
   `selection.ringWidth`, in

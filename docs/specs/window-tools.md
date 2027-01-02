@@ -30,7 +30,8 @@ for the window** (ADR-0079 section 4: Wayland gives no way to do so).
 - **WT12.** A new one is `miniature.side` (320) on its longer side, in the shape of what it shows, at the bottom right of the window's
   display, above the Dock and above the others. It is dragged anywhere on a display, or to another one; the wheel over it and its
   buttons **Smaller** and **Larger** change its size between `miniature.sideMin` and `miniature.sideMax`, the corner nearest to the display's
-  staying in place. Close is at its top left, on hover.
+  staying in place. Close is at its top left, on hover. Its blur comes from the layer rule
+  `gf-fading-blur`, over its shadow: at the first pixel the shadow was a halo round it (VQ-048).
 - **WT13.** A click brings the window forward, on its desktop.
 - **WT14.** It shows over the windows of every desktop, under a full-screen window (it then reads nothing) and under the Overview, Search and the menus.
   It takes no keyboard: Search and the menus open and close it.
@@ -38,7 +39,10 @@ for the window** (ADR-0079 section 4: Wayland gives no way to do so).
   window. Nothing is stored.
 - **WT16.** *Part of Window…* draws a frame over the window: a drag chooses the part at once; from the keyboard the arrows move the frame,
   Shift and the arrows resize it by `miniature.partStep`, Return opens it, Esc leaves. The part is kept as fractions of the window: it follows a resize.
-- **WT17.** The picture is the window's own, captured by Hyprland each time the window changes (`ScreencopyView`, live). P1 and P2 are
+- **WT17.** The picture is the window's own, captured by Hyprland (`ScreencopyView`). Hyprland copies it at the display's next frame,
+  changed or not, and drawing the copy is one more frame: asked for at once (`live`), it kept the display drawing for as long as a
+  miniature was open (VQ-054). So a miniature asks at most every `miniature.intervalMs` (20 pictures a second), and looks again every
+  `miniature.restIntervalMs` at a window that rests, so the last change shows within a second (`tests/shell/miniature_rest.sh`). P1 and P2 are
   measured with 3 open (`docs/testing/gates.md`): **not measured yet** (it needs a display).
 
 Code: `shell/services/Miniatures.qml` (which, where), `MiniaturesLogic.js` (the rules), `shell/miniature/` (the surfaces, layer

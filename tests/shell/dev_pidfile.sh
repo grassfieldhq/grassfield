@@ -52,6 +52,16 @@ printf '%s\n' "$victim" >"$tmp/empty.pid"
 printf '\n' >"$tmp/empty.pid.start"
 if dev_live_pid "$tmp/empty.pid" >/dev/null; then fail "empty start time counted as live"; else pass "empty start time is not live"; fi
 
+# 3d. An instance that is starting: hyprctl's answer is no JSON yet. It reads as "not listed" and the caller (set -e, pipefail) goes on.
+mkdir "$tmp/bin"
+printf '#!/bin/sh\ncat "%s/instances"\n' "$tmp" >"$tmp/bin/hyprctl"
+chmod +x "$tmp/bin/hyprctl"
+instance_of() { PATH=$tmp/bin:$PATH bash -c 'set -euo pipefail; . "$1"; line=$(dev_instance_of 42); echo "[$line]"' _ "$root/scripts/dev/pidfile.sh" 2>&1; }
+printf '[\n]\n]\n' >"$tmp/instances"
+if [[ $(instance_of) == "[]" ]]; then pass "a half written instance list reads as not listed"; else fail "a half written instance list: $(instance_of)"; fi
+printf '[{"instance":"abc_1_2","pid":42,"wl_socket":"wayland-9"}]\n' >"$tmp/instances"
+if [[ $(instance_of) == "[abc_1_2 wayland-9]" ]]; then pass "the instance and its socket are read"; else fail "the instance: $(instance_of)"; fi
+
 # 3c. Fails closed: without ps/pgrep on PATH nothing may be signalled.
 if (PATH=/nonexistent dev_may_signal "$victim"); then fail "signalling allowed without ps/pgrep"; else pass "no ps/pgrep: nothing may be signalled"; fi
 

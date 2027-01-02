@@ -203,13 +203,7 @@ Item {
             height: width
             opacity: root.hovered ? 1 : 0
 
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Appearance.duration(Tokens.motionFast)
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.curve
-                }
-            }
+            HoverFade on opacity {}
 
             Rectangle {
                 anchors.fill: parent

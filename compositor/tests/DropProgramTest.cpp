@@ -3,6 +3,7 @@
 // the checks' containers); skipped where there is none.
 
 #include "DropProgram.hpp"
+#include "core/Join.hpp"
 
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -78,11 +79,15 @@ namespace {
 
         // The drop at `place` on grey; the pixels, the first row the display's top.
         std::vector<Pixel> drawn(double place, GLuint picture) {
+            return drawn(shapeAt(WINDOW, 12, TILE, place), picture);
+        }
+
+        std::vector<Pixel> drawn(const Shape& shape, GLuint picture) {
             glBindFramebuffer(GL_FRAMEBUFFER, m_frame);
             glClearColor(GREY[0] / 255.F, GREY[1] / 255.F, GREY[2] / 255.F, 1.F);
             glClear(GL_COLOR_BUFFER_BIT);
             Frame frame;
-            frame.shape   = shapeAt(WINDOW, 12, TILE, place);
+            frame.shape   = shape;
             frame.window  = WINDOW;
             frame.picture = Picture{.texture = picture, .box = MONITOR};
             frame.look    = Look{.tint = {0, 0, 1}, .edge = {1, 1, 1}, .grain = {1, 1, 1}, .density = 1, .edgeAlpha = 0, .grainAlpha = 0, .saturation = 1, .shadow = 0};
@@ -93,7 +98,7 @@ namespace {
             m_program.draw(frame);
             std::vector<Pixel> out(static_cast<std::size_t>(WIDTH) * HEIGHT);
             glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, out.data());
-            EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR)) << place;
+            EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
             return out;
         }
 
@@ -156,6 +161,23 @@ TEST_F(DropProgram, LetsGoWithoutABead) {
     EXPECT_GT(before, 0);
     EXPECT_LE(width(broken), before);
     EXPECT_LE(width(broken + 0.01), before);
+}
+
+// The bridge between two windows that are being joined (core/Join.hpp): whole in its middle, closed by its own curve at both ends. Two sides
+// nearer than the reach of the melt ran into each other on their own, and the Mist ended where the drawing was cut.
+TEST_F(DropProgram, ABridgeEndsBeforeItsBounds) {
+    constexpr gf::tiling::Rect STILL{40, 20, 150, 260};
+    for (const double gap : {3.0, 6.0, 10.0, 14.0, 18.0, 22.0}) {
+        const gf::tiling::Rect moved{STILL.x + STILL.w + gap, 20, 150, 260};
+        const auto             shape  = gf::tiling::bridgeAt(STILL, moved, gf::tiling::JoinSide::Right);
+        const auto             pixels = drawn(shape, 0);
+        const auto&            b      = shape.bounds;
+        ASSERT_LT(b.h, STILL.h) << gap;
+        EXPECT_NE(at(pixels, b.x + (b.w / 2), b.y + (b.h / 2)), GREY) << gap;
+        for (const double y : {b.y + 1, b.y + b.h - 2})
+            for (int dx = 1; dx < b.w - 1; ++dx)
+                EXPECT_EQ(at(pixels, b.x + dx, y), GREY) << gap << ": " << dx << ", " << y - b.y;
+    }
 }
 
 TEST_F(DropProgram, HidesAWindowThatMayNotBeShown) {

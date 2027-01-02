@@ -142,19 +142,19 @@ TestCase {
         const fit = find(t.page.contentItem, i => i.accessibleName === "Fit" && i.picked !== undefined);
         verify(fit);
         verify(fit.visible);
-        // The group of the options: its left edge 170 right of the preview, which is 16 from the pane's edge, 4 under the top of
+        // The group of the options: its left edge 168 right of the preview, which starts where every pane's groups do (VQ-020), 4 under the top of
         // the groups (under the pane's heading).
         let group = fit;
         while (group && group.caption === undefined)
             group = group.parent;
         verify(group);
         const at = group.mapToItem(t.page.contentItem, 0, 0);
-        compare(at.x, Tokens.settingsWallpaperHeaderInset + Tokens.settingsWallpaperGroupX);
+        compare(at.x, Tokens.settingsContentMargin + Tokens.settingsWallpaperGroupX);
         compare(at.y, t.page.groupsTop + Tokens.settingsWallpaperHeaderTop);
-        compare(group.width, 508 - 2 * Tokens.settingsWallpaperHeaderInset - Tokens.settingsWallpaperGroupX);
+        compare(group.width, 508 - 2 * Tokens.settingsContentMargin - Tokens.settingsWallpaperGroupX);
         const preview = find(t.page.contentItem, i => i.width === Tokens.settingsWallpaperPreviewWidth && i.height === Tokens.settingsWallpaperPreviewHeight);
         verify(preview);
-        compare(preview.mapToItem(t.page.contentItem, 0, 0).x, Tokens.settingsWallpaperHeaderInset);
+        compare(preview.mapToItem(t.page.contentItem, 0, 0).x, Tokens.settingsContentMargin);
         // The line across the whole pane, under the preview or under the group's buttons, whichever ends lower (the fit has its own row).
         const line = find(t.page.contentItem, i => i.height === 1 && i.width === t.page.width);
         verify(line);
@@ -367,7 +367,7 @@ TestCase {
         mouseMove(tile, tile.width / 2, Tokens.settingsWallpaperTileHeight / 2);
         tryVerify(() => tile.hovered, 1000, "hovered");
         compare(tile.z, 1, "over its neighbours");
-        const plate = find(tile, i => i.objectName === "wallpaperHoverPlate");
+        const plate = find(tile, i => i.objectName === "hoverInk");
         verify(plate, "the hover plate");
         compare(plate.radius, Tokens.settingsWallpaperHoverRadius);
         tryCompare(plate, "opacity", 1, 1000);

@@ -505,7 +505,9 @@ PanelWindow {
         // Close, at the picture's top corner on the screen's inner side (toward the middle of the display); the actions are on the
         // outer side. The picture is never narrower than the two side by side (CaptureThumbs.leastPictureWidth).
         Item {
-            visible: hover.hovered && !swipe.active
+            visible: opacity > 0
+            opacity: hover.hovered && !swipe.active ? 1 : 0
+            HoverFade on opacity {}
             x: win.side === "right" ? Tokens.captureThumbnailInset : picture.width - width - Tokens.captureThumbnailInset
             y: Tokens.captureThumbnailInset
             width: Tokens.captureThumbnailButtonSize + 2 * Tokens.spacingXs
@@ -535,7 +537,9 @@ PanelWindow {
         Item {
             id: actions
 
-            visible: hover.hovered && !swipe.active && !win.isText
+            visible: opacity > 0
+            opacity: hover.hovered && !swipe.active && !win.isText ? 1 : 0
+            HoverFade on opacity {}
             width: buttons.implicitWidth + 2 * Tokens.spacingXs
             height: Tokens.captureThumbnailButtonSize + 2 * Tokens.spacingXs
             x: win.side === "right" ? picture.width - width - Tokens.captureThumbnailInset : Tokens.captureThumbnailInset

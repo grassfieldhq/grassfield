@@ -20,6 +20,11 @@
 # window, no PAM attempt. Without the announce the second burst and every later one are lost (the field stays filled
 # after the first Escape); with an announce made in the key path, each burst's only key is lost.
 #
+# LKR_LEAD_MS (150, at most 10000): how long each new keyboard is there before its key. A client asks for the keyboard when it appears, and a key
+# sent before Hyprland read that request is lost in any case: a computer without a graphics card, where one image takes seconds,
+# needs seconds here. The last line says the lead used: a pass with a longer one says nothing of a key that comes 150 ms after its
+# keyboard.
+#
 # Usage: tests/security/lock_keyboard_replaced.sh   (bare; NESTED only, GRASSFIELD_DEV=1 shell from nested-up.sh)
 # The nested session stays LOCKED afterwards (only a real password opens it, and PAM is suppressed): finish with
 # scripts/dev/nested-down.sh. Exit: 0 PASS, 1 FAIL, 2 environment, 3 SKIPPED (the session has a keyboard of its own, or
@@ -73,11 +78,14 @@ assert_no_pam() { # <when>
   fi
 }
 # The only typing paths: letters (and digits) only, or Escape alone. Each wtype run is a new keyboard device.
+lead=${LKR_LEAD_MS:-150}
+[[ $lead =~ ^[1-9][0-9]{2,4}$ ]] && ((lead >= 150 && lead <= 10000)) \
+  || { echo "lock_keyboard_replaced: LKR_LEAD_MS is a number of milliseconds from 150 to 10000" >&2; exit 2; }
 type_letters() { # <word>
   [[ $# -eq 1 && $1 =~ ^[a-z0-9]+$ ]] || { echo "FATAL type_letters: refusing '$*'" >&2; exit 4; }
-  nested wtype -s 150 -d 15 "$1"
+  nested wtype -s "$lead" -d 15 "$1"
 }
-press_escape() { nested wtype -s 150 -k Escape; }
+press_escape() { nested wtype -s "$lead" -k Escape; }
 
 own=$(nestctl -j devices 2>/dev/null | jq -r '[.keyboards[]? | select(.name | test("virtual") | not)] | length')
 if [[ $own != 0 ]]; then
@@ -112,7 +120,16 @@ nestctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null 2>&1
 sleep 0.5
 type_letters control
 sleep 0.7
-if grep -q control "$typed"; then pass "setup: typing reaches the foot window while unlocked (control)"; else fail "setup: the control word did not reach foot; the leak check is meaningless"; fi
+# A letter may be there several times: between its press and its release a slow compositor lets the window's key repeat begin.
+if grep -qE '^c+o+n+t+r+o+l+$' "$typed"; then pass "setup: typing reaches the foot window while unlocked (control)"; else
+  fail "setup: the control word did not reach foot: no leak check would mean anything, stopped before the lock"
+  kill "$foot_pid" 2>/dev/null
+  echo "lock_keyboard_replaced: FAIL"
+  exit 1
+fi
+
+# What the window holds now, line ends left out: no letter may be added to it once the session is locked.
+before_lock=$(tr -d '\r\n' <"$typed")
 
 echo "lock lock -> $(ipc lock lock)"
 locked=""
@@ -135,7 +152,7 @@ burst() { # <label> <expected field> <command...>
   done
   assert_no_pam "$label"
   local leak=no
-  [[ $(tr -d '\r\n' <"$typed") == control ]] || leak=yes
+  [[ $(tr -d '\r\n' <"$typed") == "$before_lock" ]] || leak=yes
   local state
   state=$(ipc lock status)
   if [[ $got == "$want" && $leak == no && $state == locked ]] && compositor_locked; then
@@ -152,6 +169,6 @@ burst "burst 5 (z, replaced again)" filled type_letters z
 burst "burst 6 (Escape, replaced again)" empty press_escape
 
 kill "$foot_pid" 2>/dev/null
-if ((status == 0)); then echo "lock_keyboard_replaced: PASS"; else echo "lock_keyboard_replaced: FAIL"; fi
+if ((status == 0)); then echo "lock_keyboard_replaced: PASS (each keyboard $lead ms before its key)"; else echo "lock_keyboard_replaced: FAIL (each keyboard $lead ms before its key)"; fi
 echo "lock_keyboard_replaced: the nested session stays locked; finish with scripts/dev/nested-down.sh"
 exit "$status"

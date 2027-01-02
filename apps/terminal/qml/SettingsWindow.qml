@@ -105,20 +105,9 @@ Window {
             windowCorner: true
         }
 
-        // The control the keyboard has come to is in view.
-        Connections {
-            target: root
-
-            function onActiveFocusItemChanged(): void {
-                const item = root.activeFocusItem;
-                if (!item || !content.contains(content.mapFromItem(item, 0, 0)))
-                    return;
-                const top = item.mapToItem(page.contentItem, 0, 0).y - Tokens.spacingXl, bottom = top + item.height + 2 * Tokens.spacingXl;
-                if (top < page.contentY)
-                    page.contentY = Math.max(0, top);
-                else if (bottom > page.contentY + page.height)
-                    page.contentY = Math.min(page.contentHeight, bottom) - page.height;
-            }
+        FocusInView {
+            view: page
+            margin: Tokens.spacingXl
         }
 
         Column {

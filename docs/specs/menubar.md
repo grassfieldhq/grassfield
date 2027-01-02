@@ -75,6 +75,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      opens the same Window menu at the pointer (`AppMenus`, the plugin's `titlebar-menu` event, `docs/specs/compositor.md` FR4d), for that
      window alone, without the list of the other windows and with Close Window at its end. An application's own Window menu stays in the bar.
    - An application that exports a Window menu of its own (LibreOffice, KDE's; found by its title in the application's language, `StatusLogic.windowMenuAt`) keeps it, and Grassfield's commands stand at its end after a line (`BridgeMenu.joined`, in the overflow menu too): never two menus of one name.
+   - An application without one gets Grassfield's Window title after its menus, before its Help when that is the last of them (`StatusLogic.helpIsLast`, by its title in the application's language; VQ-090): Help ends the titles.
    - Shortcut text comes from one table in `AppMenuModel.qml` that mirrors `config/hypr/grassfield/bindings.lua` (SUPER+H Hide, SUPER+M Minimize, SUPER+ALT+F Zoom, SUPER+CTRL+F Full Screen). Update both together (`tst_appmenumodel.qml` compares them). A shortcut to which the person gave other keys (Settings > Keyboard, ADR-0097) shows those (`SessionConfig.menuShortcut`), and one switched off shows none.
 
    - With a popup open the keyboard focus leaves the app, so the "focused window" of an app is its most recently focused window.
@@ -112,7 +113,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
    - Held keys (ADR-0097, Sticky Keys): while a modifier key holds, its name stands left of the Input menu ("Shift", "Maj"; its symbol on an Apple keyboard), with a lock beside one that stays until it is pressed again; a click opens Accessibility > Keyboard. From the plugin's `keys-held` event (`shell/platform/StickyKeys.qml`); nothing without the option. Tests: `tests/unit/tst_stickykeys.qml`.
    - José (`menubar.showJose`, default true; Settings > Menu Bar; ADR-0123, `docs/specs/jose.md` section 1): her symbol (`jose`; ADR-0128), named "José", which opens her panel (popup kind `jose`), with the horizon line under it while an answer
      is awaited and the words "Answer ready" beside it once one came with the panel folded. The symbol never gives way; "Answer ready" (key `joseready`) is the first thing that does. A file dropped on the symbol is given to her; held over it, it opens her panel (`docs/specs/jose.md` section 14). Test: `tests/shell/menubar_jose.sh`.
-   - Search (macOS shows the Spotlight magnifier by default): a magnifier that toggles Search, lit while Search is open, hidden by `menubar.showSearch` (default true; same Settings group). It is not a menu: it does not take part in hover tracking.
+   - Search (macOS shows the Spotlight magnifier by default): a magnifier that toggles Search, lit while Search is open, on the display it is on only (VQ-053; `tests/shell/menubar_displays.sh`), hidden by `menubar.showSearch` (default true; same Settings group). It is not a menu: it does not take part in hover tracking.
    - Screen recording (ADR-0045 OC-1; docs/specs/system-dialogs.md "Screen recording" SC15): while `grassfield-capture`
      records (its state through `CaptureState`), a stop item left of the screen-sharing indicator: the `record-stop` glyph and
      the elapsed time (m:ss, h:mm:ss from an hour, tabular figures). A click stops the recording (the helper's `stop`, as
@@ -142,7 +143,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      wide, on Grassfield.Ui's one popover form, `Popover`, as Now Playing: the panel class at the menu's elevation,
      `radius.popover`, docs/design-system.md section 12.10; it hangs `popover.tailHeight` under the bar, right-aligned on the
      item, and its tail rises from its top edge to the bar's foot under the item's centre, `tipX` in the payload, kept clear
-     of the corners; the Overlay's blur region takes the corner, `PopupKinds.blurCorner`, and the tail as a region of its own;
+     of the corners; the Overlay's blur region takes the corner, `PopupKinds.blurCorner`, and the tail's triangle row by row, `Popover.tailSteps`;
      tests `tst_overlayblur.qml`, `tst_glassclasses.qml`): the app's icon and name from its verified desktop entry, the title and subtitle as plain text, a bar
      (or the sweep) or the time, and the app's buttons (at most 3; a click sends the action and closes). The items are in the
      menu cycle and menu tracking. While the session is locked every item and the popover show "In Progress", the glyph and the
@@ -171,7 +172,8 @@ at the menus' corner `ongoing.capsuleRadius` (`radius.menu`, 12; never a pill, n
 leading edge under the item's leading edge, shifted only to stay within the bar's insets (`menubar.insetLeft`, `insetRight`),
 never centred (`Ongoing.js` `capsuleX`). It follows its item while it is shown: the item's place is read again whenever the item
 or its row moves, or its delegate is rebuilt (its word changes as the activity ends, and the items to its right come and go;
-`OngoingCapsule.reanchor`). It is as wide as its row needs, at least the item's own width, at most
+`OngoingCapsule.reanchor`), until it folds: it goes back from where it is, to where it came from, and its row keeps its width, cut at the
+drop's sides, while it does (VQ-073). It is as wide as its row needs, at least the item's own width, at most
 `ongoing.capsuleMaxWidth` (300, the popover's width; `capsuleWidth`). The row: the publishing app's icon (the desktop entry the
 bridge verified, `ongoing.capsuleIconSize` 20; the kind's symbol when redacted), the title in 13/600 (elided, its whole
 text in the shared tooltip while the pointer rests on the capsule, R-8.5), then the time or the percent in tabular figures

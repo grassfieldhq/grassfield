@@ -31,11 +31,15 @@ T.TextField {
     // In an app window the placeholder is a lighter grey than the typed text, which still holds 4.5:1 on every field
     // fill there (colors.fieldPlaceholder, UI audit 2026-11-05 U4); on glass it keeps the material's secondary text, and
     // Increase Contrast makes it the text colour (textSecondary then is).
-    placeholderTextColor: Appearance.windowSurface && !Appearance.increaseContrast ? Appearance.colors.fieldPlaceholder : Appearance.colors.textSecondary
+    placeholderTextColor: Appearance.fieldPlaceholder
+    // A share of that colour (SearchField, in the toolbar of a window in the background).
+    property real placeholderOpacity: 1
     selectionColor: Appearance.highlight
     selectedTextColor: Appearance.highlightText
     font.family: Appearance.fontFamily
     font.pixelSize: Tokens.typographyBodySize
+    // A hidden password: half a dot between two dots (PasswordField). Not while empty: the placeholder is drawn in this font.
+    font.letterSpacing: root.echoMode === TextInput.Password && root.length > 0 ? Tokens.controlPasswordDotGap : 0
     // Read-only while hidden or disabled: the accessibility text write (SetTextContents, InsertText) is refused with the keys. A
     // field that sets readOnly itself replaces this default (a read-only field is read-only whatever its state).
     readOnly: !root.visible || !root.enabled
@@ -78,6 +82,7 @@ T.TextField {
         text: root.placeholderText
         font: root.font
         color: root.placeholderTextColor
+        opacity: root.placeholderOpacity
         verticalAlignment: root.verticalAlignment
         horizontalAlignment: root.horizontalAlignment
         elide: Text.ElideRight

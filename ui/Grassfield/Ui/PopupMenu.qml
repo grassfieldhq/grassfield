@@ -448,8 +448,8 @@ FocusScope {
         }
     }
 
-    // The menu's Mist as drawn, for a piece of it outside the shape (the Dock menu's tail).
-    readonly property color glassFill: material.fillColor
+    // False: the host draws the menu's Mist itself, in one shape with a tail (the Dock's menu).
+    property alias surfaceDrawn: material.visible
 
     // The menu class, radius 12, rows 24 (docs/design-system.md sections 4.3 and 12.6); its shadow by class (section 7).
     Material {

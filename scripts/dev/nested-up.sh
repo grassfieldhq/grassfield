@@ -97,7 +97,7 @@ for _ in $(seq 1 100); do
     rm -f "$dev/nested.pid" "$dev/nested.pid.start"
     exit 1
   fi
-  line=$(hyprctl instances -j | jq -r --argjson p "$pid" '.[] | select(.pid == $p) | "\(.instance) \(.wl_socket)"')
+  line=$(dev_instance_of "$pid")
   if [[ -n $line ]]; then
     read -r sig sock <<<"$line"
     break

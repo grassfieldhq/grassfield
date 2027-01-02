@@ -28,11 +28,14 @@ MenuSeparator 1.0 MenuSeparator.qml
 PopupMenu 1.0 PopupMenu.qml
 Slider 1.0 Slider.qml
 Toggle 1.0 Toggle.qml
+HoverInk 1.0 HoverInk.qml
+HoverFade 1.0 HoverFade.qml
 Tooltip 1.0 Tooltip.qml
 ElidedText 1.0 ElidedText.qml
 Button 1.0 Button.qml
 FocusRing 1.0 FocusRing.qml
 FocusGuard 1.0 FocusGuard.qml
+FocusInView 1.0 FocusInView.qml
 KeyFocus 1.0 KeyFocus.qml
 ActivationKeys 1.0 ActivationKeys.js
 ToolButton 1.0 ToolButton.qml
@@ -97,6 +100,7 @@ AppVolumeRow 1.0 AppVolumeRow.qml
 AlertButtons 1.0 AlertButtons.qml
 AnswerGuard 1.0 AnswerGuard.qml
 AlertDetails 1.0 AlertDetails.qml
+AlertSymbol 1.0 AlertSymbol.qml
 DropRing 1.0 DropRing.qml
 SelectionRing 1.0 SelectionRing.qml
 SectionHeader 1.0 SectionHeader.qml
@@ -107,7 +111,6 @@ internal WindowGlyph WindowGlyph.qml
 internal AppIconFallback AppIconFallback.qml
 internal IconSoftware IconSoftware.qml
 internal FieldFrame FieldFrame.qml
-internal HoverInk HoverInk.qml
 internal HitRoom HitRoom.qml
 internal StateScene StateScene.qml
 internal TextMenuPopup TextMenuPopup.qml

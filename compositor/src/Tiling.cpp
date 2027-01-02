@@ -14,6 +14,7 @@
 #include "core/DesktopFocus.hpp"
 #include "core/Minimize.hpp"
 #include "core/TitlebarLayout.hpp"
+#include "core/TopClamp.hpp"
 
 #include <hyprland/src/config/shared/actions/ConfigActions.hpp>
 #include "HyprCompat.hpp"
@@ -216,6 +217,7 @@ namespace gf::tiler {
             std::vector<uint64_t>             chromeMembers;   // step 6e (D73): the members whose titlebars were last made to follow
             std::vector<uint64_t>             backInReach;     // windows that left a Split View, their titlebar not in reach yet (locked, hidden)
             std::vector<PHLWINDOWREF>         fitting;         // Free windows moved to another output's Desktop: fitted once Hyprland placed them
+            std::vector<PHLWINDOWREF>         grown;           // windows whose app's least height grew: their titlebar held below the menu bar (FR56)
             std::unordered_map<uint64_t, tiling::DeskPlace> lastDesk; // the Desktop each window was last on (core fitsOnMove)
             std::unordered_map<uint64_t, SAway> away;          // windows brought inside after their output went away
             std::vector<PHLWINDOWREF>         arrived;         // windows of a Desktop that moved to another output (settleArrived)
@@ -399,6 +401,13 @@ namespace gf::tiler {
                 }
             }
             return c;
+        }
+
+        // The least height the app itself asks for its window: Hyprland's figure for a Wayland window has the top of the app's shadow in it.
+        double leastHeightOf(const PHLWINDOW& w) {
+            const auto xdg = gf::compat::isX11(w) ? nullptr : gf::compat::xdgSurface(w);
+            const auto top = xdg ? xdg->m_toplevel.lock() : nullptr;
+            return top ? top->layoutMinSize().y - xdg->m_current.geometry.y : constraintsOf(w).minH;
         }
 
         tiling::WindowFacts factsOf(const PHLWINDOW& w) {
@@ -591,8 +600,8 @@ namespace gf::tiler {
         // Owner report on 1.0.0-rc6: a window that lands on an output whose work area it does not fit is made to
         // fit it (core fitIntoArea), and its titlebar is never left under that output's menu bar (FR56: Hyprland keeps such a
         // window inside the output and bottom-aligned, which put its titlebar under the bar). `why` names the move in the log;
-        // `resize` false holds the titlebar below the menu bar only (the menu bar coming back resizes nothing). True when the
-        // window was moved or resized.
+        // `resize` false holds the titlebar below the menu bar only (the menu bar coming back resizes nothing), a window smaller than
+        // its app's least height getting that height first. True when the window was moved or resized.
         bool fitToOutput(const PHLWINDOW& w, std::string_view why, bool resize = true) {
             if (!g_layoutManager || !fitCandidate(w))
                 return false;
@@ -607,6 +616,8 @@ namespace gf::tiler {
                                           : std::nullopt;
             if (frame)
                 surface = toCBox(tiling::surfaceOf(*frame, band));
+            else if (!resize) // FR56: a new window fitted to the room there is may be smaller than its app lets it be
+                surface = toCBox(topclamp::withLeastHeight(toRect(now), leastHeightOf(w)));
             surface = gf::topClamp::belowMenuBar(w, surface, band);
             if (sameBox(surface, now))
                 return false;
@@ -1778,6 +1789,10 @@ namespace gf::tiler {
                 if (const auto w = moved.lock())
                     fitToOutput(w, "moved to another output's Desktop");
             }
+            for (const auto& grown : std::exchange(s.grown, {})) {
+                if (const auto w = grown.lock())
+                    fitToOutput(w, "made taller by its app's least height", false);
+            }
             if (std::exchange(s.holdPending, false))
                 holdUnderMenuBars();
             if (const auto rel = std::exchange(s.moveRelease, std::nullopt))
@@ -2624,6 +2639,7 @@ namespace gf::tiler {
         s.chromeMembers.clear();
         s.backInReach.clear();
         s.fitting.clear();
+        s.grown.clear();
         s.moveFrom = {};
         s.lastDesk.clear();
         s.away.clear();
@@ -2709,6 +2725,7 @@ namespace gf::tiler {
         s.moveRelease.reset();
         s.moveFrom = {};
         s.fitting.clear();
+        s.grown.clear();
         s.lastDesk.clear();
         s.away.clear();
         s.arrived.clear();
@@ -2930,6 +2947,14 @@ namespace gf::tiler {
         s.recheck = true; // Hyprland applies the key after this listener: Alt and Shift are read once it did
         scheduleAfter();
         return dismiss;
+    }
+
+    void holdGrown(const PHLWINDOW& w) {
+        auto& s = st();
+        if (!s.ready || !w)
+            return;
+        s.grown.emplace_back(w);
+        scheduleAfter();
     }
 
     bool tile(const PHLWINDOW& w, tiling::Place place, const PHLMONITOR& monitor, const std::optional<CBox>& before) {

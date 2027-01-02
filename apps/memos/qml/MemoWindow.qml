@@ -23,7 +23,8 @@ Window {
     // The registrar is there (Main.qml, kept up to date by src/main.cpp): the memo exports its menus.
     property bool globalMenu: false
     // ADR-0015 and ADR-0051 D-6: the window draws its own chrome; its xdg-toplevel tag is its memo tag (memo:<id>...), which
-    // the compositor's rules read (no plugin titlebar, the stored position). Set once, before the window maps.
+    // the compositor's rules read (no plugin titlebar, the stored position). Set before the window maps, then sent again with a new size
+    // (applyCollapse) or a new translucency (clear).
     property string gfChromeRole: ""
     // The Delete alert is up (Delete Memo… on a memo with text).
     property bool confirmingDelete: false
@@ -43,6 +44,10 @@ Window {
     // Translucent lets the desktop through the paper alone (the text, the capsule and the alerts stay opaque: R-5.2.1, Highland
     // Mist is the only translucent material); Reduce Transparency makes it opaque.
     readonly property real paperOpacity: memo.translucent && !Appearance.reduceTransparency ? Tokens.memosTranslucentOpacity : 1
+    // The compositor's tag follows (MemoLogic.clearTag); Main.qml gives the first one.
+    readonly property bool clear: memo.paperOpacity < 1
+    onClearChanged: if (memo.ready)
+        memo.sendTag(memo.gfChromeRole)
     // A height change that is the collapse itself, not the user's resize.
     property bool applyingHeight: false
     // The tag with the new size goes out once the window has committed its new constraints (the next frame).
@@ -74,7 +79,11 @@ Window {
         if (!memo.sizeTagDue)
             return;
         memo.sizeTagDue = false;
-        memo.backend.retag(memo, MemoLogic.sizedTag(memo.tagBeforeResize, memo.width, memo.height));
+        memo.sendTag(MemoLogic.sizedTag(memo.tagBeforeResize, memo.width, memo.height));
+    }
+
+    function sendTag(tag: string): void {
+        memo.backend.retag(memo, MemoLogic.clearTag(tag, memo.clear));
     }
 
     function plainText(): string {
@@ -441,7 +450,7 @@ Window {
             }
         }
 
-        Flickable {
+        Flickable {  // focus-ok: one text, which follows its cursor
             id: flick
             anchors {
                 left: parent.left
@@ -643,8 +652,9 @@ Window {
         onAsked: (what, text, x, y, top, writes) => memo.backend.askJoseBeside(what, text, x, y, top, writes)
     }
 
-    // The Delete alert, inside the memo (a memo is too small for a sheet of its own).
-    Rectangle {
+    // The Delete alert, inside the memo. Delete is the default: the text is in the Trash after it. When it could not go there, Delete loses it: a
+    // destructive button is never the default (docs/specs/system-dialogs.md section 3), and Return cancels as Esc does.
+    MemoAlert {
         id: alert
         objectName: "memoDeleteAlert"
         anchors {
@@ -654,11 +664,13 @@ Window {
             bottom: parent.bottom
             topMargin: Tokens.memosStripHeight
         }
-        visible: memo.confirmingDelete
+        shown: memo.confirmingDelete
         color: Appearance.withAlpha(memo.paperColor, Tokens.memosAlertFillOpacity)
-        focus: memo.confirmingDelete
-        // Delete is the default: the text is in the Trash after it. When it could not go there, Delete loses it: a destructive
-        // button is never the default (docs/specs/system-dialogs.md section 3), and Return cancels as Esc does.
+        title: qsTr("Delete this memo?")
+        detailName: "memoDeleteDetail"
+        detail: memo.trashFailed ? qsTr("It couldn’t be moved to the Trash. Its text can’t be recovered.") : qsTr("Its text goes to the Trash.")
+        buttonsName: "memoDeleteButtons"
+        defaultOnTop: !memo.trashFailed
         Keys.onEscapePressed: memo.cancelDelete()
         Keys.onReturnPressed: alert.byDefault()
         Keys.onEnterPressed: alert.byDefault()
@@ -670,80 +682,29 @@ Window {
                 memo.confirmDelete();
         }
 
-        // The text below is not reachable through the alert.
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
+        Button {
+            objectName: "memoCancelDelete"
+            push: true
+            // The paper's ink on the paper (a memo is light in both appearances).
+            labelColor: Tokens.memosInk
+            fillColor: Appearance.withAlpha(Tokens.memosInk, Tokens.memosAlertButtonFillOpacity)
+            text: qsTr("Cancel")
+            onClicked: memo.cancelDelete()
         }
 
-        Column {
-            anchors {
-                left: parent.left
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-                margins: Tokens.memosTextMargin
-            }
-            spacing: Tokens.spacingSm
-
-            Text {
-                width: parent.width
-                text: qsTr("Delete this memo?")
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.typographyBodyLineHeight
-                horizontalAlignment: Text.AlignHCenter
-                color: Tokens.memosInk
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-                font.weight: Tokens.typographyTitleWeight
-            }
-
-            Text {
-                objectName: "memoDeleteDetail"
-                width: parent.width
-                text: memo.trashFailed ? qsTr("It couldn’t be moved to the Trash. Its text can’t be recovered.") : qsTr("Its text goes to the Trash.")
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.typographyCaptionLineHeight
-                horizontalAlignment: Text.AlignHCenter
-                color: Tokens.memosInk
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-            }
-
-            // An alert's buttons share its full width, or stack when a label needs more (docs/design-system.md section 12.10).
-            AlertButtons {
-                objectName: "memoDeleteButtons"
-                width: parent.width
-                defaultOnTop: !memo.trashFailed
-
-                Button {
-                    objectName: "memoCancelDelete"
-                    push: true
-                    // The paper's ink on the paper (a memo is light in both appearances).
-                    labelColor: Tokens.memosInk
-                    fillColor: Appearance.withAlpha(Tokens.memosInk, Tokens.memosAlertButtonFillOpacity)
-                    text: qsTr("Cancel")
-                    onClicked: memo.cancelDelete()
-                }
-
-                Button {
-                    objectName: "memoConfirmDelete"
-                    push: true
-                    primary: !memo.trashFailed
-                    destructive: memo.trashFailed
-                    text: qsTr("Delete")
-                    onClicked: memo.confirmDelete()
-                }
-            }
+        Button {
+            objectName: "memoConfirmDelete"
+            push: true
+            primary: !memo.trashFailed
+            destructive: memo.trashFailed
+            text: qsTr("Delete")
+            onClicked: memo.confirmDelete()
         }
     }
 
-    // The Quit alert (Main.qml requestQuit): the memos could not be written. Quit waits: it goes on by itself as soon as a
-    // write passes; Quit Anyway leaves without the latest changes.
-    Rectangle {
+    // The Quit alert (Main.qml requestQuit): the memos could not be written. Quit waits: it goes on by itself as soon as a write passes; Quit
+    // Anyway leaves without the latest changes: destructive and never the default, so Cancel stays on top when they stack.
+    MemoAlert {
         id: quitAlert
         objectName: "memoQuitAlert"
         anchors {
@@ -753,78 +714,32 @@ Window {
             bottom: parent.bottom
             topMargin: Tokens.memosStripHeight
         }
-        visible: memo.confirmingQuit
+        shown: memo.confirmingQuit
         color: Appearance.withAlpha(memo.paperColor, Tokens.memosAlertFillOpacity)
-        focus: memo.confirmingQuit
+        title: qsTr("Quit without saving?")
+        detailName: "memoQuitReason"
+        detail: memo.saveError !== "" ? memo.saveError : qsTr("Your latest changes couldn’t be saved.")
+        buttonsName: "memoQuitButtons"
+        defaultOnTop: false
         Keys.onEscapePressed: memo.manager.cancelQuit()
         Keys.onReturnPressed: memo.manager.cancelQuit()
         Keys.onEnterPressed: memo.manager.cancelQuit()
 
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
+        Button {
+            objectName: "memoCancelQuit"
+            push: true
+            labelColor: Tokens.memosInk
+            fillColor: Appearance.withAlpha(Tokens.memosInk, Tokens.memosAlertButtonFillOpacity)
+            text: qsTr("Cancel")
+            onClicked: memo.manager.cancelQuit()
         }
 
-        Column {
-            anchors {
-                left: parent.left
-                right: parent.right
-                verticalCenter: parent.verticalCenter
-                margins: Tokens.memosTextMargin
-            }
-            spacing: Tokens.spacingSm
-
-            Text {
-                width: parent.width
-                text: qsTr("Quit without saving?")
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.typographyBodyLineHeight
-                horizontalAlignment: Text.AlignHCenter
-                color: Tokens.memosInk
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyBodySize
-                font.weight: Tokens.typographyTitleWeight
-            }
-
-            Text {
-                objectName: "memoQuitReason"
-                width: parent.width
-                text: memo.saveError !== "" ? memo.saveError : qsTr("Your latest changes couldn’t be saved.")
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                lineHeightMode: Text.FixedHeight
-                lineHeight: Tokens.typographyCaptionLineHeight
-                horizontalAlignment: Text.AlignHCenter
-                color: Tokens.memosInk
-                font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-            }
-
-            // Quit Anyway loses the latest changes: destructive and never the default, so Cancel stays on top when they stack.
-            AlertButtons {
-                objectName: "memoQuitButtons"
-                width: parent.width
-                defaultOnTop: false
-
-                Button {
-                    objectName: "memoCancelQuit"
-                    push: true
-                    labelColor: Tokens.memosInk
-                    fillColor: Appearance.withAlpha(Tokens.memosInk, Tokens.memosAlertButtonFillOpacity)
-                    text: qsTr("Cancel")
-                    onClicked: memo.manager.cancelQuit()
-                }
-
-                Button {
-                    objectName: "memoQuitAnyway"
-                    push: true
-                    destructive: true
-                    text: qsTr("Quit Anyway")
-                    onClicked: memo.manager.quitAnyway()
-                }
-            }
+        Button {
+            objectName: "memoQuitAnyway"
+            push: true
+            destructive: true
+            text: qsTr("Quit Anyway")
+            onClicked: memo.manager.quitAnyway()
         }
     }
 }

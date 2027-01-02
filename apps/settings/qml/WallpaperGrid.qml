@@ -146,6 +146,18 @@ Item {
         id: keyFocus
     }
 
+    // Where the current tile is, for the page to keep it in view (FocusInView): the grid can be taller than the page, and its tiles are made again
+    // as their pictures come.
+    readonly property Item currentItem: currentPlace
+    Item {
+        id: currentPlace
+        readonly property int index: Math.max(0, root.currentIndex)
+        x: (root.expanded ? currentPlace.index % root.columns : currentPlace.index) * root.pitch
+        y: (root.expanded ? Math.floor(currentPlace.index / root.columns) : 0) * (root.rowHeight + Tokens.settingsWallpaperTilesTop)
+        width: Tokens.settingsWallpaperTileWidth
+        height: root.rowHeight
+    }
+
     // The rounded shape every picture is cut to (one mask, stretched to the picture's size).
     Rectangle {
         id: mask
@@ -192,23 +204,14 @@ Item {
             Accessible.onPressAction: root.activated(tile.index)
 
             // The hover plate behind the picture and its name (the card role), fading in and out (docs/design-system.md section 8).
-            Rectangle {
-                objectName: "wallpaperHoverPlate"
+            HoverInk {
+                anchors.fill: undefined
                 x: -Tokens.settingsWallpaperHoverPad
                 y: -Tokens.settingsWallpaperHoverPad
                 width: Tokens.settingsWallpaperTileWidth + 2 * Tokens.settingsWallpaperHoverPad
                 height: (tile.adds ? Tokens.settingsWallpaperTileHeight : root.rowHeight + Tokens.settingsWallpaperHoverPad) + 2 * Tokens.settingsWallpaperHoverPad
                 radius: Tokens.settingsWallpaperHoverRadius
-                color: Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                opacity: tile.hovered ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: Appearance.duration(Tokens.motionFast)
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.curve
-                    }
-                }
+                hovered: tile.hovered
             }
 
             // An add tile: the group fill, its symbol and its name inside.

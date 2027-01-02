@@ -36,8 +36,9 @@ add_executable(grassfield-passkeys-broker broker/main.cpp)
 set_target_properties(grassfield-passkeys-broker PROPERTIES AUTOMOC OFF)
 target_link_libraries(grassfield-passkeys-broker PRIVATE passkeys-broker PkgConfig::SYSTEMD)
 
-add_executable(grassfield-passkeys-window window/main.cpp)
-target_include_directories(grassfield-passkeys-window PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..
+# appearance.cpp: the settings a window follows, as Grassfield Screenshot, Messages and Passwords read them.
+add_executable(grassfield-passkeys-window window/main.cpp ../screenshot/src/appearance.cpp ../screenshot/src/appearance.h)
+target_include_directories(grassfield-passkeys-window PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.. ${CMAKE_CURRENT_SOURCE_DIR}/../screenshot/src
     ${CMAKE_CURRENT_SOURCE_DIR}/../../ui/i18n)
 target_link_libraries(grassfield-passkeys-window PRIVATE Qt6::GuiPrivate Qt6::Qml Qt6::Quick PkgConfig::WAYLAND_CLIENT)
 target_compile_definitions(grassfield-passkeys-window PRIVATE GRASSFIELD_PASSKEYS_QML_DIR="${CMAKE_INSTALL_PREFIX}/share/grassfield/passkeys/qml")

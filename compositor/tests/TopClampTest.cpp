@@ -165,6 +165,44 @@ TEST(TopClamp, AMoveThatLeftTheTitlebarUnderAMenuBarIsHeld) {
     EXPECT_DOUBLE_EQ(right.value_or(Rect{}).y, 384);
 }
 
+// Visual audit of January 2027, VQ-032: an app of 654 px announced a least height of 746 after its map, on a 1366 x 768 display;
+// Hyprland made its window that tall round its middle, and its header bar went under the menu bar.
+TEST(TopClamp, AWindowItsAppMadeTallerKeepsItsTitlebarBelowTheMenuBar) {
+    EXPECT_TRUE(gf::topclamp::leastHeightGrew(0, 746)) << "announced at the map";
+    EXPECT_TRUE(gf::topclamp::leastHeightGrew(200, 746)) << "announced later";
+    EXPECT_FALSE(gf::topclamp::leastHeightGrew(746, 746)) << "said again at every commit";
+    EXPECT_FALSE(gf::topclamp::leastHeightGrew(746, 200)) << "a smaller one moves nothing";
+    EXPECT_FALSE(gf::topclamp::leastHeightGrew(0, 0));
+
+    const Output laptop{Rect{0, 0, 1366, 768}, 24};
+    const Rect   grown{8, 359 - (746 / 2.0), 1350, 746};
+    const Rect   own = gf::topclamp::heldMove(grown, 0, Point{683, grown.y}, std::array{laptop});
+    EXPECT_DOUBLE_EQ(own.y, 24) << "its own header bar";
+    EXPECT_DOUBLE_EQ(own.h, 746) << "its size is the app's";
+    EXPECT_DOUBLE_EQ(gf::topclamp::heldMove(grown, kBand, Point{683, grown.y}, std::array{laptop}).y, 24 + kBand) << "the plugin's titlebar";
+}
+
+// The same audit, VQ-042: a GTK 3 app says a least height of 733 at its map, the placement then gives it the 659 px there are at y 30,
+// and Hyprland gave the 74 missing ones back round the middle: y -7, its header bar out of reach.
+TEST(TopClamp, AWindowFittedBelowItsLeastHeightGetsItBackFromTheTop) {
+    const Output laptop{Rect{0, 0, 1366, 768}, 24};
+    const Rect   fitted{76, 30, 1215, 659};
+    const Rect   tall = gf::topclamp::withLeastHeight(fitted, 733);
+    EXPECT_DOUBLE_EQ(tall.h, 733);
+    EXPECT_DOUBLE_EQ(tall.y, 30);
+    EXPECT_DOUBLE_EQ(gf::topclamp::heldMove(tall, 0, Point{683, 30}, std::array{laptop}).y, 30) << "nothing left to hold";
+    EXPECT_DOUBLE_EQ(gf::topclamp::withLeastHeight(fitted, 0).h, 659) << "no least height";
+    EXPECT_DOUBLE_EQ(gf::topclamp::withLeastHeight(fitted, 400).h, 659) << "taller than its least height already";
+}
+
+// Hyprland counts the top of the app's shadow (22 px) in the least height: the window grows by it, round its middle, when the shadow comes.
+TEST(TopClamp, AWindowMadeItsLeastHeightAgainIsHeldAgain) {
+    EXPECT_TRUE(gf::topclamp::grewToLeast(733, 755, 755));
+    EXPECT_FALSE(gf::topclamp::grewToLeast(755, 755, 755)) << "the next commits";
+    EXPECT_FALSE(gf::topclamp::grewToLeast(733, 740, 733)) << "a resize by hand from its least height";
+    EXPECT_FALSE(gf::topclamp::grewToLeast(755, 733, 733)) << "the shadow went";
+}
+
 TEST(TopClamp, AResizeStopsTheTopEdgeAtTheMenuBar) {
     // The top edge dragged up under the menu bar: it stops there, the bottom edge stays.
     const Rect resized = gf::topclamp::afterResize(Rect{300, 10, 800, 700}, kBand, kOutputs[0]);

@@ -12,12 +12,13 @@ Item {
     property bool compact: false
     // The window's menu layer (View As of the folded form).
     required property var menuLayer
-    // The views in toolbar order (Nav.viewModes), with the switcher's names.
+    // The views in toolbar order (Nav.viewModes), with their symbols (Grassfield Glyphs; the grid and the list are the Apps panel's)
+    // and the switcher's names.
     readonly property var viewModes: [
-        {mode: "icons", name: qsTr("as Icons")},
-        {mode: "list", name: qsTr("as List")},
-        {mode: "columns", name: qsTr("as Columns")},
-        {mode: "gallery", name: qsTr("as Gallery")}
+        {mode: "icons", symbol: "grid", name: qsTr("as Icons")},
+        {mode: "list", symbol: "list", name: qsTr("as List")},
+        {mode: "columns", symbol: "columns", name: qsTr("as Columns")},
+        {mode: "gallery", symbol: "gallery", name: qsTr("as Gallery")}
     ]
     // The unfolded switcher's width (the window decides when to fold by it).
     readonly property real fullWidth: root.viewModes.length * Tokens.toolbarGroupButtonWidth
@@ -42,13 +43,9 @@ Item {
                 checkable: true
                 radio: true
                 checked: root.tab !== null && root.tab.viewMode === segment.modelData.mode
+                iconName: segment.modelData.symbol
                 accessibleName: segment.modelData.name
                 onClicked: root.tab.setViewMode(segment.modelData.mode)
-
-                ViewGlyph {
-                    anchors.centerIn: parent
-                    kind: segment.modelData.mode
-                }
             }
         }
     }
@@ -78,19 +75,19 @@ Item {
                 width: viewPopup.width
                 height: viewPopup.height
 
-                // In the slot of the icon glyph (15 wide); the wider glyphs keep its centre.
-                ViewGlyph {
+                Icon {
+                    followsText: false
                     x: Tokens.filesViewPopupInset
                     anchors.verticalCenter: parent.verticalCenter
-                    size: 2 * Tokens.filesViewIconsSquare + Tokens.filesViewIconsGap
-                    kind: root.tab !== null ? root.tab.viewMode : "icons"
+                    size: Tokens.filesToolbarIconSize
+                    name: (root.viewModes.find(v => root.tab !== null && v.mode === root.tab.viewMode) ?? root.viewModes[0]).symbol
                     color: viewPopup.glyphColor
                 }
 
                 // One drawing for "up or down" (chevron-up-down), not two turned chevrons (UI audit of 2026-12-12, T2).
                 Icon {
                     followsText: false
-                    x: Tokens.filesViewPopupInset + 2 * Tokens.filesViewIconsSquare + Tokens.filesViewIconsGap + Tokens.filesViewPopupChevronGap
+                    x: Tokens.filesViewPopupInset + Tokens.filesToolbarIconSize + Tokens.filesViewPopupChevronGap
                     anchors.verticalCenter: parent.verticalCenter
                     name: "chevron-up-down"
                     size: Tokens.filesViewPopupChevronSize

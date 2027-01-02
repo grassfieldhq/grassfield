@@ -352,7 +352,7 @@ Scope {
     readonly property var commandRegistry: Commands.build([
         Commands.systemCommands({
             subtitle: qsTr("System command"),
-            lock: qsTr("Lock Screen"), lockWord: qsTr("lock"),
+            lock: qsTranslate("Search", "Lock Screen"), lockWord: qsTr("lock"),
             sleep: qsTr("Sleep"), sleepWord: qsTr("suspend"),
             restart: qsTr("Restart"), restartWord: qsTr("reboot"),
             shutdown: qsTr("Shut Down"), shutdownWord: qsTr("power off"), shutdownWord2: qsTr("poweroff"),
@@ -1082,7 +1082,7 @@ Scope {
             lastMonth: qsTr("last month", "after Modified, Opened or Created"),
             lastYear: qsTr("last year", "after Modified, Opened or Created"),
             day: qsTr("on %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
-            "in": qsTr("in %1", "after Modified, Opened or Created; %1 is a month or a year: June 2026, 2026"),
+            "in": qsTranslate("Search", "in %1", "after Modified, Opened or Created; %1 is a month or a year: June 2026, 2026"),
             since: qsTr("since %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
             before: qsTr("before %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
             after: qsTr("after %1", "after Modified, Opened or Created; %1 is a day: 3 June 2026"),
@@ -1640,7 +1640,7 @@ Scope {
     // ---- the Actions panel (P3b) ----------------------------------------------------------
 
     // The words the actions are named with (translated here so that lupdate finds them; Actions.js orders them).
-    readonly property var actionWords: ({open: qsTr("Open"), run: qsTr("Run"), choose: qsTr("Choose"), call: qsTr("Call", "a verb: places a phone call"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"), shortcut: qsTr("Keyboard Shortcut…"),
+    readonly property var actionWords: ({open: qsTranslate("Search", "Open"), run: qsTr("Run"), choose: qsTr("Choose"), call: qsTr("Call", "a verb: places a phone call"), copy: qsTr("Copy"), reveal: qsTr("Show in Files"), ask: qsTr("Ask About This File…"), shortcut: qsTr("Keyboard Shortcut…"),
         keyReturn: keyNames.enter, keyCtrlReturn: keyNames.ctrlEnter})
 
     // The one table of the key names Search shows (Actions, the Clipboard view's menu, the hint under an answer), translated like every

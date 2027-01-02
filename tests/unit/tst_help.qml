@@ -35,6 +35,14 @@ TestCase {
             verify(ids.indexOf(id) >= 0, id);
     }
 
+    // Every topic is in view without scrolling (docs/design-system.md section 12.10), with the list's own margins (HelpPanel's topics): José's
+    // came after the height was set, and the last topic was cut in two (audit of January 2027, VQ-077).
+    function test_theTopicsFit() {
+        const panel = source("shell/overlay/HelpPanel.qml");
+        verify(/topMargin: Tokens\.spacingSm\s+bottomMargin: Tokens\.spacingSm/.test(panel));
+        compare(Tokens.panelHelpHeight, guide.pages.length * Tokens.sidebarRowHeight + 2 * Tokens.spacingSm);
+    }
+
     // A page names an action by its description in the session's binds (tests/shell/key_layouts.py keeps the file): one that is renamed
     // or removed there, or has no key on a French keyboard, fails here.
     function test_theKeysAreTheSessions_data() {
@@ -60,5 +68,18 @@ TestCase {
         verify(/\{id: "help", text: qsTr\("Help"\)\}/.test(menu));
         verify(/Popups\.openCentered\("help", \{\}\)/.test(menu));
         verify(/case "help":\s*return helpPanel;/.test(source("shell/overlay/Overlay.qml")));
+    }
+
+    // A row of the Grassfield menu that has keys says them, the very ones the session binds (VQ-094: Stop an App… said none).
+    function test_theMenuSaysItsKeys() {
+        const menu = source("shell/overlay/SystemMenu.qml");
+        const bindings = source("config/hypr/grassfield/bindings.lua");
+        const said = menu.match(/menuShortcut\("[^"]+", "[^"]+"/g).map(t => /"([^"]+)", "([^"]+)"/.exec(t));
+        compare(said.map(m => m[1]), ["Keyboard shortcuts", "Force Quit Applications", "Lock screen"]);
+        for (const m of said) {
+            const sign = /^(.*) \+ slash$/.exec(m[2]);
+            const call = sign ? 'bind_sign("' + sign[1] + '", { "slash" }, "' + m[1] + '"' : 'bind("' + m[2] + '", "' + m[1] + '"';
+            verify(bindings.indexOf(call) >= 0, m[1] + " on " + m[2]);
+        }
     }
 }

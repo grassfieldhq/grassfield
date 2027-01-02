@@ -204,12 +204,9 @@ SettingsPage {
         }
     }
 
-    // The missing service, in the shared state form (StateMessage, at the start of the column).
-    StateMessage {
+    // The missing service.
+    ServiceNote {
         visible: root.answered && root.net === null
-        x: Tokens.settingsRowInset
-        width: parent.width - Tokens.settingsRowInset
-        leading: true
         text: qsTr("The network is not available: the network service does not answer.")
     }
 }

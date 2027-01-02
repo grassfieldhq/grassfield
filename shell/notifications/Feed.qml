@@ -395,9 +395,11 @@ Variants {
                 property real menuX: 0
                 property real menuY: 0
                 property Item menuReturn: null
-                // Room left of the cards for the x of a card, which sticks out of its top-left corner (the list is that
-                // much wider and taller; the cards keep their place), and for the keyboard ring round that x: the list clips.
-                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3) + Tokens.controlFocusOutline
+                // Room round the cards for what stands out of them, which the list would cut (the list is that much larger; the cards keep
+                // their place): the keyboard's ring on every side, and left of them and over them the x of a card, out of its top-left
+                // corner, with the ring round that x.
+                readonly property int ringRoom: Math.ceil(PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio)))
+                readonly property int gutter: Math.ceil(Tokens.notificationCloseSize / 3) + panelItem.ringRoom
 
                 function openWidgetMenu(tile: Item, x: real, y: real, entry: var): void {
                     const p = tile.mapToItem(panelItem, x, y);
@@ -524,14 +526,41 @@ Variants {
                     y: day.y + (day.visible ? day.height + Tokens.notificationBannerGap : 0)
                     width: parent.width
                     backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y + countdowns.y, panelItem.width, countdowns.height)
+                    transform: Translate {
+                        y: countdownsGlide.value
+                    }
                     Component.onCompleted: hostItem.addSurface(countdowns.plate, false, Tokens.radiusBanner, null)
+                }
+
+                PlaceGlide {
+                    id: countdownsGlide
+                    at: countdowns.y
+                    moves: panelItem.glide && !list.still
+                    duration: list.moveDuration
+                    onValueChanged: list.bumpTick()
+                }
+
+                PlaceGlide {
+                    id: listGlide
+                    at: list.y
+                    moves: panelItem.glide && !list.still
+                    duration: list.moveDuration
+                    onValueChanged: list.bumpTick()
+                }
+
+                PlaceGlide {
+                    id: footerGlide
+                    at: widgetsFooter.y
+                    moves: panelItem.glide && !list.still
+                    duration: list.moveDuration
+                    onValueChanged: list.bumpTick()
                 }
 
                 NotificationList {
                     id: list
                     x: -panelItem.gutter
                     y: countdowns.y + countdowns.height + Tokens.notificationBannerGap - panelItem.gutter
-                    width: parent.width + panelItem.gutter
+                    width: parent.width + panelItem.gutter + panelItem.ringRoom
                     host: hostItem
                     panel: panelItem
                     editTarget: editPill
@@ -545,11 +574,21 @@ Variants {
                     timersCard: countdowns
                     timersTarget: countdowns.field
                     timersLast: countdowns.lastStop
-                    // As tall as its content (the area below the last card is outside the list, so a click there closes);
-                    // the footer sits one spacing.lg below it, or at the bottom of the column when the list fills it.
+                    // All the room of the column. Its height does not follow its content, which cut at the new end what was still on
+                    // its way up (VQ-066). Only the part its cards fill takes the pointer: a click below the last one closes. The footer sits
+                    // one spacing.lg below them, or at the bottom of the column when they fill it.
                     bottomReserve: widgetsFooter.height + Tokens.spacingLg
-                    height: Math.min(contentHeight + topMargin, Math.max(0, parent.height - y - bottomReserve))
+                    height: Math.max(0, parent.height - y - bottomReserve)
+                    readonly property real filled: Math.min(contentHeight + topMargin, height)
+                    containmentMask: QtObject {
+                        function contains(point: point): bool {
+                            return point.x >= 0 && point.x < list.width - panelItem.ringRoom && point.y >= 0 && point.y < list.filled;
+                        }
+                    }
                     footer: widgetsArea
+                    transform: Translate {
+                        y: listGlide.value
+                    }
                     onCountChanged: pruneSurfaces.restart()
                 }
 
@@ -558,12 +597,29 @@ Variants {
                     id: widgetsArea
 
                     Column {
+                        id: area
+
                         width: list.width
                         leftPadding: panelItem.gutter
                         topPadding: Widgets.center.length > 0 ? Tokens.spacingMd : 0
+                        bottomPadding: Widgets.center.length > 0 ? panelItem.ringRoom : 0
+                        onYChanged: list.bumpTick()
+                        // The widgets glide with the cards above them: they jumped to their place while the cards were on their way, and the
+                        // button under them went over them (VQ-066).
+                        transform: Translate {
+                            y: areaGlide.value
+                        }
+
+                        PlaceGlide {
+                            id: areaGlide
+                            at: area.y
+                            moves: panelItem.glide && !list.still
+                            duration: list.moveDuration
+                            onValueChanged: list.bumpTick()
+                        }
 
                         Flow {
-                            width: parent.width - panelItem.gutter
+                            width: parent.width - panelItem.gutter - panelItem.ringRoom
                             spacing: Tokens.widgetGap
 
                             Repeater {
@@ -575,7 +631,8 @@ Variants {
                                     required property var modelData
 
                                     entry: modelData
-                                    cell: (list.width - panelItem.gutter - Tokens.widgetGap) / 2
+                                    cell: (list.width - panelItem.gutter - panelItem.ringRoom - Tokens.widgetGap) / 2
+                                    shadowed: false
                                     // The column at rest, wherever the list scrolls the tile (audit B-13, as the cards).
                                     backdropRect: panelItem.restRect
                                     onMenuRequested: (x, y) => panelItem.openWidgetMenu(tile, x, y, modelData)
@@ -588,11 +645,12 @@ Variants {
                                     onActiveFocusChanged: {
                                         if (!activeFocus)
                                             return;
-                                        const top = tile.mapToItem(list.contentItem, 0, 0).y;
+                                        const top = tile.mapToItem(list.contentItem, 0, 0).y - panelItem.ringRoom;
+                                        const bottom = top + tile.height + 2 * panelItem.ringRoom;
                                         if (top < list.contentY)
                                             list.contentY = top;
-                                        else if (top + tile.height > list.contentY + list.height)
-                                            list.contentY = top + tile.height - list.height;
+                                        else if (bottom > list.contentY + list.height)
+                                            list.contentY = bottom - list.height;
                                     }
                                 }
                             }
@@ -605,20 +663,14 @@ Variants {
                 Row {
                     id: widgetsFooter
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: Math.min(list.y + list.height + Tokens.spacingLg, parent.height - height)
+                    y: Math.min(list.y + list.filled + Tokens.spacingLg, parent.height - height)
                     height: Tokens.notificationCenterCloseDisk
                     spacing: Tokens.spacingSm
                     onYChanged: list.bumpTick()
 
-                    // Glides with the cards when the list shrinks or grows (not during the first layout); jumps with them
-                    // under Reduce Motion (NotificationList.still).
-                    Behavior on y {
-                        enabled: panelItem.glide && !Appearance.reduceMotion
-                        NumberAnimation {
-                            duration: Appearance.duration(Tokens.motionNormal)
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Appearance.curve
-                        }
+                    // Glides with the cards and the widgets when the column shrinks or grows.
+                    transform: Translate {
+                        y: footerGlide.value
                     }
 
                     Pill {

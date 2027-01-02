@@ -285,7 +285,7 @@ void main() {
         glUniform4f(m_at.edge, l.edge[0], l.edge[1], l.edge[2], l.edgeAlpha);
         glUniform4f(m_at.grain, l.grain[0], l.grain[1], l.grain[2], l.grainAlpha);
         glUniform4f(m_at.look, l.density, l.saturation, l.shadow, f(kShadow));
-        glUniform3f(m_at.mist, s.mist, f(kMelt), frame.backdrop.texture != 0 ? 1.F : 0.F);
+        glUniform3f(m_at.mist, s.mist, f(s.melt), frame.backdrop.texture != 0 ? 1.F : 0.F);
         glUniform1f(m_at.aa, f(0.75 / std::max(frame.scale, 0.1)));
         glUniform1i(m_at.picture, 0);
         glUniform1i(m_at.backdrop, 1);

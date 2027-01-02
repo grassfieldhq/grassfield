@@ -65,7 +65,7 @@ Item {
 
         Rectangle {
             objectName: "thumbCapsule"
-            readonly property real part: Math.max(Tokens.settingsPictureMinimumPart, Math.round(desktop.width * Tokens.settingsAppearanceThumbLightSize))
+            readonly property real part: Math.max(Tokens.devicePictureMinimumPart, Math.round(desktop.width * Tokens.settingsAppearanceThumbLightSize))
             x: Math.round(desktop.width * Tokens.settingsAppearanceThumbLightX[0] - part / 2)
             y: Math.round(desktop.height * Tokens.settingsAppearanceThumbLightY - part / 2)
             width: Math.round(desktop.width * Tokens.settingsAppearanceThumbLightX[2] + part / 2) - x

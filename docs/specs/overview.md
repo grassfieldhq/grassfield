@@ -29,9 +29,12 @@ reason for any value.
   A name too long for its place elides, the full name in a `Tooltip` under it (R-8.5).
 - **A window's layouts** (audit of 2026-12-25, A11-17): the other button on a window, or the Menu key on the selected one, closes the Overview on
   that window and opens the layouts popover over it (docs/specs/tiling.md TL24, TL26), for every window, also one that draws its own bar.
+- **The windows' names** (cahier § 6.4; VQ-085): every window of the current desktop wears its app's icon and name under it, on a plate of
+  the menu class, no wider than the window, never over another window (`Layout.labelRect`). The marked window (under the pointer, or the
+  keys') says its title in the name's place, up to `overview.labelMaxWidth`; a name that plate would cover steps aside while it shows. To a
+  screen reader a window is named by its title and described by its app.
 - **Rename in place**: a double click on a name, or Return on the name stop (keyboard below), opens a field over the name
-  (`fieldFill` at `desktopIcon.renameFillOpacity`, `fieldText`, `radius.control`, the ring colour as border, at most
-  `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click
+  (the shared `TextField`, at most `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click
   elsewhere, the Overview closing) keeps what it holds; Esc keeps the old name (the next Esc closes the Overview); nothing, or
   the desktop's default label, gives the default back (it follows its position again). A single click on a name goes to that
   desktop once the double-click time has passed (`Application.styleHints.mouseDoubleClickInterval`); a click on the
@@ -201,13 +204,12 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   `overview.balancedIntervalMs` (250 ms; the API has no rate control, so `captureFrame()` on a timer); reduced = one
   snapshot per window when opening.
 - v2 branch point: `Overview.thumbnailMode` (`!Capabilities.has("overview")`, always true in v1).
-- Backdrop: the wallpaper is a separate layer surface, so the overlay dims and blurs everything below it (real
-  windows included, blurred) instead of showing a wallpaper-only backdrop; there is no dim (`overview.backdropOpacity`
-  0: macOS 27 does not dim the wallpaper behind the windows; it was 0.45); with Reduce Transparency the dim is
-  near-opaque. A wallpaper-only backdrop needs the wallpaper art shared with the overlay (follow-up).
-- Blur timing: the compositor re-blurs the full-screen region every frame while the surface animates (nested
-  swap up to 1 s). `BackgroundEffect.blurRegion` is set only once the zoom-in has finished and dropped when the
-  zoom-out starts; the dim animates on its own. Nested, 3 open/close cycles: max swap 717-1110 ms -> 107 ms.
+- Backdrop: the output's wallpaper, drawn over the real windows at its own place and as sharp as the desktop's, as v2 shows it behind the live
+  windows (`OverviewWindow.qml`, a `MiniDesktop`; with nothing over them they stood between the thumbnails). No dim (`overview.backdropOpacity` 0), near-opaque with Reduce Transparency. A
+  computer where the chrome does not hold the keyboard within `overview.chromeWaitMs` (600 ms) opens this form although the plugin is there: on
+  the software-rendered bench two captures of one scenario can differ by it (the title bars, which a thumbnail does not have, and the blur).
+- No blur behind the windows, in either form (VQ-103): the wallpaper stays as sharp as before the opening. The v2 backdrop used to ask for a
+  full-screen blur when the opening had ended: the wallpaper changed at once under windows at rest, and differed from the thumbnails' form.
 - The overlay window (one per screen) is mapped only while the Overview is open or animating, like the backdrop
   (stability audit 2026-11-30, 4.1; it was kept mapped between opens, transparent and without input). Kept mapped it
   held a graphics context, swap chain and atlases per output for good (81 MB on one output, 166 MB on three on the
@@ -360,8 +362,7 @@ Code: `compositor/src/core/Overview.*` (payload parser and validation, interpola
 1. **Capability.** `Capabilities.has("overview")` selects v2 (`Overview.thumbnailMode` false); otherwise v1.
 2. **Surfaces** (per output):
    - backdrop, namespace `grassfield-overview-backdrop`, `WlrLayer.Bottom`, full screen, no input (empty mask), dim
-     from tokens (near-opaque with Reduce Transparency), blur through `BackgroundEffect` if wanted (it only blurs the
-     wallpaper and the desktop: the windows are above it). Same-layer surfaces stack in mapping order: map it when the
+     from tokens (near-opaque with Reduce Transparency), never a blur. Same-layer surfaces stack in mapping order: map it when the
      overview opens so that it is above the desktop widgets (Bottom), or decide that they stay undimmed.
    - chrome, namespace **`grassfield-overview`**, `WlrLayer.Overlay`, transparent background (no dim or blur where
      windows are drawn), Desktops bar, labels, selection, whole-surface input. **Keyboard plan** (`V2.keyboardPlan`):

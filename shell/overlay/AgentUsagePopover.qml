@@ -117,6 +117,10 @@ FocusScope {
 
         ScrollBar.vertical: ScrollBar {}
 
+        FocusInView {
+            view: flick
+        }
+
         Column {
             id: column
             width: flick.width

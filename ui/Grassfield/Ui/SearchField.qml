@@ -24,6 +24,10 @@ TextField {
     // text turns it off and clears the text itself: Search, where it first leaves a chip, a button of the detail view, the
     // detail view or the clipboard's preview.
     property bool escapeClears: true
+    // In a toolbar, what names the field goes pale with its window, as the buttons beside it do (ToolButton.windowInactive; audit of January
+    // 2027, VQ-027). What is typed does not.
+    readonly property bool windowInactive: root.toolbar && root.Window.window !== null && !Appearance.looksKey(root.Window.window, root.Window.active)
+    placeholderOpacity: root.windowInactive ? Appearance.inactiveTextOpacity : 1
     // The glyph's inset from the field's start: a field that folds to a single-button group while it is closed (Files'
     // toolbar search) centres it there.
     property real glyphInset: Tokens.spacingSm
@@ -68,7 +72,7 @@ TextField {
         objectName: "searchGlyph"
         name: root.glyph
         size: Tokens.menuIconSize
-        color: Appearance.colors.textSecondary
+        color: Appearance.withAlpha(Appearance.colors.textSecondary, root.placeholderOpacity)
         x: root.glyphInset
         y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
     }

@@ -53,7 +53,13 @@ Rectangle {
 
                 background: Rectangle {
                     radius: Tokens.radiusGroup
-                    color: Appearance.withAlpha(Appearance.colors.hover, one.down ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : one.hovered ? Tokens.materialHoverOpacity : 0)
+                    color: "transparent"
+
+                    HoverInk {
+                        radius: parent.radius
+                        hovered: one.hovered
+                        pressed: one.down
+                    }
 
                     // Between two of them.
                     Rectangle {

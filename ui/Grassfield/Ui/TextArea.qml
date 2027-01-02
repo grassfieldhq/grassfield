@@ -41,7 +41,7 @@ Item {
         edit.forceActiveFocus(reason);
     }
 
-    implicitWidth: Tokens.settingsPickerWidth
+    implicitWidth: Tokens.controlPickerWidth
     implicitHeight: PixelGrid.snapUp(Math.max(root.minimumHeight, Math.min(root.maximumHeight, edit.implicitHeight + 2 * root.verticalMargin)), root.pixelRatio)
     opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
@@ -53,7 +53,7 @@ Item {
         ringShown: edit.activeFocus && !root.bare
     }
 
-    Flickable {
+    Flickable {  // focus-ok: one text, which follows its cursor
         id: flick
         anchors.fill: parent
         anchors.topMargin: root.verticalMargin
@@ -137,7 +137,7 @@ Item {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 // TextField's placeholder colour.
-                color: Appearance.windowSurface && !Appearance.increaseContrast ? Appearance.colors.fieldPlaceholder : Appearance.colors.textSecondary
+                color: Appearance.fieldPlaceholder
                 font: edit.font
                 Accessible.ignored: true
             }

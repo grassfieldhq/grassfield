@@ -140,6 +140,8 @@ ShellRoot {
                 root.check("the horizon line full", s.line.kind === "fill" && s.line.value === 1);
                 root.check("ongoing.capsuleGap under the bar (" + s.y + ")", s.y === Tokens.menubarHeight + Tokens.ongoingCapsuleGap);
                 root.check("ongoing.capsuleHeight tall", s.h === Tokens.ongoingCapsuleHeight);
+                const hang = Popups.capsuleHang;
+                root.check("the banners are told where it hangs (" + JSON.stringify(hang) + ")", hang !== null && hang.screen === root.win.outputName && hang.left === s.x && hang.right === s.x + s.w && hang.foot === s.y + s.h);
                 root.popupHeight = s.popupHeight;
                 root.check("at most ongoing.capsuleMaxWidth, at least its item (" + s.w + ")", s.w <= Tokens.ongoingCapsuleMaxWidth && s.w >= s.itemW);
                 root.check("within the screen", s.x >= Tokens.menubarInsetLeft - 1 && s.x + s.w <= root.win.width - Tokens.menubarInsetRight + 1);
@@ -154,6 +156,7 @@ ShellRoot {
                 const s = root.state();
                 root.check("after ongoing.momentMs the moment is over", s.moment === null);
                 root.check("the capsule folded back", !s.visible && !s.folding);
+                root.check("the banners have their place back", Popups.capsuleHang === null);
                 root.check("and the ended item went", root.win.ongoingButton(root.keyA) === null);
                 // Locked: no moment.
                 SessionState.locked = true;

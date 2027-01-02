@@ -184,13 +184,15 @@ Item {
         radius: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
     }
 
-    // Mist's dew rim: one device pixel of white along the top of the shape, round the top corners.
+    // Mist's dew rim: one device pixel of white along the top of the shape. It ends half-way round each top corner, where the edge
+    // turns from the light: down to the end of the corner it ran along the sides and stopped there on the matt edge, a break on
+    // every panel in the light appearance (audit of January 2027, VQ-002).
     Item {
         id: dewRim
         objectName: "mistRim"
         visible: root.surfaceVisible && root.highlightEnabled
         width: root.width
-        height: Math.max(root.radius, 2 * root.hairline)
+        height: Math.max(root.radius * (1 - Math.SQRT1_2), 2 * root.hairline)
         clip: true
 
         Rectangle {

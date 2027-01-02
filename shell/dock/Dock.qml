@@ -29,6 +29,14 @@ import "TileGraph.js" as TileGraph
 Scope {
     id: root
 
+    // The veil behind a hovered icon, and where it is drawn in the Dock's window: the blur under it goes there.
+    component DockVeil: Material {
+        property rect place: Qt.rect(0, 0, 0, 0)
+        objectName: "dockVeil"
+        mistClass: "dock"
+        shadowEnabled: false
+    }
+
     // [{kind, key, name, icon, entry, windows, pinned}], rebuilt when apps/toplevels/pins change.
     property var items: []
 
@@ -1113,6 +1121,8 @@ Scope {
                 badgeSize: Tokens.dockBadgeSize,
                 radiusIcon: Tokens.radiusDockIcon
             })
+            // The corner of the veil behind a hovered icon and of the attention's plate: it grows with the icon's own.
+            readonly property real veilRadius: Indicators.veilRadius(Tokens.dockVeilRadius, iconSize, Tokens.dockIconSize)
             readonly property int indicatorArea: Tokens.dockIndicatorArea
             readonly property real shelfHeight: PixelGrid.snapUp(DockModel.shelfHeight(dockMetrics), win.pixelRatio)
             readonly property int tooltipArea: Tokens.dockTooltipArea
@@ -1386,14 +1396,17 @@ Scope {
                     return Qt.rect((w - restWidth) / 2, h - t, restWidth, t);
                 }
             }
-            // The wallpaper luminance the menu bar's tone reads (Backdrop.wallpaperUnder, ungated by bare outputs) is the shelf's backdrop only while no window can be under the shelf:
-            // with auto-hide (no reserved zone, DockModel.reservedHeight; the shelf slides over windows) and in full screen a window may be, and the wallpaper says nothing about it.
-            // Then the only known backdrop is the bare-output one (Appearance.backdrops: no window on the workspace), else -1 and the icons follow the system appearance. With the
-            // reserved zone a floating window can still overlap the shelf for a moment: its tone is not read (the Mist blurs it), a documented limit (ui.md).
+            // The wallpaper luminance the menu bar's tone reads (Backdrop.wallpaperUnder, ungated by bare outputs) is the shelf's backdrop while no window is under the shelf: none is
+            // with the reserved zone (a floating window can still overlap the shelf for a moment: its tone is not read, the Mist blurs it, a documented limit, ui.md). With auto-hide the
+            // shelf slides over windows: the wallpaper is what lies there unless one of them is there (Compositor.windowOver, their places read again each time the shelf comes out). Under
+            // a window and in full screen nothing is known but the bare-output backdrop (Appearance.backdrops: no window on the workspace), else -1: the icons and the lines follow the
+            // system appearance.
             // What lies under the icons: the wallpaper alone with the horizon line and in open air (nothing is drawn), the Mist at its dock density with the shelf.
             readonly property real tintAlpha: form === "shelf" ? Appearance.mistAlpha("dock", Appearance.effectiveTransparency, win.screen ? win.screen.name : "", win.shelfStrip) : 0
-            readonly property bool wallpaperOnly: !autohide && !fullscreen
-            readonly property var wallpaperStrip: win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, win.shelfStrip) : null
+            function onWallpaper(strip: rect): bool {
+                return !fullscreen && (!autohide || !Compositor.windowOver(screenName, strip));
+            }
+            readonly property var wallpaperStrip: win.screen && win.onWallpaper(win.shelfStrip) ? Backdrop.wallpaperUnder(win.screen.name, win.shelfStrip) : null
             readonly property real surfaceLuma: {
                 const over = Appearance.surfaceLumaOver(win.wallpaperStrip, win.tintAlpha);
                 return over >= 0 ? over : Appearance.surfaceLuma(win.screen ? win.screen.name : "", win.shelfStrip, win.tintAlpha);
@@ -1420,9 +1433,9 @@ Scope {
             }
             // The luminance span of what lies under a strip as the Dock draws it: the wallpaper's span there (Backdrop.wallpaperUnder: the grid cells
             // under it) with the horizon line and in open air, each end seen through the Mist (win.tintAlpha) with the shelf; null when the wallpaper is not what lies
-            // there (auto-hide, full screen) or is not measured (a video, a picture without statistics).
+            // there (a window under an auto-hidden shelf, full screen) or is not measured (a video, a picture without statistics).
             function spanUnder(strip: rect): var {
-                const r = win.screen && win.wallpaperOnly ? Backdrop.wallpaperUnder(win.screen.name, strip) : null;
+                const r = win.screen && win.onWallpaper(strip) ? Backdrop.wallpaperUnder(win.screen.name, strip) : null;
                 if (!r)
                     return null;
                 const lo = Appearance.surfaceLumaOver({lumMin: r.lumMin, lumMax: r.lumMin}, win.tintAlpha);
@@ -1444,7 +1457,7 @@ Scope {
             // From an icon's edge to the middle of the lines: the thin horizon line and the thick indicator share a middle.
             readonly property real lineMiddle: Indicators.across(Tokens.dockIndicatorGap, Tokens.dockIndicatorThickness)
             // The veil showing now (the hovered tile's), for the blur region; null when none shows.
-            property Item veilItem: null
+            property DockVeil veilItem: null
             function refreshIconDark(): void {
                 const d = IconModes.surfaceIsDark(win.iconDark, win.surfaceLuma, Appearance.dark, Tokens);
                 if (d !== win.iconDark)
@@ -1506,6 +1519,12 @@ Scope {
                 })
             // The input area is the shelf unless the machine is fully hidden (then only the edge strip takes input).
             readonly property bool revealed: !autohide || hideMachine.state !== "hidden" || AutoHide.forcing(hideInhibitors)
+            // The windows' places for onWallpaper: Hyprland says nothing when a window is dragged.
+            readonly property bool overWindows: autohide && revealed
+            onOverWindowsChanged: {
+                if (overWindows)
+                    Compositor.refreshToplevels();
+            }
             // Tooltips: after one was shown, the next icon labels at once for a while.
             property bool tipsWarm: false
 
@@ -1708,9 +1727,9 @@ Scope {
             mask: win.reveal ? hitMask : emptyMask
             // Blur under the Mist: the shelf, or with the horizon line and in open air the veil behind a hovered icon while it shows. Each from the middle
             // of its fade on, in and out (owner decision Q-47; UI audit of 2026-12-12, C3): the Dock's entrance fade (area), the veil's
-            // own (its opacity is dock.veilOpacity when whole).
+            // own.
             BackgroundEffect.blurRegion: !win.reveal || !Appearance.blurShown(area.opacity) ? null : (shelf.blurActive ? blurRegion
-                : (Indicators.hasVeil(win.form) && win.veilItem && win.veilItem.blurActive && Appearance.blurShown(win.veilItem.opacity / Tokens.dockVeilOpacity) ? veilRegion : null))
+                : (Indicators.hasVeil(win.form) && win.veilItem && win.veilItem.blurActive && Appearance.blurShown(win.veilItem.opacity) ? veilRegion : null))
             // qmllint enable missing-type
 
             Region {
@@ -1737,10 +1756,16 @@ Scope {
                 radius: shelf.radius
             }
 
+            // As numbers: a Region that follows an item does not hear its tile glide (an app that opens while the pointer rests on an
+            // icon moves the row), and the blur stayed where the veil had been (audit of January 2027, VQ-063).
             Region {
                 id: veilRegion
-                item: win.veilItem
-                radius: Tokens.dockVeilRadius
+                readonly property rect box: win.veilItem ? win.veilItem.place : Qt.rect(0, 0, 0, 0)
+                x: Math.round(box.x)
+                y: Math.round(box.y)
+                width: Math.round(box.width)
+                height: Math.round(box.height)
+                radius: win.veilRadius
             }
 
             // The tiles' centres along the Dock at rest, the ones left out standing where the next one does: from the output's size, not
@@ -2256,6 +2281,7 @@ Scope {
                                 // from under a pointer resting at the icon's edge.)
                                 readonly property real collapseShift: -win.dragCollapse * win.pitch / 2
                                 transform: Translate {
+                                    id: slide
                                     x: tile.dragging ? win.dragDx + (win.vertical ? 0 : tile.collapseShift) : tile.glide + (win.vertical ? 0 : tile.shiftAnim)
                                     y: tile.dragging ? win.dragDy + (win.vertical ? tile.collapseShift : 0) : tile.glideY + (win.vertical ? tile.shiftAnim : 0)
                                 }
@@ -2389,7 +2415,7 @@ Scope {
                                 }
 
                                 // The veil (the horizon line form, R-4.2.1): Highland Mist rising behind the hovered icon, the icon inset
-                                // dock.veilInset / 2 in it, dock.veilRadius round, at dock.veilOpacity; it fades in and out on motion.fast
+                                // dock.veilInset / 2 in it, dock.veilRadius round at the default size; there at once, it fades out on motion.fast
                                 // (Reduce Motion: at most motion.reducedMax). Created only while it shows; the Dock blurs under it (win.veilItem).
                                 readonly property bool veilWanted: Indicators.hasVeil(win.form) && hoverHeld && !dragging && !isSeparator && !Popups.active && win.dragFrom < 0
                                 onVeilWantedChanged: {
@@ -2423,12 +2449,10 @@ Scope {
                                         if (tile.veilWanted)
                                             win.veilItem = item;
                                     }
-                                    sourceComponent: Material {
-                                        objectName: "dockVeil"
-                                        mistClass: "dock"
-                                        radius: Tokens.dockVeilRadius
-                                        shadowEnabled: false
-                                        opacity: tile.veilAmount * Tokens.dockVeilOpacity
+                                    sourceComponent: DockVeil {
+                                        opacity: tile.veilAmount
+                                        radius: win.veilRadius
+                                        place: Qt.rect(shelf.x + tiles.x + tile.x + slide.x + veilLoader.x, shelf.y + tiles.y + tile.y + slide.y + veilLoader.y, veilLoader.width, veilLoader.height)
                                     }
                                 }
 
@@ -2485,32 +2509,45 @@ Scope {
                                             y: PixelGrid.snap(r.y, win.pixelRatio)
                                             width: PixelGrid.snap(r.x + r.w, win.pixelRatio) - x
                                             height: PixelGrid.snap(r.y + r.h, win.pixelRatio) - y
-                                            radius: Tokens.dockVeilRadius
+                                            radius: win.veilRadius
                                             color: Appearance.withAlpha(Appearance.colors.accent, Tokens.dockAttentionHighlightOpacity)
                                             opacity: tile.attentionPulses ? 0 : 1
                                             // Fixtures only: the veil's pulse against the request (tests/visual/dock-attention.sh).
                                             onOpacityChanged: if (VisualFixtures.active && root.attentionAt > 0 && tile.attentive)
                                                 console.info("dock-attention: veil", Date.now() - root.attentionAt, Math.round(opacity * 100) / 100)
 
+                                            // The last pulse rises and stays: the still plate is its end, never a plate that comes back at once.
                                             SequentialAnimation {
                                                 running: tile.attentionPulses
-                                                loops: Tokens.dockAttentionPulses
                                                 onFinished: tile.attentionPulsed = true
 
+                                                SequentialAnimation {
+                                                    loops: Tokens.dockAttentionPulses - 1
+
+                                                    NumberAnimation {
+                                                        target: attentionPlate
+                                                        property: "opacity"
+                                                        from: 0
+                                                        to: 1
+                                                        duration: Tokens.dockAttentionPeriod / 2
+                                                        easing.type: Easing.BezierSpline
+                                                        easing.bezierCurve: Tokens.motionCurveStandard
+                                                    }
+                                                    NumberAnimation {
+                                                        target: attentionPlate
+                                                        property: "opacity"
+                                                        from: 1
+                                                        to: 0
+                                                        duration: Tokens.dockAttentionPeriod / 2
+                                                        easing.type: Easing.BezierSpline
+                                                        easing.bezierCurve: Tokens.motionCurveStandard
+                                                    }
+                                                }
                                                 NumberAnimation {
                                                     target: attentionPlate
                                                     property: "opacity"
                                                     from: 0
                                                     to: 1
-                                                    duration: Tokens.dockAttentionPeriod / 2
-                                                    easing.type: Easing.BezierSpline
-                                                    easing.bezierCurve: Tokens.motionCurveStandard
-                                                }
-                                                NumberAnimation {
-                                                    target: attentionPlate
-                                                    property: "opacity"
-                                                    from: 1
-                                                    to: 0
                                                     duration: Tokens.dockAttentionPeriod / 2
                                                     easing.type: Easing.BezierSpline
                                                     easing.bezierCurve: Tokens.motionCurveStandard
@@ -2832,7 +2869,7 @@ Scope {
                                     // dock.tooltipMaxWidth: a longer label ends in an ellipsis, its accessible name keeps it whole (R-8.5).
                                     // A progress the app shows on its tile follows, in words (Q-53).
                                     readonly property string appLabel: tile.trade !== "" ? qsTr("%1 · %2", "an app's name, then what kind of app it is").arg(tile.label).arg(tile.trade) : tile.isApp ? Indicators.label(tile.label, tile.windowCount, qsTr("%1 · %2", "an app's name, then how many windows it has"), tile.windowCount === 1 ? qsTr("1 window") : qsTr("%n windows", "", tile.windowCount)) : tile.label
-                                    text: tile.dragging ? qsTr("Remove") : tile.progressText !== "" ? qsTr("%1 · %2", "a Dock item's label, then its progress").arg(tooltip.appLabel).arg(tile.progressText) : tooltip.appLabel
+                                    text: tile.dragging ? qsTranslate("Dock", "Remove") : tile.progressText !== "" ? qsTr("%1 · %2", "a Dock item's label, then its progress").arg(tooltip.appLabel).arg(tile.progressText) : tooltip.appLabel
                                     maxWidth: Tokens.dockTooltipMaxWidth
                                     delay: (tile.dragging || (tile.activeFocus && root.keyboardMode) || win.tipsWarm) ? 0 : Tokens.dockTooltipDelay
                                     // One turn of the event loop later: `delay` reads tipsWarm and visibleNow reads delay, so setting it from this

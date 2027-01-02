@@ -168,7 +168,9 @@ TestCase {
         second.finished(0);
         compare(tab.sessions.length, 2);
         verify(win.session === first || win.session === third);
+        tryVerify(() => tab.pane.activeFocus, 1000, "and the keyboard with it (VQ-067)");
         third.finished(0);
+        tryVerify(() => tab.pane.activeFocus);
         verify(win.session === first && win.tabs.length === 1);
         first.finished(0);
         compare(m.windows.length, 0, "with the last pane the tab and the window go");
@@ -344,6 +346,19 @@ TestCase {
         tryVerify(() => sheet.shown);
         verify(sheet.guard === null);
         answer(win, false);
+    }
+
+    // Under Reduce Motion the field is open at once, as Files' (R-7.3): only its width moved, for a tenth of a second (VQ-093).
+    function test_theFieldOpensAtOnceUnderReduceMotion() {
+        const win = window();
+        Appearance.reduceMotion = true;
+        const folded = win.findField.width;
+        manager.act(win, "find", false);
+        tryVerify(() => win.findField.activeFocus);
+        const open = win.findField.width;
+        Appearance.reduceMotion = false;
+        verify(folded < open);
+        compare(open, Math.max(Tokens.terminalSearchMinWidth, Math.min(Tokens.terminalSearchWidth, win.width / 3)));
     }
 
     function test_find() {

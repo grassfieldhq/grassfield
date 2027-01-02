@@ -12,8 +12,9 @@ hl.window_rule({ name = "gf-windows-no-blur", match = { class = ".*" }, no_blur 
 -- But the portal's panels, known by their tag (gf-client-chrome-panel below): the print sheet is drawn in Mist over a clear window
 -- (docs/specs/system-dialogs.md section 7).
 hl.window_rule({ name = "gf-portal-blur", match = { xdg_tag = "^file-panel$" }, no_blur = false })
--- And the memos: a memo may be translucent, over what is behind it (ADR-0051 D-7).
-hl.window_rule({ name = "gf-memos-blur", match = { class = "^org\\.grassfield\\.Memos$" }, no_blur = false })
+-- And a translucent memo, over what is behind it (ADR-0051 D-7): its tag then ends with "~" (apps/memos/qml/MemoLogic.js clearTag), and
+-- the rule follows it. An opaque one shows nothing of a blur, and paid for it at every blink of its caret (VQ-062).
+hl.window_rule({ name = "gf-memos-blur", match = { class = "^org\\.grassfield\\.Memos$", xdg_tag = "^memo:.*~$" }, no_blur = false })
 
 -- Don't let apps maximize themselves into a tiled state; Zoom is a Grassfield action.
 -- Only a client-chrome window (ADR-0015, apps/windowchrome.h; the gf-client-chrome matches below) is exempt: its own zoom
@@ -174,11 +175,25 @@ hl.window_rule({ name = "gf-memos-square", match = { class = "^org\\.grassfield\
 hl.window_rule({ name = "gf-glance", match = { class = "^org\\.grassfield\\.Preview\\.Glance$" }, float = true, center = true, tag = "+grassfield-client-chrome" })
 
 -- Grassfield shell surfaces (layer-shell namespaces start with "grassfield-").
--- Blur behind them comes from BackgroundEffect when available; this rule is the fallback (§5.5).
-hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|switcher|banners|notification-center|apps|osd|polkit|secret|widgets|widgets-menu|layouts|layout-strip|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
+-- While a surface is shown its blur comes from BackgroundEffect, limited to its own shape, and these rules are the fallback (§5.5). They
+-- alone blur the picture that Hyprland fades out once a surface is gone (fadeLayersOut), and there the shape is no longer known: what is
+-- blurred is whatever is over the threshold. At 0.01 that was the shadow too, a wide halo round a banner or the Switcher as they left, and
+-- the whole screen behind a password prompt, whose veil covers it (audit of January 2027, VQ-034). So a surface with a shadow that leaves
+-- by that fade has a threshold between its shadow outside its shape (0.22 at most) and its clearest Mist (0.29: the panel class in Light
+-- Mist with Transparency at its end); the two prompts one between their shadow over their veil (0.48) and their Mist over it (0.51).
+-- The first rule is for the others: those that the compositor never fades (the no_anim rules below), and those that fade by
+-- themselves before they go (the Overview) or stay (the widgets, whose clear style is clearer than any shadow). A surface of the
+-- first rule gives its shape (BackgroundEffect; tests/unit/tst_overlayblur.qml). The Plateaus and the live miniatures give none: this is
+-- what blurs them while they are shown, so they are in the second. At 0.01 the hover's veil (0.12) over a plateau's live window blurred the
+-- window one was pointing at (VQ-046), and a miniature's shadow was a halo round it (VQ-048).
+hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|notification-center|apps|widgets|layouts|capture|capture-countdown|capture-thumbnail|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
+hl.layer_rule({ name = "gf-fading-blur", match = { namespace = "^grassfield-(switcher|banners|osd|widgets-menu|layout-strip|stages|miniature)$" }, blur = true, ignore_alpha = 0.27 })
+hl.layer_rule({ name = "gf-prompts-blur", match = { namespace = "^grassfield-(polkit|secret)$" }, blur = true, ignore_alpha = 0.5 })
 -- The desktop's context menu is an xdg popup of the icons layer; Hyprland 0.56.2 left it unblurred with
--- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels.
-hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.01 })
+-- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels: the threshold of the
+-- bar's popups below. At 0.01 the menu's shadow was blurred too: a wide halo round the menu, in the Opaque level as well (audit of January
+-- 2027, VQ-026).
+hl.layer_rule({ name = "gf-desktop-menu-blur", match = { namespace = "^grassfield-desktop-icons$" }, blur_popups = true, ignore_alpha = 0.3 })
 -- The menu bar's desktop tooltip (MenuBar.qml desktopTip) is an xdg popup of the bar's layer, drawn in Mist: its popups blur the
 -- same way, limited to the tooltip's own pixels (UI audit of 2026-12-12, O5: its Mist was not blurred). The threshold stands between the
 -- menu's shadow (0.24 at most) and the clearest Mist (0.58): with a lower one the shadow round the In Progress capsule, which reaches

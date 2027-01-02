@@ -27,6 +27,8 @@ FocusScope {
     property string running: ""
     property string failure: ""
     readonly property bool busy: root.running !== ""
+    // The alert's frame (its entrance, for the window's blur region).
+    readonly property AlertFrame frameItem: frame
     // The other session is offered (safe mode again after a Try Again), and was chosen: set by the controller.
     property bool offerOther: false
     property bool otherChosen: false
@@ -142,10 +144,8 @@ FocusScope {
             width: Tokens.panelAlertIconFrame
             height: Tokens.panelAlertIconFrame
 
-            Icon {
+            AlertSymbol {
                 objectName: "safeModeSymbol"
-                anchors.centerIn: parent
-                size: Tokens.panelAlertIconGlyph
                 name: "exclamationmark-triangle"
                 // The text colour, as the polkit sheet's lock: the security modules read no accent glass (gate A2's rule).
                 color: Appearance.colors.text

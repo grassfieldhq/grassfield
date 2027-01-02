@@ -113,6 +113,7 @@ Window {
 
     function send(text: string): void {
         root.notice = "";
+        thread.follows = true;
         if (!root.backend.composing) {
             root.backend.answer(text);
         } else if (!root.backend.writeTo(root.to ? root.to.number : recipient.text, text)) {
@@ -180,9 +181,9 @@ Window {
 
         Column {
             id: head
-            x: Tokens.windowSidebarPanelInset + Tokens.spacingSm
+            x: Tokens.windowSidebarPanelInset + Tokens.sidebarInset
             y: sidebarToolbar.height + Tokens.spacingSm
-            width: parent.width - x - Tokens.spacingLg
+            width: parent.width - x - Tokens.sidebarInset
             spacing: Tokens.spacingSm
 
             // Which phone, when there are several.
@@ -214,11 +215,12 @@ Window {
         // It cuts the rows that scroll away, and not the focus ring around the one that is there.
         Item {
             id: rows
+            readonly property real ring: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             anchors {
                 top: head.bottom
                 topMargin: Tokens.spacingSm
                 left: parent.left
-                leftMargin: Tokens.windowSidebarPanelInset + Tokens.spacingSm - Tokens.controlFocusOutline
+                leftMargin: Tokens.windowSidebarPanelInset + Tokens.sidebarInset - rows.ring
                 right: parent.right
                 rightMargin: Tokens.spacingSm
                 bottom: parent.bottom
@@ -231,9 +233,9 @@ Window {
                 id: list
                 objectName: "threads"
                 anchors.fill: parent
-                anchors.leftMargin: Tokens.controlFocusOutline
-                topMargin: Tokens.controlFocusOutline
-                bottomMargin: Tokens.controlFocusOutline
+                anchors.leftMargin: rows.ring
+                topMargin: rows.ring
+                bottomMargin: rows.ring
                 model: root.backend.threads
                 acceptedButtons: Qt.NoButton
                 boundsBehavior: Flickable.StopAtBounds
@@ -454,7 +456,8 @@ Window {
             }
         }
 
-        // The newest at the bottom: the list grows upwards, and stays where it is read while messages come.
+        // The newest at the bottom: the list grows upwards. It stays on the newest message, whatever comes above it or under it, until the
+        // person goes up; then it stays where it is read.
         ListView {
             id: thread
             objectName: "messages"
@@ -478,17 +481,30 @@ Window {
             cacheBuffer: Tokens.messagesWindowHeight
             Accessible.role: Accessible.List
             Accessible.name: qsTr("Messages with %1").arg(root.backend.title)
-            ScrollBar.vertical: ScrollBar {}
+            ScrollBar.vertical: ScrollBar {
+                id: threadBar
+            }
+
+            property bool follows: true
+            function follow(): void {
+                if (thread.follows && thread.count > 0)
+                    thread.positionViewAtBeginning();
+            }
+            onContentYChanged: if (thread.moving || threadBar.pressed)
+                thread.follows = thread.atYEnd
+            // At once, or the newest message is cut for one frame when the height of a row changes (VQ-072); and once the rows are laid out.
+            onContentHeightChanged: {
+                thread.follow();
+                Qt.callLater(thread.follow);
+            }
+            onHeightChanged: Qt.callLater(thread.follow)
 
             KeyFocus {
                 id: threadKeys
             }
-            FocusRing {
-                shapeRadius: 0
-                visible: threadKeys.active
-            }
             function scroll(by: real): void {
                 thread.contentY = Math.max(thread.originY, Math.min(thread.originY + thread.contentHeight - thread.height, thread.contentY + by));
+                thread.follows = thread.atYEnd;
             }
             Keys.onUpPressed: thread.scroll(-Tokens.messagesRowHeight)
             Keys.onDownPressed: thread.scroll(Tokens.messagesRowHeight)
@@ -504,8 +520,13 @@ Window {
             readonly property bool nearTop: thread.count > 0 && thread.contentY - thread.originY < thread.height
             onNearTopChanged: if (thread.nearTop)
                 root.backend.older()
-            onCountChanged: if (thread.nearTop)
-                Qt.callLater(root.backend.older)
+            onCountChanged: {
+                // Another conversation starts at its newest message.
+                if (thread.count === 0)
+                    thread.follows = true;
+                if (thread.nearTop)
+                    Qt.callLater(root.backend.older);
+            }
 
             delegate: MessageRow {
                 width: ListView.view.width
@@ -522,6 +543,19 @@ Window {
                     menu.toCopy = text;
                     menu.openAt(x, y);
                 }
+            }
+        }
+
+        // The list cuts what goes out of it, its own ring too: this one is outside, under the toolbar.
+        Item {
+            anchors.fill: thread
+            anchors.topMargin: threadRing.outset
+
+            FocusRing {
+                id: threadRing
+                objectName: "messagesRing"
+                shapeRadius: 0
+                visible: threadKeys.active
             }
         }
 

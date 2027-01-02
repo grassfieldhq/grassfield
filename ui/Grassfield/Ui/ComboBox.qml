@@ -14,7 +14,7 @@ T.ComboBox {
     property string value: ""
     property bool inline: false
     // The least width of the button form (a pop-up that hugs its widest choice sets a smaller one).
-    property real minimumWidth: Tokens.settingsPickerWidth
+    property real minimumWidth: Tokens.controlPickerWidth
     property string accessibleName: ""
     readonly property bool open: root.popup.visible
     // The list (a PopupMenu) of the open pop-up.
@@ -37,7 +37,7 @@ T.ComboBox {
     // Wide enough for the longest choice (a long translation is never cut to "Si la place le pe…").
     // Whole device pixels, so that the disc and the next control in a row stay on the pixel grid (a 3.5-pt inset stays 3.5 at 2x).
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
-    implicitWidth: PixelGrid.snapUp(root.inline ? widest + Tokens.settingsPopupIndicatorGap + Tokens.settingsPopupIndicatorSize + Tokens.settingsPopupInset
+    implicitWidth: PixelGrid.snapUp(root.inline ? widest + Tokens.controlPopupIndicatorGap + Tokens.controlPopupIndicatorSize + Tokens.controlPopupInset
         : Math.max(root.minimumWidth, widest + Tokens.spacingMd + Tokens.menuIconSize + Tokens.spacingSm + Tokens.spacingXs + Tokens.spacingSm), root.pixelRatio)
     property real widest: 0
     function measureItems(): void {
@@ -67,7 +67,7 @@ T.ComboBox {
         }
     }
     // The button form is as tall as a push button (UI audit 2026-11-05 U19).
-    implicitHeight: root.inline ? Tokens.settingsPopupIndicatorSize : Tokens.controlButtonHeight
+    implicitHeight: root.inline ? Tokens.controlPopupIndicatorSize : Tokens.controlButtonHeight
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
     Accessible.role: Accessible.ComboBox
@@ -119,17 +119,16 @@ T.ComboBox {
         border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
-        Rectangle {
-            anchors.fill: parent
+        HoverInk {
             radius: parent.radius
-            color: Appearance.withAlpha(Appearance.colors.hover, root.down ? Tokens.controlPressedOpacity : Tokens.materialHoverOpacity)
-            visible: !root.inline && root.enabled && (root.hovered || root.down)
+            hovered: !root.inline && root.enabled && root.hovered
+            pressed: !root.inline && root.enabled && root.down
         }
 
         // Inline: the ring goes round the shown value and its disc (a capsule, the value half a height inside it), not round
         // the room the widest choice keeps (UI audit 2026-11-05, LOW).
         Item {
-            readonly property real valueWidth: (root.contentItem as Text).contentWidth + Tokens.settingsPopupIndicatorGap + Tokens.settingsPopupIndicatorSize + Tokens.settingsPopupInset + root.height / 2
+            readonly property real valueWidth: (root.contentItem as Text).contentWidth + Tokens.controlPopupIndicatorGap + Tokens.controlPopupIndicatorSize + Tokens.controlPopupInset + root.height / 2
             x: root.inline ? Math.max(0, root.width - width) : 0
             width: root.inline ? Math.min(root.width, valueWidth) : root.width
             height: parent.height
@@ -144,7 +143,7 @@ T.ComboBox {
     contentItem: ElidedText {
         textFormat: Text.PlainText
         leftPadding: root.inline ? 0 : Tokens.spacingMd
-        rightPadding: root.inline ? Tokens.settingsPopupIndicatorGap + Tokens.settingsPopupIndicatorSize + Tokens.settingsPopupInset : Tokens.menuIconSize + Tokens.spacingSm + Tokens.spacingXs
+        rightPadding: root.inline ? Tokens.controlPopupIndicatorGap + Tokens.controlPopupIndicatorSize + Tokens.controlPopupInset : Tokens.menuIconSize + Tokens.spacingSm + Tokens.spacingXs
         horizontalAlignment: root.inline ? Text.AlignRight : Text.AlignLeft
         verticalAlignment: Text.AlignVCenter
         text: root.displayText
@@ -157,9 +156,9 @@ T.ComboBox {
 
     indicator: Item {
         // Whole device pixels: the measured inset (3.5) would put the disc's edges between two pixels at scale 1.
-        x: PixelGrid.snap(root.inline ? root.width - width - Tokens.settingsPopupInset : root.width - width - Tokens.spacingSm, root.pixelRatio)
+        x: PixelGrid.snap(root.inline ? root.width - width - Tokens.controlPopupInset : root.width - width - Tokens.spacingSm, root.pixelRatio)
         y: PixelGrid.snap((root.height - height) / 2, root.pixelRatio)
-        width: PixelGrid.snap(root.inline ? Tokens.settingsPopupIndicatorSize : Tokens.menuIconSize, root.pixelRatio)
+        width: PixelGrid.snap(root.inline ? Tokens.controlPopupIndicatorSize : Tokens.menuIconSize, root.pixelRatio)
         height: width
         opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 
@@ -170,8 +169,13 @@ T.ComboBox {
             radius: width / 2
             border.width: Appearance.increaseContrast ? PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio) : 0
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Tokens.materialBorderOpacity)
-            color: Appearance.withAlpha(Appearance.colors.text, root.down ? Tokens.settingsPopupIndicatorOpacity + Tokens.controlPressedOpacity / 2
-                : root.hovered && root.enabled ? Tokens.settingsPopupIndicatorOpacity + Tokens.materialHoverOpacity : Tokens.settingsPopupIndicatorOpacity)
+            color: Appearance.withAlpha(Appearance.colors.text, root.down ? Tokens.controlPopupIndicatorOpacity + Tokens.controlPressedOpacity / 2 : Tokens.controlPopupIndicatorOpacity)
+
+            HoverInk {
+                radius: parent.radius
+                ink: Appearance.colors.text
+                hovered: root.hovered && root.enabled && !root.down
+            }
         }
 
         Icon {
@@ -180,7 +184,7 @@ T.ComboBox {
             y: PixelGrid.snap((parent.height - height) / 2, root.pixelRatio)
             // Up and down chevrons in both forms: the list opens over the value, not below it.
             name: "chevron-up-down"
-            size: root.inline ? Tokens.settingsPopupGlyphSize : Tokens.menuIconSize
+            size: root.inline ? Tokens.controlPopupGlyphSize : Tokens.menuIconSize
         }
     }
 

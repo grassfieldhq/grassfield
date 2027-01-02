@@ -28,6 +28,11 @@ def code(path):
 
 
 class Scenarios(unittest.TestCase):
+    def test_every_scenario_can_be_run(self):
+        for path in SCENARIOS:
+            with self.subTest(scenario=os.path.basename(path)):
+                self.assertTrue(os.access(path, os.X_OK), "run.sh starts it as a program: chmod +x")
+
     def test_no_point_read_on_a_capture(self):
         for path in SCENARIOS:
             for line in code(path):
@@ -41,11 +46,22 @@ class Scenarios(unittest.TestCase):
         for path in SCENARIOS:
             looked = False
             for line in code(path):
-                looked = looked or re.match(r" *(VS_MUST=\d+ )?(vs_must|vs_point) ", line) is not None
+                looked = looked or re.match(r" *(VS_MUST=\S+ )?(vs_must|vs_point) ", line) is not None
                 if re.search(r"\bvs_capture ", line):
                     with self.subTest(scenario=os.path.basename(path), line=line):
                         self.assertTrue(looked, "nothing says that the state is there: vs_must")
                     looked = False
+
+    def test_every_popup_has_its_capture(self):
+        """Each kind the Overlay draws is opened by a scenario, or panels.sh says why it is not."""
+        with open(os.path.join(HERE, "..", "..", "shell", "services", "PopupKinds.js"), encoding="utf-8") as script:
+            kinds = set(re.findall(r'"(\w+)"', re.search(r"const kinds = \[(.*?)\]", script.read(), re.S)[1]))
+        with open(os.path.join(HERE, "scenarios", "panels.sh"), encoding="utf-8") as script:
+            text = script.read()
+        opened = set(re.findall(r"vs_popup_is (\w+)", text)) | set(re.findall(r"^(\w+) .+", text.split("<<LIST")[1].split("\nLIST")[0], re.M))
+        said = set(re.findall(r"\w+", text.split("# Not here")[1].split("\nsource ")[0]))
+        self.assertEqual(kinds - opened - said, set())
+        self.assertEqual(opened - kinds, set())
 
 
 class Helpers(unittest.TestCase):
@@ -99,8 +115,15 @@ class Helpers(unittest.TestCase):
         self.run_lib(find + "vs_point 77 button Back click")
         with open(os.path.join(self.dir.name, "ipc.log"), encoding="utf-8") as log:
             self.assertEqual(log.read(), "pointer abs 390 270 sleep 300 click\n")
-        gone = self.run_lib("a11y_find() { return 1; }; vs_point 77 button Back click")
-        self.assertEqual((gone.returncode, gone.stderr), (1, ""))
+        # It has the time of vs_must to be there, and the scenario says what it did not find.
+        gone = self.run_lib("a11y_find() { echo \"$*\" >&2; return 1; }; VS_MUST=40; vs_point 77 button Back click")
+        self.assertEqual((gone.returncode, gone.stderr), (1, "77 button Back --wait 40\nvisual: not found: button Back\n"))
+
+    def test_the_lock_is_readable_when_it_is_read(self):
+        # The security process outlives a restart of the shell: a scenario that finds the lock's field needs one that was started readable.
+        said = re.search(r"^a11y_session\(\) \{\n  export (\w+)=1$", "\n".join(code(os.path.join(HERE, "a11y-lib.sh"))), re.M)
+        signature = re.search(r"^security_sig=.*$", "\n".join(code(os.path.join(HERE, "../../scripts/dev/shell-run.sh"))), re.M)
+        self.assertIn("${%s:-}" % said[1], signature[0])
 
     def test_the_day_whatever_the_hour(self):
         self.run_lib("vs_reset")

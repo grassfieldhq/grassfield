@@ -97,7 +97,12 @@ FocusScope {
     readonly property string title: root.savedSearch ? root.savedSearch.name : root.segments.length > 0 ? DisplayName.text(root.segments[root.segments.length - 1].label) : ""
     readonly property bool isTrash: String(root.url).startsWith("trash:")
     // The Applications location: read-only, opening starts the application.
-    readonly property bool isApplications: String(root.url).startsWith("grassfield-apps:")
+    readonly property bool isApplications: root.isApplicationsUrl(root.url)
+
+    function isApplicationsUrl(target: url): bool {
+        return String(target).startsWith("grassfield-apps:");
+    }
+
     // Which applications of that location the Store may uninstall (ADR-0046; the Store's `--removable`, read when the
     // location opens): "Move to Trash" on one of them hands it to the Store, whose alert is the confirmation.
     readonly property var removableApps: UninstallLogic.parse(root.app.removableText)
@@ -282,7 +287,7 @@ FocusScope {
         const sort = Nav.sortFor(stored, recents ? root.app.recentsSortKey : trash ? 2 : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : trash ? true : root.app.sortDescending, key => root.app.defaultDescending(key));
         root.setArrangement(sort.key, sort.descending);
         root.groupBy = Nav.groupFor(stored, recents, root.app.defaultView);
-        root.listColumns = Nav.listColumnsFor(stored, recents, root.app.defaultView);
+        root.listColumns = root.columnsFor(target, stored);
         root.iconSize = Nav.iconSizeFor(stored, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
         root.applyGroups();
     }
@@ -349,7 +354,7 @@ FocusScope {
         const recents = root.app.isRecents(root.url);
         root.setArrangement(recents ? root.app.recentsSortKey : root.app.sortKey, recents ? root.app.defaultDescending(root.app.recentsSortKey) : root.app.sortDescending);
         root.groupBy = Nav.groupFor(null, recents, root.app.defaultView);
-        root.listColumns = Nav.listColumnsFor(null, recents, root.app.defaultView);
+        root.listColumns = root.columnsFor(root.url, null);
         root.iconSize = Nav.iconSizeFor(null, root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
         root.applyGroups();
     }
@@ -385,6 +390,10 @@ FocusScope {
     property var listColumns: Nav.defaultListColumns(false)
     readonly property bool listShown: viewLoader.kind === "list"
 
+    function columnsFor(target: url, stored: var): var {
+        return Nav.listColumnsFor(stored, root.app.isRecents(target), root.app.defaultView, root.isApplicationsUrl(target));
+    }
+
     function setListColumns(columns: var): void {
         root.listColumns = columns;
         root.app.setFolderView(root.url, {columns: columns});
@@ -399,7 +408,7 @@ FocusScope {
     }
 
     function resetListColumns(): void {
-        root.setListColumns(Nav.listColumnsFor(null, root.app.isRecents(root.url), root.app.defaultView));
+        root.setListColumns(root.columnsFor(root.url, null));
     }
 
     function hasListColumn(id: string): bool {
@@ -497,7 +506,7 @@ FocusScope {
         if (leavingColumns) {
             const sort = Nav.sortFor(root.app.folderView(root.url), root.app.sortKey, root.app.sortDescending, key => root.app.defaultDescending(key));
             root.setArrangement(sort.key, sort.descending);
-            root.listColumns = Nav.listColumnsFor(root.app.folderView(root.url), root.app.isRecents(root.url), root.app.defaultView);
+            root.listColumns = root.columnsFor(root.url, root.app.folderView(root.url));
             root.iconSize = Nav.iconSizeFor(root.app.folderView(root.url), root.app.defaultView, Tokens.filesIconSizes, Tokens.filesIconSize);
         }
         Qt.callLater(root.focusView);

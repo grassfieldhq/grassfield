@@ -29,9 +29,14 @@
 #   unmap-window  the pointer rests on a mouse-reporting foot window; a menu opened by IPC covers it and closes with Escape;
 #                 a click without motion reaches foot (its SGR press is captured). Hyprland handles layer unmaps itself
 #                 (CLayerSurface::onUnmap runs simulateMouseMovement): a regression check, with or without the plugin
+#   map-window    the pointer rests on that foot window; another window opens elsewhere, by a command (VQ-064): it has the keyboard, is
+#                 told of no pointer (its last enter or leave is no enter), and a click without motion reaches the foot window
+#   map-desktop   the same with the pointer on the desktop: the click is not the new window's
+#                 Hyprland 0.57 only (0.56 has no refresh of the pointer alone)
 #   health        Hyprland alive, no grassfield exception in its log
 # Without the layer-pointer feature (C2: nested-up.sh --no-plugin, scripts/nestctl plugin unload, an older plugin) the
 # shell must still work: the map cases are reported as KNOWN (Hyprland 0.56.2 alone) and the others are checked.
+# LP_SLOW=N multiplies every wait by N (default 1), for a machine that draws in software (a virtual machine: 8).
 # Logs: .dev/layer-pointer/run-<timestamp>-<mode>/.
 set -uo pipefail
 
@@ -40,6 +45,8 @@ dev=$root/.dev
 out=GF-REF
 mode=check
 expect=""
+slow=${LP_SLOW:-1}
+[[ $slow =~ ^[1-9][0-9]?$ ]] || { echo "layer_pointer: LP_SLOW is a whole number from 1 to 99" >&2; exit 2; }
 usage() { echo "usage: layer_pointer.sh [check | probe] [--output NAME] [--expect plugin | degraded]" >&2; exit 2; }
 while (($#)); do
   case $1 in
@@ -64,22 +71,22 @@ mkdir -p "$run"
 log=$run/run.log
 hyprlog=${XDG_RUNTIME_DIR:?}/hypr/$sig/hyprland.log
 say() { printf '%s %s\n' "$(date '+%H:%M:%S.%3N')" "$*" | tee -a "$log"; }
-nestctl() { timeout 10 "$root/scripts/nestctl" "$@"; }
-pointer() { timeout 20 "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1; }
-keys() { timeout 10 "$root/scripts/dev/keys.sh" "$@" >>"$log" 2>&1; }
-ipc() { timeout 5 "$root/tests/visual/ipc.sh" "$@" >>"$log" 2>&1; }
-ipcq() { timeout 5 "$root/tests/visual/ipc.sh" "$@" 2>>"$log"; } # its answer on stdout
-ms() { sleep "$(awk -v m="$1" 'BEGIN { printf "%.3f", m / 1000 }')"; }
+nestctl() { timeout $((10 * slow)) "$root/scripts/nestctl" "$@"; }
+pointer() { timeout $((20 * slow)) "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1; }
+keys() { timeout $((10 * slow)) "$root/scripts/dev/keys.sh" "$@" >>"$log" 2>&1; }
+ipc() { timeout $((5 * slow)) "$root/tests/visual/ipc.sh" "$@" >>"$log" 2>&1; }
+ipcq() { timeout $((5 * slow)) "$root/tests/visual/ipc.sh" "$@" 2>>"$log"; } # its answer on stdout
+ms() { sleep "$(awk -v m="$(($1 * slow))" 'BEGIN { printf "%.3f", m / 1000 }')"; }
 kind() { ipcq menubar openKind | tr -d '"'; }
 closed() { [[ -z $(kind) ]]; }
 menu_open() { [[ -n $(kind) ]]; }
 wait_for() { # <ms> <command...>: true once the command succeeds (polled every 100 ms), false after <ms>
-  local limit=$1 t0
+  local limit=$(($1 * slow)) t0
   shift
   t0=$(date +%s%3N)
   until "$@"; do
     (($(date +%s%3N) - t0 > limit)) && return 1
-    ms 100
+    sleep 0.1
   done
 }
 overlay_mapped() { nestctl layers -j 2>/dev/null | jq -e '[.. | objects | select(.namespace? == "grassfield-overlay")] | length > 0' >/dev/null 2>&1; }
@@ -223,6 +230,53 @@ if [[ -n ${fw:-} ]]; then
 else
   say "FAIL: unmap-window: setup (foot window not found)"
   fail=1
+fi
+
+# map-window, map-desktop: a window opened by something else than the pointer (a key, an app) is not told of a pointer that is elsewhere.
+# pointer_events <log> <requests...>: that client's own wl_pointer events
+pointer_events() { local file=$1 names; shift; names=$(IFS='|'; echo "$*"); grep -aoE "wl_pointer[#@][0-9]+\.($names)\([^)]*\)" "$file"; }
+open_elsewhere() { # <case> <x> <y> <size>: a window of its own while the pointer rests at x, y of the output; $other is its Wayland log
+  local case=$1 x=$(($2 + mon_x)) y=$(($3 + mon_y)) ox oy ow oh
+  other=$run/$case.log
+  geom() { nestctl clients -j | jq -r --arg t "lp-$case" '.[] | select(.title == $t) | "\(.at[0]) \(.at[1]) \(.size[0]) \(.size[1])"' | head -n 1; }
+  mapped() { [[ -n $(geom) ]]; }
+  pointer abs "$2" "$3" sleep 150 abs $(($2 + 2)) $(($3 + 1)) sleep 300
+  WAYLAND_DEBUG=client WAYLAND_DISPLAY=$sock setsid "$root/scripts/dev/isolated.sh" --name layer-pointer foot -w "$4" -T "lp-$case" -e sleep 120 >"$other" 2>&1 </dev/null &
+  pids+=("$!")
+  wait_for 15000 mapped || { say "FAIL: $case: setup (the window did not map)"; fail=1; return 1; }
+  has_keys() { [[ $(nestctl activewindow -j | jq -r .title) == "lp-$case" ]]; }
+  pointerless() { ! pointer_events "$other" enter leave | tail -n 1 | grep -q enter; }
+  ms 800
+  wait_for 3000 pointerless
+  read -r ox oy ow oh <<<"$(geom)"
+  if ((x + 2 >= ox && x + 2 < ox + ow && y + 1 >= oy && y + 1 < oy + oh)); then
+    say "FAIL: $case: setup (the window came under the pointer: $ox,$oy ${ow}x$oh)"
+    fail=1
+    return 1
+  fi
+  hyprlines
+  say "  $case: the new window's pointer events: $(pointer_events "$other" enter leave | tr '\n' ' ')"
+  check "$case: the new window has the keyboard" has_keys
+  check "$case: and is not told of a pointer that is elsewhere" pointerless
+}
+# Over the foot window, low in its left corner, where a small window in the middle does not come.
+if [[ -n ${fw:-} ]] && open_elsewhere map-window $((fx - mon_x + 24)) $((fy - mon_y + fh - 12)) 240x120; then
+  before=$(sgr)
+  pointer click
+  ms 600
+  after=$(sgr)
+  say "  foot SGR events before: '${before}' after: '${after}'"
+  check "map-window: a click without motion reaches the window under the pointer" test "${#after}" -gt "${#before}"
+fi
+# Over the desktop, at the left edge. The window is as large as Settings: it covers that point for as long as it stands at 0,0, before it
+# has its place in the middle. Hyprland finds no window there afterwards, so the click goes to whatever it last gave the pointer.
+((mon_x == 0 && mon_y == 0)) || say "  note: map-desktop: $out is not at the layout's origin, so a window at 0,0 does not cover the pointer: the case proves nothing here"
+if open_elsewhere map-desktop 24 $((mon_h / 2)) 740x690; then
+  pointer click
+  ms 600
+  no_button() { ! pointer_events "$other" button | grep -q .; }
+  say "  map-desktop: the new window's buttons: $(pointer_events "$other" button | tr '\n' ' ')"
+  check "map-desktop: a click without motion on the desktop is not the new window's" no_button
 fi
 
 # health

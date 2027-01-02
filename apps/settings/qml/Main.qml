@@ -346,6 +346,7 @@ Window {
         case "windows":
             return {file: "WindowsPage.qml", given: all, on: {
                 logOutRequested: () => logOutSheet.made().open(),
+                setupRequested: setup => terminalSetup.made().openFor(setup),
                 appPickerRequested: (apps, texts, chosen) => appPicker.made().openWith(apps, texts, chosen)
             }};
         case "menubar":
@@ -917,7 +918,7 @@ Window {
                 bottomMargin: Tokens.windowSidebarPanelInset
             }
             // The keyboard's ring with its gap, whole on every side of a row (audit 2, A2b-23: the list cut it on the left and the right).
-            readonly property real ringRoom: Tokens.controlFocusOutline + Tokens.controlFocusGap
+            readonly property real ringRoom: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
             model: root.filtered
             spacing: 0
             // Room for the focus ring outside the rows, on every side (the list clips).

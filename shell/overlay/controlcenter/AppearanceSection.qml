@@ -45,10 +45,10 @@ Column {
 
         Repeater {
             model: [
-                {id: "light", text: qsTr("Light"), icons: ["sun"]},
+                {id: "light", text: qsTranslate("AppearanceSection", "Light"), icons: ["sun"]},
                 {id: "dark", text: qsTr("Dark"), icons: ["moon"]},
                 // Auto: light by day, dark at night (docs/specs/controlcenter.md, CC8); drawn as both glyphs.
-                {id: "auto", text: qsTr("Auto"), icons: ["appearance"]}
+                {id: "auto", text: qsTranslate("AppearanceSection", "Auto"), icons: ["appearance"]}
             ]
 
             delegate: Item {
@@ -75,6 +75,12 @@ Column {
                     anchors.fill: parent
                     radius: Tokens.radiusControl
                     color: choice.selected ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+                }
+
+                HoverInk {
+                    radius: Tokens.radiusControl
+                    hovered: choiceArea.containsMouse
+                    pressed: choiceArea.pressed
                 }
 
                 // The shared ring outside the tile, after a key only (ADR-0039 step 7).
@@ -118,7 +124,9 @@ Column {
                 }
 
                 MouseArea {
+                    id: choiceArea
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.ArrowCursor
                     onClicked: Settings.setAppearance(choice.modelData.id)
                 }

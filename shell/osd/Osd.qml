@@ -42,7 +42,7 @@ Singleton {
     // How much of the line it fills (-1: no line).
     readonly property real share: root.kind === "charge" ? Battery.percent / 100 : !root.leveled ? -1 : root.muted ? 0 : root.level / root.full
     // Its words, and its value at their end ("" for none): the card's and the capsule's.
-    readonly property string title: root.kind === "charge" ? (Battery.chargePower !== "" ? qsTr("Charging") : qsTr("Plugged In")) : root.kind === "headset" ? root.label : root.kind === "unfit" ? qsTr("%1 is too large for that place").arg(root.label) : root.kind === "inputsource" || root.kind === "layout" || root.kind === "notice" ? root.label : root.kind === "microphone" ? qsTr("Microphone") : root.kind === "keyboard" ? qsTr("Keyboard Brightness") : root.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
+    readonly property string title: root.kind === "charge" ? (Battery.chargePower !== "" ? qsTranslate("Osd", "Charging") : qsTr("Plugged In")) : root.kind === "headset" ? root.label : root.kind === "unfit" ? qsTr("%1 is too large for that place").arg(root.label) : root.kind === "inputsource" || root.kind === "layout" || root.kind === "notice" ? root.label : root.kind === "microphone" ? qsTranslate("Osd", "Microphone") : root.kind === "keyboard" ? qsTr("Keyboard Brightness") : root.kind === "brightness" ? qsTr("Brightness") : qsTr("Volume")
     readonly property string valueText: {
         if (root.kind === "charge")
             return [Battery.percentText, Battery.chargePower].filter(w => w !== "").join(" · ");
@@ -51,7 +51,7 @@ Singleton {
             return d && d.battery >= 0 ? qsTr("%1%").arg(Math.round(d.battery * 100)) : "";
         }
         if (root.kind === "microphone")
-            return root.muted ? qsTr("Off") : qsTr("On");
+            return root.muted ? qsTranslate("Osd", "Off") : qsTr("On");
         return root.leveled && !root.muted ? qsTr("%1%").arg(Math.round(root.level * 100)) : "";
     }
 

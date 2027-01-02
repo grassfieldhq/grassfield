@@ -356,7 +356,7 @@ Rectangle {
                 width: parent.width - 2 * Tokens.spacingLg
                 fill: true
                 accessibleName: qsTr("Appearance")
-                model: [{id: "light", text: qsTr("Light")}, {id: "dark", text: qsTr("Dark")}, {id: "auto", text: qsTr("Auto")}]
+                model: [{id: "light", text: qsTranslate("Card", "Light")}, {id: "dark", text: qsTr("Dark")}, {id: "auto", text: qsTranslate("Card", "Auto")}]
                 value: Settings.appearance
                 onPicked: id => Settings.setAppearance(id)
             }

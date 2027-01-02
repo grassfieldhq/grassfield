@@ -154,6 +154,10 @@ Item {{
     property string readerMessage: ""
     property bool sleepPending: false
 
+    LockTyping {{
+        id: lockTyping
+    }}
+
     QtObject {{
         id: layout
 

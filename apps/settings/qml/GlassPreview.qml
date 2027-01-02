@@ -179,7 +179,7 @@ Item {
             ElidedText {
                 textFormat: Text.PlainText
                 x: Tokens.settingsGlassCaptionX
-                y: Tokens.settingsGlassCaptionBaseline - baselineOffset
+                anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 2 * x
                 text: qsTr("Welcome to Grassfield")
                 color: Appearance.colors.text

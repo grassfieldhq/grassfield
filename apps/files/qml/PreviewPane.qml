@@ -166,6 +166,10 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        FocusInView {
+            view: flick
+        }
+
         Column {
             id: details
             x: Tokens.filesPreviewInset
@@ -350,6 +354,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.showMore ? qsTr("Show Less") : qsTr("Show More")
                     tint: Appearance.colors.accentInk
+                    // In the content, not in the toolbar: it stays readable while another window is in front, as the rest of the pane.
+                    dimsWithWindow: false
                     onClicked: root.showMore = !root.showMore
                 }
             }
@@ -513,7 +519,8 @@ Item {
         anchors.bottom: parent.bottom
         width: parent.width
         height: Tokens.filesPreviewActionsHeight
-        color: Appearance.colors.windowBackground
+        // The pane's own ground down to the window's edge; what scrolls goes under it.
+        color: Appearance.colors.sidebarFill
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter

@@ -297,9 +297,9 @@ fi
 # dev config and state, GRASSFIELD_DEV=1), its own record and log. Started when it is not running (a plain run) or always
 # (`--security`, after the stop above); a restart of the UI leaves a running one alone, unless the settings it was started
 # with changed (the language, the visual fixtures and fixed time, the private bus, the unit environment, the L2 PAM opt-in,
-# the secret sheets' test socket since S3: .dev/security.sig), as when the visual suite switches language: then it is
-# restarted too.
-security_sig="migrated=$migrated tree=${tree_stamp:-} lang=${GRASSFIELD_LANG:-} fixtures=${GRASSFIELD_VISUAL_FIXTURES:-} time=${GRASSFIELD_FIXED_TIME:-} bus=$private unit=${GRASSFIELD_UNIT_ENV:-} pam=${GRASSFIELD_DEV_ALLOW_PAM:-} prompter=${GRASSFIELD_PROMPTER_SOCKET:-}"
+# the secret sheets' test socket since S3, whether assistive technologies read it: .dev/security.sig), as when the visual suite
+# switches language or a scenario looks for the lock's field (tests/visual/a11y-lib.sh): then it is restarted too.
+security_sig="migrated=$migrated tree=${tree_stamp:-} lang=${GRASSFIELD_LANG:-} fixtures=${GRASSFIELD_VISUAL_FIXTURES:-} time=${GRASSFIELD_FIXED_TIME:-} bus=$private unit=${GRASSFIELD_UNIT_ENV:-} pam=${GRASSFIELD_DEV_ALLOW_PAM:-} prompter=${GRASSFIELD_PROMPTER_SOCKET:-} readable=${QT_LINUX_ACCESSIBILITY_ALWAYS_ON:-}"
 start_security() {
   # The security modules read no GRASSFIELD_* variable but the dev gate's (ADR-0019): the lock finds the UI's wallpaper.json
   # under $XDG_STATE_HOME/grassfield, here a link to the dev state the shell writes (.dev/state).

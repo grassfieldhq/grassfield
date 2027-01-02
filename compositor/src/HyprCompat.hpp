@@ -110,6 +110,20 @@ namespace gf::compat {
 #endif
     }
 
+    // ================================================================================================================ pointer
+
+    // The pointer goes to the surface under the cursor, the keyboard stays where it is (0.57: CInputManager::refocusPointer, called by
+    // Hyprland itself when its pointer focus may be stale). 0.56 has no such call: its only refresh can move the keyboard too.
+#if GF_HYPRLAND_057
+    inline constexpr bool kPointerOnlyRefocus = true;
+    inline void           refocusPointerOnly() {
+        g_pInputManager->refocusPointer();
+    }
+#else
+    inline constexpr bool kPointerOnlyRefocus = false;
+    inline void           refocusPointerOnly() {}
+#endif
+
     // ================================================================================================================ windows
     // Templates over the pointer kind (PHLWINDOW, a raw CWindow*): `w` is never null here (the callers test it first).
 

@@ -35,7 +35,8 @@ code read with comments removed and string contents blanked:
      (`edgeShown: root.focusRing`, `ringShown: root.focusRing && ...`); FieldFrame draws its edge and its one FocusRing only
      when told (`border.width: root.edgeShown && ...`, `visible: root.ringShown`). The lock turns the ring off, so the box
      shows the palette's fill and nothing that follows the appearance. Since lot 6 (ADR-0068, the lock screen in Highland Mist): its Mist is the
-     dark Mist (the palette's materialTint, the lock class's dark density: every Appearance.mistDensity names it, `true`), its
+     dark Mist (the palette's materialTint, or its hour's dark tint over the Grassfield hills, Q-52: LockMist's `tint`, the one tint it draws
+     with; the lock class's dark density: every Appearance.mistDensity names it, `true`), its
      grain the dark Mist's (MistGrain given Tokens.mistGrainDark and mistGrainStrengthDark), and its clock (ClockText, which
      has no colour of its own) the palette's text colour.
      Since the login screen shares the lock face (ADR-0071, its amendment), the Mist, the date and clock, the picture, the line
@@ -60,14 +61,15 @@ CLOCK = "ui/Grassfield/Ui/LockClock.qml"
 AVATAR = "ui/Grassfield/Ui/AccountPicture.qml"
 MESSAGE = "ui/Grassfield/Ui/LockMessage.qml"
 CUE = "ui/Grassfield/Ui/ShakeCue.qml"
+FADE = "ui/Grassfield/Ui/HoverFade.qml"
 VIEW = "shell/security/lock/LockView.qml"
 DIM = "shell/security/idle/IdleDim.qml"
 TEXT_FACE = "ui/Grassfield/Ui/TextFace.qml"
 CLOCK_TEXT = "ui/Grassfield/Ui/ClockText.qml"
 LOCK = "shell/security/lock/Lock.qml"
 # Lot 6 (ADR-0068): the Mist's level (effectiveTransparency, mistDensity with the dark density named, mistRaised) and Increase
-# Contrast, which do not follow the appearance.
-ALLOWED_APPEARANCE = {"axes", "darkColors", "duration", "effectiveTransparency", "fontFamily", "increaseContrast", "mistDensity",
+# Contrast, which do not follow the appearance; `curve` is the standard motion curve (the fade of a hover).
+ALLOWED_APPEARANCE = {"axes", "curve", "darkColors", "duration", "effectiveTransparency", "fontFamily", "increaseContrast", "mistDensity",
                       "mistRaised", "reduceMotion", "withAlpha"}
 # PasswordField: the defaults of the five colours the lock gives itself (rule 6), and these only.
 FIELD_DEFAULTS = ("textColor", "placeholderColor", "fillColor", "selectionColor", "selectedTextColor")
@@ -79,10 +81,10 @@ FIELD_FRAME = "ui/Grassfield/Ui/FieldFrame.qml"
 # Lock.qml's one run-time creation (rule 4), followed into the closure.
 ALLOWED_CREATE = {LOCK: ('Qt.createComponent(Qt.resolvedUrl("LockStills.qml"))', "shell/security/lock/LockStills.qml")}
 ALLOWED_TYPES = {
-    LOCK: {"Connections", "Faillock", "FileView", "Instantiator", "IpcHandler", "Item", "LockAvatar", "LockController", "LockLayout", "LockPublisher",
+    LOCK: {"Connections", "Faillock", "FileView", "Instantiator", "IpcHandler", "Item", "LockAvatar", "LockController", "LockLayout", "LockPublisher", "LockTyping",
            "LockSwitchUser", "LockView",
            "LockViewLoader", "PamContext", "PersistentProperties", "Singleton", "Timer", "WlSessionLock", "WlSessionLockSurface"},
-    VIEW: {"AccountPicture", "Column", "GrassfieldArtwork", "Image", "Item", "LockClock", "LockMessage", "LockMist", "MouseArea", "MultiEffect",
+    VIEW: {"AccountPicture", "Behavior", "Column", "GrassfieldArtwork", "HoverFade", "Image", "Item", "LockClock", "LockMessage", "LockMist", "MouseArea", "MultiEffect",
            "NumberAnimation", "PasswordField", "Rectangle", "ShakeCue", "Text", "TextShadow", "Timer", "WallClock"},
     # The lock face the login screen shares (ADR-0071, its amendment): palette-free but for LockMist's own dark palette.
     MIST: {"Gradient", "GradientStop", "Item", "MistGrain", "Rectangle"},
@@ -90,6 +92,8 @@ ALLOWED_TYPES = {
     AVATAR: {"Image", "Item", "MultiEffect", "Rectangle", "Text"},
     MESSAGE: {"Text"},
     CUE: {"NumberAnimation", "QtObject", "SequentialAnimation"},
+    # The time of a hover (Q-46): a fade, no colour.
+    FADE: {"Behavior", "NumberAnimation"},
     "shell/security/lock/LockViewLoader.qml": {"Loader", "Timer"},
     "shell/security/lock/LockStills.qml": {"Image", "LockStill", "LockWallpaper", "Scope", "Variants"},
     "shell/security/lock/LockStill.qml": {"Component", "GrassfieldHills", "Image", "Item", "Process", "StdioCollector", "Timer"},
@@ -97,24 +101,30 @@ ALLOWED_TYPES = {
     # Draw nothing: pam_faillock's count (two files read), the keyboard layout in use and "Change User" (fixed commands; ADR-0096).
     "shell/security/Faillock.qml": {"FileView", "QtObject"},
     "shell/security/lock/LockLayout.qml": {"Connections", "FileView", "Process", "Scope", "StdioCollector"},
+    # Which view the keyboard is in (VQ-060): draws nothing, holds no text.
+    "shell/security/lock/LockTyping.qml": {"QtObject"},
     "shell/security/lock/LockSwitchUser.qml": {"FileView", "Process", "RealTimer", "Scope"},
     "shell/security/lock/LockPublisher.qml": {"FileView", "RealTimer", "Scope", "Timer"},
     # The beat's real-time timer (ADR-0065): draws nothing.
     "shell/security/lock/RealTimer.qml": {"ElapsedTimer", "Scope", "Timer"},
     "shell/security/lock/LockWallpaper.qml": {"FileView", "Process", "Scope", "StdioCollector"},
-    FIELD: {"FieldFrame", "FocusScope", "Icon", "Item", "MouseArea", "QtObject", "Rectangle", "Text", "TextInput"},
-    DIM: {"NumberAnimation", "PanelWindow", "Rectangle", "Region", "Scope", "Variants"},
+    FIELD: {"FieldFrame", "FocusScope", "HoverFade", "Icon", "Item", "MouseArea", "QtObject", "Rectangle", "Text", "TextInput"},
+    DIM: {"Behavior", "NumberAnimation", "PanelWindow", "Rectangle", "Region", "Scope", "Variants"},
     "shell/security/LockController.qml": {"Connections", "Private", "QtObject", "Timer"},
     "ui/Grassfield/Ui/GrassfieldArtwork.qml": {"Gradient", "GradientStop", "GrassfieldHills", "Item", "PathAngleArc", "PathCubic", "PathLine", "PathSvg",
                                               "RadialGradient", "Rectangle", "Repeater", "Shape", "ShapePath", "Timer"},
     # ADR-0131: the hills' pictures, the package's own files, and the shader that moves them; no colour of their own. Part and
     # MovingHills are its own inline components (an Image, an Item).
-    "ui/Grassfield/Ui/GrassfieldHills.qml": {"Image", "Item", "Loader", "MovingHills", "NumberAnimation", "Part", "ShaderEffect"},
+    "ui/Grassfield/Ui/GrassfieldHills.qml": {"Behavior", "Image", "Item", "Loader", "MovingHills", "NumberAnimation", "Part", "ShaderEffect"},
     "shell/services/WallClock.qml": {"QtObject", "Timer"},
     # Lot 6 (ADR-0068): the clock in the heading face and the Mist's grain, both palette-free (their host gives the colour).
     "ui/Grassfield/Ui/ClockText.qml": {"FontMetrics", "Item", "Text"},
     "ui/Grassfield/Ui/MistGrain.qml": {"Image", "ShaderEffect"},
 }
+# A type made in place, or put on a property (`HoverFade on opacity {}`; VQ-096: the second form was not read).
+TYPE_USE = re.compile(r"\b([A-Z]\w*)\s*(?:\bon\s+[\w.]+\s*)?\{")
+
+
 def _string_end(src, i):
     """The end (exclusive) of the string literal opening at i, or None when the line ends first (not a string)."""
     q, j = src[i], i + 1
@@ -299,7 +309,7 @@ def closure(repo, files=None):
                 todo.append(os.path.join(here, path))
             continue
         code = code_of(src)
-        types = set(re.findall(r"\b([A-Z]\w*)\s*\{", code))
+        types = set(TYPE_USE.findall(code))
         if rel == FIELD:
             types -= FIELD_HELD_PARTS
         qualifiers = set(re.findall(r"\b([A-Z]\w*)\s*\.", code))
@@ -463,7 +473,7 @@ def findings(files, writers=None):
             for mod in re.findall(r"^\s*\.import\s+([A-Za-z_][\w.]*)", src, re.M):
                 out.append(f"{path}: imports the module {mod} (a lock script imports files only)")
             continue
-        types = set(re.findall(r"\b([A-Z]\w*)\s*\{", code))
+        types = set(TYPE_USE.findall(code))
         allowed_types = ALLOWED_TYPES.get(path)
         if allowed_types is None:
             out.append(f"{path}: a file the lock reaches that this check does not know (add its types to ALLOWED_TYPES after a review)")
@@ -504,6 +514,13 @@ def findings(files, writers=None):
         for m in re.finditer(r"\bmaterialTint\b", code):
             if not re.search(r"root\.colors\.materialTint$", code[:m.end()]):
                 out.append(f"{path}: a Mist tint that is not its palette's (root.colors.materialTint)")
+    if not re.search(r"^\s*readonly property color tint: MistPhase\.open\(MistPhase\.valid\(root\.phase\), Appearance\.effectiveTransparency, "
+                     r"Appearance\.increaseContrast\)\s*\? MistPhase\.colours\(root\.phase, Tokens\)\.dark : root\.colors\.materialTint\s*$", mist, re.M) \
+            or len(re.findall(r"\bMistPhase\s*\.\s*colours\b", mist + view)) != 1:
+        out.append(f"{MIST}: its tint is not the dark Mist's, the palette's or its hour's (MistPhase.colours(...).dark)")
+    drawn = [call_args(mist, m.end())[0] for m in re.finditer(r"\bAppearance\s*\.\s*withAlpha\s*\(", mist)]
+    if len(drawn) != 3 or set(drawn) != {"root.tint"} or re.search(r"\bTokens\s*\.\s*mistTint", mist + view):
+        out.append(f"{MIST}: a plane of the Mist drawn in another colour than its tint (root.tint)")
     densities = []
     for path in (VIEW, MIST):
         strings = code_of(files.get(path) or "", keep_strings=True)
@@ -672,8 +689,10 @@ def main(argv):
             ("lot 6: the Mist's density of the appearance (Appearance.dark)", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, Appearance.dark)", 1)}),
             ("lot 6: the Mist's density of the light appearance", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, false)", 1)}),
             ("lot 6: another class's density on the lock", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"panel\", scrim.transparency, true)", 1)}),
-            ("lot 6: the Mist's tint of the appearance", {MIST: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)", "Appearance.withAlpha(Appearance.colors.materialTint, scrim.nearAlpha)", 1)}),
-            ("lot 6: the Mist's tint from the light tokens", {MIST: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)", "Appearance.withAlpha(Tokens.mistTintLight, scrim.farAlpha)", 1)}),
+            ("lot 6: the Mist's tint of the appearance", {MIST: lambda s: s.replace("Appearance.withAlpha(root.tint, scrim.nearAlpha)", "Appearance.withAlpha(Appearance.colors.materialTint, scrim.nearAlpha)", 1)}),
+            ("Q-52: the light Mist's tint of the hour", {MIST: lambda s: s.replace("MistPhase.colours(root.phase, Tokens).dark", "MistPhase.colours(root.phase, Tokens).light", 1)}),
+            ("Q-52: the hour's tint without the gates of the Mist", {MIST: lambda s: s.replace("MistPhase.open(MistPhase.valid(root.phase), Appearance.effectiveTransparency, Appearance.increaseContrast)", "MistPhase.valid(root.phase)", 1)}),
+            ("lot 6: the Mist's tint from the light tokens", {MIST: lambda s: s.replace("Appearance.withAlpha(root.tint, scrim.farAlpha)", "Appearance.withAlpha(Tokens.mistTintLight, scrim.farAlpha)", 1)}),
             ("lot 6: the grain in the light Mist's colour", {MIST: lambda s: s.replace("grainColor: Tokens.mistGrainDark", "grainColor: Tokens.mistGrainLight", 1)}),
             ("lot 6: the grain at the light Mist's strength", {MIST: lambda s: s.replace("strength: Tokens.mistGrainStrengthDark", "strength: Tokens.mistGrainStrengthLight", 1)}),
             ("lot 6: the clock in the appearance's text colour", {VIEW: lambda s: s.replace("        date: FixedTime.date(clock.date)\n        textColor: root.colors.text\n", "        date: FixedTime.date(clock.date)\n        textColor: Appearance.colors.text\n", 1)}),
@@ -685,6 +704,8 @@ def main(argv):
             ("ADR-0071: the error line in its default colour, not the palette's", {VIEW: lambda s: s.replace("            capsLock: field.capsLock\n            hint: root.readerReady ? qsTr(\"Or touch the fingerprint reader\") : \"\"\n            textColor: root.colors.text\n", "            capsLock: field.capsLock\n            hint: root.readerReady ? qsTr(\"Or touch the fingerprint reader\") : \"\"\n", 1)}),
             ("ADR-0071: the initials disc reading the palette", {AVATAR: lambda s: s.replace("    property color fillColor: Tokens.colorDark.fill\n", "    property color fillColor: Appearance.colors.fill\n", 1)}),
             ("ADR-0071: LockMessage reading a light Tokens colour", {MESSAGE: lambda s: s.replace("Tokens.colorDark.text", "Tokens.colorLight.text", 1)}),
+            ("VQ-096: an Icon in the hover's fade", {FADE: lambda s: s.rstrip("\n").rstrip("}") + "    readonly property Item probe: Icon {\n    }\n}\n"}),
+            ("VQ-096: a type of the appearance put on a property", {VIEW: lambda s: s.replace("HoverFade on opacity {}", "Glide on opacity {}", 1)}),
             ("ADR-0071: the cue instantiating an Icon", {CUE: lambda s: s.rstrip("\n").rstrip("}") + "    readonly property Item probe: Icon {\n    }\n}\n"}),
             ("lot 6: ClockText reading the palette", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    readonly property color probe: Appearance.colors.text\n}\n"}),
             ("lot 6: ClockText's time left to a default colour of the appearance", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("        color: root.color\n", "        color: Appearance.colors.text\n", 1)}),

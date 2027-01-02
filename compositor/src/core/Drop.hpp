@@ -47,6 +47,11 @@ namespace gf::drop {
         bool   operator==(const Neck&) const = default;
     };
 
+    // How far two parts of the drop reach to melt into each other, and how far its shadow goes (layout pixels). They are the shape's
+    // own: the drawing and the bounds use the same.
+    inline constexpr double kMelt   = 26.0;
+    inline constexpr double kShadow = 24.0;
+
     // What is drawn at one place of the path. All lengths are layout pixels.
     struct Shape {
         Body                window;      // where the window's picture is, and the outline that cuts it
@@ -57,6 +62,7 @@ namespace gf::drop {
         float               picture   = 1.F; // the opacity of the window's picture
         float               mist      = 0.F; // the opacity of the Mist (0: only the window is left)
         float               outside   = 1.F; // the opacity of what the window draws past its outline (its shadow)
+        double              melt    = kMelt; // how far its parts reach to melt into each other
         Box                 bounds;          // everything above, with the Mist's own shadow
     };
 
@@ -64,11 +70,6 @@ namespace gf::drop {
         Out, // from the tile: open, restore
         In,  // to the tile: minimize, close
     };
-
-    // How far two parts of the drop reach to melt into each other, and how far its shadow goes (layout pixels). They are the shape's
-    // own: the drawing and the bounds use the same.
-    inline constexpr double kMelt   = 26.0;
-    inline constexpr double kShadow = 24.0;
 
     double durationMs(Way way);
 

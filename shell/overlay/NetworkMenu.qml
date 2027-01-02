@@ -39,7 +39,7 @@ PopupMenu {
     accessibleName: qsTr("Network")
     currentIndex: -1
 
-    model: [
+    model: Model.oneRule([
         {id: "wifi", text: Connectivity.wifiEnabled ? qsTr("Turn Wi-Fi Off") : qsTr("Turn Wi-Fi On"), visible: root.wifiUsable},
         {separator: true, visible: root.wifiUsable},
         // One line per fact: the network in use is the checked row of the list, not said twice.
@@ -53,7 +53,7 @@ PopupMenu {
         {id: "more", text: qsTr("More Networks…"), visible: root.wifiOn && root.nets.length > Tokens.panelCcListMaxRows},
         {separator: true},
         {id: "settings", text: root.wifiSettings ? qsTr("Wi-Fi Settings…") : qsTr("Network Settings…")}
-    ].filter(i => i.visible !== false)
+    ].filter(i => i.visible !== false))
 
     // The settings of the link in use: the network's own page on the cable.
     readonly property bool wifiSettings: !Connectivity.available || (root.wifiUsable && !Connectivity.wiredConnected)

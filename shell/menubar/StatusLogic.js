@@ -160,6 +160,18 @@ function windowMenuAt(titles, own) {
     return -1;
 }
 
+// The names applications give their Help menu, in their own languages: lower case.
+var HELP_TITLES = ["help", "aide", "hilfe", "ayuda", "aiuto", "ajuda", "hulp", "hjälp", "hjælp", "hjelp", "ohje", "pomoc", "pomoč", "nápověda",
+    "pomocník", "справка", "помощь", "довідка", "помощ", "помоћ", "súgó", "yardım", "ajutor", "βοήθεια", "žinynas", "palīdzība", "abi",
+    "ヘルプ", "帮助", "說明", "说明", "도움말", "วิธีใช้", "trợ giúp", "bantuan", "مساعدة", "עזרה"];
+
+// Whether the last of an app's menus is its Help: Grassfield's Window title goes before it then, where a Window menu is looked for.
+function helpIsLast(titles, own) {
+    var list = Array.isArray(titles) ? titles : [];
+    var t = list.length > 0 ? String(list[list.length - 1]).trim().toLowerCase() : "";
+    return t !== "" && (t === String(own || "").trim().toLowerCase() || HELP_TITLES.indexOf(t) >= 0);
+}
+
 // The left titles the keyboard cycle reaches (Ctrl+F2, then Left/Right), in bar order: `titles` are the bar's children as
 // [{name: objectName, visible, enabled}] (objectName "menubar-<kind>" or "menubar-<kind>:<title>"; an enabled of false
 // skips the title). Returns [{kind, at}] with `at` the child's index, and `bridge` the index of an app menu among the app's

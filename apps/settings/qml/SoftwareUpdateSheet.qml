@@ -51,7 +51,7 @@ Sheet {
                 color: Appearance.colors.groupFill
                 clip: true
 
-                Flickable {
+                Flickable {  // focus-ok: what is new, a text without control
                     id: notesView
                     anchors.fill: parent
                     anchors.margins: Tokens.settingsRowInset

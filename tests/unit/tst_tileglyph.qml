@@ -42,6 +42,40 @@ TestCase {
         fuzzyCompare(z[1].color.a, Tokens.tilingGlyphOtherOpacity, 0.01);
     }
 
+    // VQ-050: at the icon's size the gap was under a pixel, between two pixels: two columns were one block.
+    function test_aSmallGlyphKeepsItsZonesApart_data(): var {
+        return [
+            {tag: "the group tab, 1x", width: Tokens.controlToolIconSize, ratio: 1},
+            {tag: "the group tab, 1.25", width: Tokens.controlToolIconSize, ratio: 1.25},
+            {tag: "the group tab, 2x", width: Tokens.controlToolIconSize, ratio: 2},
+            {tag: "a menu row, 1x", width: Tokens.menuIconSize, ratio: 1},
+            {tag: "a menu row, 1.25", width: Tokens.menuIconSize, ratio: 1.25}
+        ];
+    }
+    function test_aSmallGlyphKeepsItsZonesApart(row: var): void {
+        for (const n of [2, 3, 4]) {
+            const columns = Array.from({length: n}, (_, i) => [i * 12 / n, 0, 12 / n, 12]);
+            const g = createTemporaryObject(glyphComponent, testCase, {zones: columns, own: -1, width: row.width, pixelRatio: row.ratio});
+            const z = zonesOf(g);
+            compare(z.length, n);
+            for (let i = 0; i < n; i++) {
+                verify(PixelGrid.onGrid(z[i].x, row.ratio) && PixelGrid.onGrid(z[i].x + z[i].width, row.ratio), n + " columns: " + i + " on whole pixels");
+                if (i > 0)
+                    verify(z[i].x - z[i - 1].x - z[i - 1].width > 1 / row.ratio - 0.01, n + " columns: a pixel between " + (i - 1) + " and " + i);
+            }
+            verify(z[n - 1].x + z[n - 1].width <= g.width - g.stroke + 0.01, "inside the outline");
+        }
+        // What is drawn: at 1x, the column between the two is not ink.
+        if (row.ratio === 1) {
+            const two = createTemporaryObject(glyphComponent, testCase, {zones: [[0, 0, 6, 12], [6, 0, 6, 12]], own: -1, width: row.width, color: "#000000"});
+            waitForRendering(two);
+            const shot = grabImage(two);
+            const z = zonesOf(two);
+            const gap = Math.round(z[0].x + z[0].width), y = Math.round(two.height / 2);
+            verify(shot.red(gap, y) > 200 && shot.red(gap - 2, y) < 60 && shot.red(gap + 2, y) < 60, "paper between two blocks of ink: " + [gap - 2, gap, gap + 2].map(x => shot.red(x, y)));
+        }
+    }
+
     function test_ownMinusOneDrawsEveryZoneInFull() {
         const g = createTemporaryObject(glyphComponent, testCase, {zones: Tokens.tilingLayoutQuarters, own: -1, color: "#000000"});
         compare(zonesOf(g).length, 4);

@@ -6,6 +6,7 @@ import "../../shell/services/PhoneCameraLogic.js" as Logic
 // The phone as a camera, the shell's side (docs/specs/phone-camera.md, ADR-0119): what grassfield-phone-camera says as the state of the panel and
 // of In Progress, and whether the firewall lets a phone in. The service and its panel against a pretend program are tests/shell/phone_camera.sh.
 TestCase {
+    id: testCase
     name: "PhoneCamera"
 
     readonly property string token: "Abc-_012".repeat(4)
@@ -28,6 +29,32 @@ TestCase {
         compare(Logic.hostOf(s.codes[1].address), "10.0.0.4");
         compare(told("documents", [waiting]).use, "documents");
         compare(told("anything", []).use, "camera");
+    }
+
+    // The action ends the row, as in every sheet (docs/specs/phone-camera.md, "The panel"; visual audit 2027-01, VQ-037).
+    function test_theActionEndsTheRow() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/overlay/PhoneCameraPanel.qml"), false);
+        xhr.send();
+        const buttons = xhr.responseText.slice(xhr.responseText.indexOf("    buttons: [")).split("Button {").slice(1);
+        // What the file says of a button, in a state of the panel.
+        const said = (button, name, absent, root) => {
+            const line = new RegExp("\\n\\s*" + name + ": (.*)").exec(button);
+            if (line === null)
+                return absent;
+            const bound = Qt.createQmlObject("import QtQuick\nQtObject { property var root: (" + JSON.stringify(root) + "); property var says: " + line[1] + " }", testCase);
+            const says = bound.says;
+            bound.destroy();
+            return says;
+        };
+        const rows = {ended: "close again", closed: "close connect", joined: "stop done", starting: "close", waiting: "close again"};
+        for (const phase in rows) {
+            const root = {now: {phase: phase, files: [], camera: ""}, scans: false, joined: phase === "joined", waiting: phase === "waiting"};
+            const shown = buttons.filter(b => said(b, "visible", true, root));
+            compare(shown.map(b => said(b, "objectName", "", root)).join(" "), rows[phase], phase);
+            const plain = shown.map(b => !said(b, "primary", false, root));
+            verify(plain.indexOf(false) < 0 || plain.lastIndexOf(true) < plain.indexOf(false), phase + ": no plain button after an action");
+        }
     }
 
     function test_whatIsNoCode() {

@@ -47,16 +47,22 @@ Scope {
         WlrLayershell.namespace: "grassfield-safe-mode"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         // qmllint disable missing-type
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 ? blurRegion : null
+        // The blur from the middle of the alert's fade (owner decision Q-47), as the two password prompts: no frosted rectangle before it.
+        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && Appearance.blurShown(card.frameItem.opacity) ? blurRegion : null
         mask: Region {
             item: card
         }
         // qmllint enable missing-type
 
+        // The alert as drawn: it grows as it enters (AlertFrame.drawn), and a Region that follows an item ignores the item's scale.
         Region {
             id: blurRegion
-            item: card
-            radius: Tokens.radiusAlert
+            readonly property rect box: card.frameItem.drawn
+            x: Math.round(card.x + box.x)
+            y: Math.round(card.y + box.y)
+            width: Math.round(box.width)
+            height: Math.round(box.height)
+            radius: Tokens.radiusAlert * card.frameItem.scale
         }
 
         SafeModeCard {

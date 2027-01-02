@@ -27,7 +27,7 @@ Singleton {
     property int users: 0
 
     readonly property string today: Tasks.today
-    readonly property int minutes: Logic.minutesOf(clock.date)
+    readonly property int minutes: Logic.minutesOf(FixedTime.date(clock.date))
     readonly property bool evening: root.minutes >= Logic.EVENING
 
     // The Feed's card: there is something of the person's to tell, and they did not turn it off.

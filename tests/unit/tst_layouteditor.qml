@@ -227,6 +227,35 @@ TestCase {
         compare(savedSpy.count, 0);
     }
 
+    // The question enters as every alert: what is behind it (its ground, and the blur for the compositor) comes with it, where it is
+    // drawn, and not before (audit of January 2027, VQ-063).
+    function test_whatIsBehindTheQuestionComesWithIt() {
+        const e = editor(mine, "user-4");
+        compare(e.questionBox.width, 0, "nothing to blur before it asks");
+        keyClick(Qt.Key_C);
+        keyClick(Qt.Key_Escape);
+        const question = findChild(e, "question");
+        const ground = findChild(e, "questionBacking");
+        let growing = 0;
+        for (let i = 0; i < 200 && (question.scale < 1 || question.opacity < 1); i++) {
+            compare(ground.opacity, question.opacity, "the ground fades in with it");
+            compare(ground.scale, question.scale, "and grows with it");
+            const at = question.mapToItem(e, 0, 0);
+            if (question.opacity < Tokens.materialBlurThreshold) {
+                compare(e.questionBox.width, 0, "no blur under an alert that is hardly drawn");
+            } else {
+                growing++;
+                fuzzyCompare(e.questionBox.x, at.x, 0.01);
+                fuzzyCompare(e.questionBox.width, question.width * question.scale, 0.01);
+            }
+            wait(5);
+        }
+        verify(growing > 0, "seen while it grew");
+        compare(e.questionBox, Qt.rect(question.x, question.y, question.width, question.height), "the whole alert once it is there");
+        keyClick(Qt.Key_Escape);
+        compare(e.questionBox.width, 0, "and nothing once it is answered");
+    }
+
     function test_withNoLayoutYetOneIsThereToWorkOn() {
         const e = editor([], "");
         compare(e.layout.name, "My Layout");

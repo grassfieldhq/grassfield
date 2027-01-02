@@ -61,6 +61,12 @@ TestCase {
         compare(Logic.stateText(5, 0, 0, false), "Not charging");
         compare(Logic.stateText(0, 0, 0, false), "Not charging");
         compare(Logic.stateText(0, 0, 0, true), "On battery");
+        // Quick Settings' line leads with where the power comes from, unless the state is that and nothing else.
+        verify(Logic.saysSource(Logic.stateText(2, 0, 0, true)), "On battery, said once");
+        verify(Logic.saysSource(Logic.stateText(0, 0, 0, true)));
+        verify(!Logic.saysSource(Logic.stateText(2, 9000, 0, true)), "2:30 remaining, on the battery");
+        verify(!Logic.saysSource(Logic.stateText(1, 0, 0, false)));
+        verify(!Logic.saysSource(""));
         compare(Logic.stateWord("charging"), "Charging");
         compare(Logic.timeText("charging", "0:40"), "0:40 until full");
         compare(Logic.timeText("discharging", "0:40"), "0:40 remaining");

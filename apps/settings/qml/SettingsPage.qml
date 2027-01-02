@@ -135,6 +135,10 @@ Flickable {
     Accessible.role: Accessible.Pane
     Accessible.name: root.title
 
+    FocusInView {
+        view: root
+    }
+
     Column {
         id: headingBlock
         visible: root.showHeading

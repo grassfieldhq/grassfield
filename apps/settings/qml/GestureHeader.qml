@@ -4,12 +4,13 @@ import QtQuick.Effects
 import Grassfield.Ui
 import "MouseTrackpad.js" as MT
 
-// The top of Mouse and Trackpad (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): two cards from the
-// pane's top, then the tabs. The device card is Grassfield's own drawing (a touchpad, or a two-button mouse with its wheel) with
+// The top of Mouse and Trackpad (docs/audits/settings-parity-2026-10-26.md § Mouse and Trackpad): two cards, then the
+// tabs. The device card is Grassfield's own drawing (a touchpad, or a two-button mouse with its wheel) with
 // the gesture's fingers as dots moving the way it goes, settings.gestureStrokes times when it is shown, then at rest (a picture that never
 // stops has the whole window drawn and blurred again at every frame; still with Reduce Motion); the other card is
 // the desktop, still: the Grassfield artwork with a window and the Dock (a drawing, not a video). The first item of
-// the page's column: the cards are drawn out to the pane's top.
+// the page's column, under the heading as every pane's first group (audit of January 2027, VQ-021: it was drawn out to a pane's top without
+// a heading, 12 px closer).
 Item {
     id: root
 
@@ -49,7 +50,7 @@ Item {
         })
 
     width: parent ? parent.width : implicitWidth
-    implicitHeight: (root.tabs.length > 0 ? Tokens.settingsGestureFirstGroupY : Tokens.settingsGestureNoTabsGroupY) - Tokens.settingsContentTop - Tokens.settingsGroupGap
+    implicitHeight: (root.tabs.length > 0 ? Tokens.settingsGestureFirstGroupY : Tokens.settingsGestureNoTabsGroupY) - Tokens.settingsGroupGap
     Accessible.ignored: true
 
     readonly property bool moves: root.visible && root.gesture !== "" && !Appearance.reduceMotion
@@ -89,7 +90,6 @@ Item {
     Rectangle {
         // From the groups' own edge to their other one (audit 2, A2a-51).
         id: deviceCard
-        y: -Tokens.settingsContentTop
         width: root.cardWidth
         height: Tokens.settingsGestureCardHeight
         radius: Tokens.radiusGroup
@@ -250,7 +250,7 @@ Item {
 
     SegmentedControl {
         visible: root.tabs.length > 0
-        y: Tokens.settingsGestureTabsY - Tokens.settingsContentTop
+        y: Tokens.settingsGestureTabsY
         width: root.width
         height: Tokens.controlButtonHeight
         fill: true

@@ -65,6 +65,19 @@ TestCase {
         }
     }
 
+    // A control taller than a button: pictures with their names, a slider with its words.
+    Component {
+        id: tallRow
+        SettingsQml.SettingsRow {
+            title: "Appearance"
+            Item {
+                objectName: "pictures"
+                implicitWidth: 120
+                implicitHeight: 60
+            }
+        }
+    }
+
     Component {
         id: sliderRow
         SettingsQml.SettingsRow {
@@ -189,6 +202,20 @@ TestCase {
     }
 
     // Text Size grows the row with its text: a two-line row is taller at 1.3 than at 1.
+    // Visual audit of January 2027, VQ-031: a Dense row left 2.5 px around such a control, so that a picture's ring crossed the group's
+    // edge and its name stood on the separator.
+    function test_aTallControlKeepsTheTextsRoom() {
+        const row = createTemporaryObject(tallRow, testCase, {width: 468});
+        const pictures = findChild(row, "pictures");
+        for (const d of ["comfort", "compact", "dense"]) {
+            Appearance.density = d;
+            tryVerify(() => row.height >= 60 + 2 * Tokens.spacingSm, 1000, d + ": " + row.height);
+            const top = pictures.mapToItem(row, 0, 0).y;
+            verify(top >= Tokens.spacingSm - 0.5, d + ": " + top + " above the pictures");
+            verify(row.height - top - 60 >= Tokens.spacingSm - 0.5, d + ": " + (row.height - top - 60) + " under them");
+        }
+    }
+
     function test_textSizeGrowsTheRow() {
         const group = createTemporaryObject(groupComponent, testCase);
         const row = createTemporaryObject(lineRow, columnOf(group));

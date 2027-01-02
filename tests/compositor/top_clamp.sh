@@ -27,6 +27,13 @@
 #      never move or cut the window):
 #      R0 the bottom edge was dragged (the window grew);
 #      R1 its top did not move.
+#   G  a Qt window whose app says, after it opened, a least height that fits the screen only without its titlebar
+#      (least-height-fixture/main.qml; visual audit of January 2027, VQ-032: a GTK 4 app on a 1366 x 768 screen):
+#      G0 Hyprland made it that tall;
+#      G1 its titlebar starts at the menu bar's bottom, or below.
+#   H  a Qt window that says that least height before it opens (VQ-042: a GTK 3 app on a 1366 x 768 screen; the placement fits it to
+#      the room there is, and Hyprland gives its height back round the middle):
+#      H1 it has its least height; H2 its titlebar starts at the menu bar's bottom, or below.
 # The multi-output cases of the same review (stacked and bottom-aligned outputs) are unit cases (tests/TopClampTest.cpp):
 # the nested session has one output.
 # Exit: 0 PASS, 1 FAIL, 2 usage or environment error.
@@ -61,7 +68,15 @@ mkdir -p "$work"
 for n in foot chromium; do rm -rf "$dev/isolated/tc-$n"; done
 log=$work/run-$(date +%Y%m%d-%H%M%S).log
 say() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" | tee -a "$log"; }
-pointer() { timeout 30 "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1; }
+# A gesture waits for the compositor at each of its steps. Cut short, it lets the button go half-way: the places read after it mean
+# nothing, so the log says so. TC_POINTER_SECONDS (30): more on a computer without a graphics card, where one step is one slow frame.
+pointer_secs=${TC_POINTER_SECONDS:-30}
+pointer() {
+  local rc=0
+  timeout "$pointer_secs" "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1 || rc=$?
+  ((rc != 124)) || say "  the pointer's gesture was cut after $pointer_secs s (TC_POINTER_SECONDS): what follows measures nothing"
+  return "$rc"
+}
 ctl() { timeout 10 "$root/scripts/nestctl" "$@"; }
 dead_proxy=127.0.0.1:9
 client_run() { # <name> <command...>: on the nested socket and the private bus, isolated and offline
@@ -162,6 +177,48 @@ read -r _ ry1 _ rh1 < <(geom '^foot$')
 check "R0 the bottom edge was dragged (the window grew)" $? "height $rh0 -> $rh1"
 (( ry1 == ry0 ))
 check "R1 its top did not move (a resize from another edge is never held)" $? "top $ry0 -> $ry1, titlebar top $((ry1 - band)), menu bar bottom $mb"
+pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null
+sleep 1
+
+# ---- G: the app's least height grows after the map (Hyprland makes the window taller round its middle) ----
+say "G a window its app makes as tall as the room under the menu bar"
+p=$(client_run grow /usr/lib/qt6/bin/qml "$root/tests/compositor/least-height-fixture/main.qml"); pids+=("$p")
+wait_grow() { local i; for i in $(seq 1 60); do [[ -n $(grow_geom) ]] && return 0; sleep 0.25; done; return 1; }
+grow_geom() { ctl clients -j | jq -r --argjson my "$mon_y" '.[] | select(.title == "tc-grow") | "\(.at[1] - $my) \(.size[1])"' | head -1; }
+if wait_grow; then
+  read -r gy0 gh0 < <(grow_geom)
+  for _ in $(seq 1 40); do
+    read -r gy1 gh1 < <(grow_geom)
+    ((gh1 > gh0)) && break
+    sleep 0.25
+  done
+  sleep 0.8 # the hold comes once Hyprland resized it
+  read -r gy1 gh1 < <(grow_geom)
+  (( gh1 > mon_h - mb - band ))
+  check "G0 its least height made it taller than the room under its titlebar" $? "height $gh0 -> $gh1, output $mon_h"
+  (( gy1 - band >= mb - 1 ))
+  check "G1 its titlebar is below the menu bar" $? "titlebar top $((gy0 - band)) -> $((gy1 - band)), menu bar bottom $mb"
+else
+  check "G the window mapped" 1 "$(ctl clients -j | jq -c '[.[].title]')"
+fi
+pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null
+sleep 1
+
+# ---- H: the app's least height is known at the map, and the placement makes the window smaller than it ----
+say "H a window whose app needs more than the room under the menu bar"
+p=$(client_run tall /usr/lib/qt6/bin/qml "$root/tests/compositor/least-height-fixture/tall.qml"); pids+=("$p")
+tall_geom() { ctl clients -j | jq -r --argjson my "$mon_y" '.[] | select(.title == "tc-tall") | "\(.at[1] - $my) \(.size[1])"' | head -1; }
+for _ in $(seq 1 60); do [[ -n $(tall_geom) ]] && break; sleep 0.25; done
+sleep 1.5 # the placement, then the app's next commits
+if [[ -n $(tall_geom) ]]; then
+  read -r hy hh < <(tall_geom)
+  (( hh >= mon_h - 32 ))
+  check "H1 it has its least height" $? "height $hh, output $mon_h"
+  (( hy - band >= mb - 1 ))
+  check "H2 its titlebar is below the menu bar" $? "titlebar top $((hy - band)), menu bar bottom $mb"
+else
+  check "H the window mapped" 1 "$(ctl clients -j | jq -c '[.[].title]')"
+fi
 pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null
 sleep 1
 

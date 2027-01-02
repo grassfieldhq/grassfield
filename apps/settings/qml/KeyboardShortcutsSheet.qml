@@ -25,6 +25,8 @@ Sheet {
     signal changeRequested(var shortcuts, var changes, var signs, var entry, string title)
 
     title: qsTr("Keyboard Shortcuts")
+    // As the shell's: beside Change…, a French action was broken over seven lines in a sheet of the usual width (VQ-079).
+    panelWidth: Tokens.panelShortcutsWidth
     message: root.shortcuts.length === 0 ? qsTr("The list of shortcuts could not be read.") : root.listKeys !== "" ? qsTr("%1 shows this list from anywhere.").arg(root.listKeys) : ""
     confirmText: qsTr("Done")
     showCancel: false
@@ -95,7 +97,7 @@ Sheet {
         ShortcutList {
             shortcuts: root.effective
             editing: true
-            secondaryColor: Appearance.windowSecondary
+            inWindow: true
             listHeight: Tokens.settingsPickerListHeight
             onChangeRequested: (entry, title) => root.changeRequested(root.shortcuts, root.changes, root.signs, entry, title)
         }

@@ -207,7 +207,8 @@ FocusScope {
             width: grid.width
             height: row.header ? Tokens.emojiHeaderHeight : Tokens.emojiCellSize
 
-            // A section's title (the caption size, bold, in the secondary colour), aligned with the selection squares.
+            // A section's title, in the form of every group's (docs/design-system.md section 12.21), on one line of the grid, aligned with the
+            // selection squares.
             ElidedText {
                 visible: row.header
                 x: Tokens.emojiCellInset
@@ -215,10 +216,10 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
                 text: row.header ? row.modelData.title : ""
-                color: Appearance.colors.textSecondary
+                color: Appearance.colors.text
                 font.family: Appearance.fontFamily
-                font.pixelSize: Tokens.typographyCaptionSize
-                font.variableAxes: Appearance.axes(Tokens.typographyCaptionSize)
+                font.pixelSize: Tokens.typographyHeadlineSize
+                font.variableAxes: Appearance.axes(Tokens.typographyHeadlineSize)
                 font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text

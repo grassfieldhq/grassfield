@@ -326,12 +326,9 @@ SettingsPage {
         }
     }
 
-    // The missing service or the missing battery, in the shared state form (StateMessage, at the start of the column).
-    StateMessage {
+    // The missing service or the missing battery.
+    ServiceNote {
         visible: root.answered && (root.power === null || !root.power.present)
-        x: Tokens.settingsRowInset
-        width: parent.width - Tokens.settingsRowInset
-        leading: true
         text: root.power === null ? qsTr("The battery cannot be read: the power service does not answer.") : qsTr("This computer has no battery.")
     }
 

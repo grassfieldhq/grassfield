@@ -270,7 +270,9 @@ Variants {
                 implicitHeight: tileSize.height + 2 * pad
                 exclusionMode: ExclusionMode.Ignore
                 color: "transparent"
-                WlrLayershell.layer: WlrLayer.Bottom
+                // Held, it is over everything, as an icon or a file that is dragged: in its own layer it passed under each widget placed
+                // after it (VQ-065). Let go, it is the last of the Bottom layer, and so glides to its cell over the others.
+                WlrLayershell.layer: win.dragging ? WlrLayer.Top : WlrLayer.Bottom
                 // Never takes the keyboard: focus stays with the user's window.
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 WlrLayershell.namespace: "grassfield-widgets"

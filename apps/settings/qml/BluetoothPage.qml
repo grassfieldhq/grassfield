@@ -197,10 +197,14 @@ SettingsPage {
         root.discover(false);
     }
 
+    ServiceNote {
+        visible: root.answered && !root.controller.present
+        text: qsTr("Bluetooth is not available: no adapter was found or the Bluetooth service is not running.")
+    }
+
     SettingsGroup {
-        // Not there, or the computer's Bluetooth name ("discoverable as …").
-        footnote: root.answered && !root.controller.present ? qsTr("Bluetooth is not available: no adapter was found or the Bluetooth service is not running.")
-            : !root.on || root.controller.alias === "" ? "" : root.controller.discoverable ? qsTr("While this page is open, other devices see this computer as “%1”.").arg(root.controller.alias)
+        // The computer's Bluetooth name ("discoverable as …").
+        footnote: !root.on || root.controller.alias === "" ? "" : root.controller.discoverable ? qsTr("While this page is open, other devices see this computer as “%1”.").arg(root.controller.alias)
             : qsTr("This computer’s Bluetooth name is “%1”.").arg(root.controller.alias)
 
         SettingsRow {

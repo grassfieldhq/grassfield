@@ -25,6 +25,10 @@ ShellRoot {
     property var heights: ({})
     property var demotedOpacities: []
     property string demotedKey: ""
+    property string heldKey: ""
+    property string aboveKey: ""
+    property string arrived: ""
+    property real heldY: 0
     property string critical: ""
     property real floodMs: 0
 
@@ -138,6 +142,27 @@ ShellRoot {
         } else if (phase === "back" && frames > 60) {
             const s = slotOf(demotedKey);
             check("A: back from the queue it is shown again, whole", s !== null && s.shown && !s.queued && s.opacity === 1 && s.height > 0 && s.slide === 0);
+            // D: the pointer is on the second banner (Banner.held): the next one comes under it, and the one above stays.
+            root.heldKey = modelKeys()[1];
+            root.aboveKey = modelKeys()[0];
+            root.heldY = slotOf(root.heldKey).y;
+            Notifications.bannerModel.setProperty(0, "timeout", 100);
+            Notifications.holdBanner(root.heldKey, true);
+            root.arrived = post(2);
+            phase = "held";
+            frames = 0;
+        } else if (phase === "held" && frames > 60) {
+            const s = slotOf(root.heldKey);
+            check("D: nothing moves under the pointer (" + root.heldY + " then " + (s ? s.y : -1) + ")", s !== null && Math.abs(s.y - root.heldY) < 0.5);
+            check("D: the new banner comes under the held one", modelKeys().indexOf(root.arrived) === 2 && slotOf(root.arrived).shown);
+            check("D: the one above waits with it", modelKeys()[0] === root.aboveKey);
+            Notifications.holdBanner(root.heldKey, false);
+            phase = "left";
+            frames = 0;
+        } else if (phase === "left" && frames > 60) {
+            check("D: it leaves once the pointer has", modelKeys().indexOf(root.aboveKey) < 0);
+            const last = post(1);
+            check("D: then the newest is first again", modelKeys()[0] === last);
             phase = "flood";
             frames = 0;
         } else if (phase === "flood") {

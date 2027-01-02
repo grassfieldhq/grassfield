@@ -41,6 +41,12 @@ function stroke(width, r) {
     return Math.max(1, Math.round(width * k)) / k;
 }
 
+// How far a ring drawn outside a control reaches from it, its gap included (FocusRing.outset): the room a view that clips leaves round
+// what it holds, or the view cuts the ring (docs/design-system.md section 11). `line` and `gap` are the ring's two tokens.
+function ringRoom(line, gap, r) {
+    return stroke(line, r) + stroke(gap, r);
+}
+
 // A logical length as a whole count of device pixels, never under one (a raster decoded for its drawn size, a stroke's width in
 // device pixels).
 function devicePixels(v, r) {

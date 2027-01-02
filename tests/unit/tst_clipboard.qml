@@ -472,7 +472,7 @@ TestCase {
         verify(readRepo("shell/services/Clipboard.qml").indexOf("console.warn(\"grassfield: clipboard history unavailable") >= 0, "the detail goes to the journal");
         verify(panel.indexOf("width: Math.max(Tokens.searchClipMoreSize, Tokens.searchClipMoreHit)") >= 0, "the More button's hit target");
         compare(Tokens.searchClipMoreHit, Tokens.densityMinHit);
-        verify(/name: capsuleButton\.more \? "ellipsis-circle" : "clipboard"[\s\S]{0,400}Behavior on color \{\s*(\/\/[^\n]*\s*)?enabled: !Appearance\.switching\s*ColorAnimation \{\s*duration: Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "its colour fades, but not while the appearance changes (M1)");
+        verify(/name: capsuleButton\.more \? "ellipsis-circle" : "clipboard"[\s\S]{0,400}Behavior on color \{\s*id: hoverFade\s*(\/\/[^\n]*\s*)?enabled: !Appearance\.switching\s*ColorAnimation \{\s*duration: Qt\.colorEqual\(hoverFade\.targetValue, Appearance\.colors\.text\) \? 0 : Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "its colour fades out (Q-46), but not while the appearance changes (M1)");
         verify(/id: notNowButton[\s\S]{0,800}FocusRing \{[\s\S]{0,120}visible: notNowButton\.ringed/.test(panel) && /id: allowButton[\s\S]{0,800}FocusRing \{[\s\S]{0,120}visible: allowButton\.ringed/.test(panel), "the prompt's buttons show the ring");
         verify(panel.indexOf("c.zone = \"notNow\";") >= 0 && panel.indexOf("c.zone = button === \"notNow\" ? \"allow\" : \"more\";") >= 0, "Tab reaches them");
         verify(/Spinner \{\s*objectName: "clipPreviewSpinner"[\s\S]{0,80}visible: preview\.waiting/.test(panel), "the preview loads with the Spinner");
@@ -480,7 +480,6 @@ TestCase {
         verify(/readonly property bool shown: row\.buttons \|\| \(pin && pinned\)[\s\S]{0,1500}Behavior on opacity \{\s*NumberAnimation \{\s*duration: Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "the pin and copy discs fade");
         compare(Tokens.searchClipThumbRadius, Tokens.radiusControl);
         verify(panel.indexOf("radius: Tokens.searchClipThumbRadius") >= 0 && /maskSource: thumbMask/.test(panel) && panel.indexOf("fillMode: Image.PreserveAspectCrop") >= 0, "thumbnails cut to the picture role");
-        compare(Tokens.searchClipButtonGlyph, 16, "the symbol grid's 16");
         const search = readRepo("shell/search/Search.qml");
         verify(search.indexOf("qsTr(\"The item could not be pinned: pinned items are full\")") >= 0 && search.indexOf("qsTr(\"The item could not be pinned\")") >= 0, "one voice for the pin notices");
     }

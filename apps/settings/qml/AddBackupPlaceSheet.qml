@@ -183,7 +183,7 @@ Sheet {
         width: parent.width
         height: Math.max(button.height, label.height)
 
-        Text {
+        ElidedText {
             id: label
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter

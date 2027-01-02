@@ -138,9 +138,9 @@ function geometry(screen, insets, count, t, more) {
 }
 
 // Whether the tiers are drawn: Plateaus is on, there is a group to show, and no window overlaps them (unless the pointer or
-// the keyboard revealed them).
-function shown(on, groupCount, overlap, revealed) {
-    return on && groupCount > 0 && (!overlap || revealed);
+// the keyboard revealed them); never under a surface that draws on the whole display (`covered`: the Layout Editor).
+function shown(on, groupCount, overlap, revealed, covered) {
+    return on && !covered && groupCount > 0 && (!overlap || revealed);
 }
 
 // The input region is the tiers' box while they are shown, else the thin edge zone (reveal on hover): never empty while

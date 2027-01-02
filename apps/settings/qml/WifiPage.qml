@@ -343,17 +343,20 @@ SettingsPage {
         }
     }
 
-    SettingsGroup {
-        footnote: root.answered && !root.available ? qsTr("Wi-Fi is not available: the network service does not answer.")
-            : root.available && root.device === null ? qsTr("No Wi-Fi hardware was found.") : ""
+    ServiceNote {
+        visible: root.answered && (!root.available || root.device === null)
+        text: root.available ? qsTr("No Wi-Fi hardware was found.") : qsTr("Wi-Fi is not available: the network service does not answer.")
+    }
 
+    SettingsGroup {
         SettingsRow {
             title: qsTr("Wi-Fi")
             symbol: "wifi-3"
             Toggle {
+                // Without a card the radio's state means nothing: off and off limits, as Bluetooth's without an adapter.
                 accessibleName: qsTr("Wi-Fi")
-                enabled: root.available
-                checked: root.radio === true
+                enabled: root.available && root.device !== null
+                checked: root.radio === true && root.device !== null
                 onToggled: c => root.system.act("wifi " + (c ? "on" : "off"), System.wifiRadio(c), "wifi.act")
             }
         }

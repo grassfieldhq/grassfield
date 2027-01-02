@@ -107,6 +107,7 @@ add AlertFrame
 add AppVolumeRow
 add AlertButtons
 add AlertDetails
+add AlertSymbol
 add SelectionRing
 add SectionHeader
 add Popover
@@ -147,6 +148,7 @@ add JoseSelection
 add ArtworkLogic
 add DropPath
 add DropMist
+add FocusInView
 add GrassfieldHills
 ```
 
@@ -343,8 +345,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-12 `Material.fillEnabled` (bool, default `true`): `false` leaves the tint fill to a host that draws it in a shape of
   its own, the shadow, grain and rim kept. `Popover.outline` (the one Shape of the body and its tail), `Popover.hasTail`,
   `Popover.tailWidth`, `Popover.tailHeight`, `Popover.tailStart` (the tail's size and place on the device grid) and
-  `Popover.outlinePath(inset, topOnly)`; `Popover.tail` is now the tail's box (an Item, still the host's blur region), no
-  longer a Shape (UI audit of 2026-12-12, P11). Existing users unchanged. Test: `tests/unit/tst_popover.qml`
+  `Popover.outlinePath(inset, topOnly)`; `Popover.tail` is now the tail's box (an Item), no longer a Shape; the host's blur region takes
+  `Popover.tailSteps`, the tail's triangle in rows of one pixel (VQ-076) (UI audit of 2026-12-12, P11). Existing users unchanged. Test: `tests/unit/tst_popover.qml`
   (`test_noRowIsTintedTwice` reads the device pixels back).
 - 2026-12-12 `pixelRatio` on `TextField` (and so `SearchField`), `AlertFrame`, `AlertButtons`, `Sheet` and
   `UnifiedToolbar`; `AlertFrame.footerY`. Their heights and their rows' places are whole device pixels (UI audit of
@@ -431,16 +433,21 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `matchPages(list, query)`, `typoWord(word, typed)`, `asksForAction(query)`. Used by Settings' sidebar and the shell's Search.
   Test: `tests/unit/tst_searchindex.qml`.
 
+- 2027-01-02 `add AlertSymbol` (an `Icon` of `panel.alertIconGlyph`; docs/design-system.md section 12.10, VQ-059): the symbol at the head of
+  every alert, whose drawing begins where the title does. Test: `tests/unit/tst_alertframe.qml`.
+- 2027-01-02 `PasswordField.moveTo(field)` (says whether something moved) and `PasswordField.receive(text)`: what is typed goes on in another field of the same question (the
+  lock's on another display, VQ-060), in one step; nothing moves to a field that takes no key. Nothing else calls them. Test:
+  `tests/security/lock_displays.sh`.
 - 2026-12-25 `ActivationKeys.handReturn(control, event, otherwise)`: a check box, a radio button and a switch give Return and Enter to
   the nearest ancestor that has `handleKey(key: int, autoRepeat: bool): bool` (`Sheet` had it already; a dialog of its own adds
   one). `CheckBox`, `RadioButton` and `Switch` take the two keys and do nothing with them outside a sheet; `Toggle` still flips on
   a page. `Sheet`: Tab goes round its controls. `MenuItem` and `SwatchRow` report `Accessible.focused`. `PasswordField`: a Tab
-  stop (`activeFocusOnTab`), read-only `keyboardHere`. Tests: `tests/unit/tst_sheetbuttons.qml`, `tst_popupmenu.qml`,
+  stop (`activeFocusOnTab`), read-only `keyboardHere`; it reports `Accessible.focused` while its text input has the keyboard (2027-01-02, VQ-057). Tests: `tests/unit/tst_sheetbuttons.qml`, `tst_popupmenu.qml`,
   `tests/security/tst_passwordfield.qml`.
 
 - 2026-12-25 `Slider.levelColor` (read-only: a knobless level's colour), `Tooltip.maxLines` (int, default 1), `TypeAhead.stepping(buffer)`
   and `TypeAhead.fold(text)` (its matches ignore accents), `Toggle.offEdge` (read-only). `MenuItem.pointer` is up to date in the
-  `hovered` it comes with. Internal: `HoverInk`, `HitRoom`. Tests: `tests/unit/tst_offcontrols.qml`, `tst_qsfocus.qml`,
+  `hovered` it comes with. Internal: `HitRoom` (`HoverInk` was, until 2027-01-02). Tests: `tests/unit/tst_offcontrols.qml`, `tst_qsfocus.qml`,
   `tst_elidedtext.qml`, `tst_typeahead.qml`, `tst_popupmenu.qml`.
 
 - 2026-12-25 `PasswordField.keyFilter` (function(event): bool or null, default null: a host's first look at a key, true when it took it;
@@ -518,3 +525,11 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
 - 2027-01-01 `JosePortrait.toward` (point) and `JosePortrait.towards(item, at)`, for the state `offered` of `doing` (ADR-0127 D-9, docs/design-system.md section 12.30): where a file is held over her panel, from her face; her eyes and her head follow it. Test: `tests/unit/tst_joseportrait.qml`.
 - 2026-12-31 `add DropPath` and `add DropMist` (ADR-0126, docs/specs/ui.md): the drop of the "In progress" capsule. `DropPath` (JS) is its pure geometry: `shapeAt()` gives the body, the foot and the necks at a place of its way,
   `between()` the capsule on its way from one size to another; `DropMist` draws that shape in one tint of Highland Mist. Test: `tests/unit/tst_droppath.qml`.
+- 2027-01-02 `add FocusInView` (VQ-074, docs/design-system.md section 11): inside a `Flickable`, `view: <its id>`: what takes the keyboard comes into that view, whole, `margin` (`spacing.lg`) from its edges; of a list or a grid
+  that keeps the focus itself (`currentItem`), the current item. Nothing moves while a button is down. `tests/ci/focus_in_view.py` asks it, or a reason, of every `Flickable`. Test: `tests/unit/tst_focusinview.qml`.
+- 2027-01-02 `PixelGrid.ringRoom(line, gap, r)` (VQ-075, docs/design-system.md section 11): how far the focus ring reaches from its control, its gap included, in whole device pixels: the room a view that clips leaves round what it
+  holds. Test: `tests/unit/tst_wholerings.qml`.
+
+- 2027-01-02 (VQ-096) `HoverInk` is public: `hovered`, `pressed` (bool, default false), `ink` (color, default the hover neutral), a Rectangle that fills its parent, with the radius it is
+  given: the one form of a hover's ink and of a press's over a plain shape (Q-46). `HoverFade` (a Behavior, `HoverFade on opacity {}`): the same
+  time for what a hover shows that is not ink, over an opacity of 1 or 0. Tests: `tests/unit/tst_hoverrule.qml`, `tests/ci/hover_rule.py`.

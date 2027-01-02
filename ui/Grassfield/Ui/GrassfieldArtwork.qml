@@ -10,7 +10,7 @@ import "Hills.js" as Hills
 // above) and Ridgeline (one quiet hill line), each in a light and a dark variant (Artwork.js). Crisp at any size; nothing is
 // decoded, but for the Grassfield hills: since ADR-0131 they are pictures (GrassfieldHills.qml), and the drawing stands in for them
 // only where `pictured` is off or a file cannot be read. Without parameters it draws the Grassfield evening of the dark set, the picture
-// the login screen and the screen saver keep. Drawn by the desktop wallpaper, the lock screen, the Settings tiles and previews.
+// whose ground the session starts on. Drawn by the desktop wallpaper, the lock screen, the Settings tiles and previews.
 Item {
     id: root
 

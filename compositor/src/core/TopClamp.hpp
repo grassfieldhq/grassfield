@@ -49,6 +49,20 @@ namespace gf::topclamp {
     // Whether two boxes differ by more than rounding (half a pixel on any side).
     bool changed(const Rect& a, const Rect& b);
 
+    // An app announced `least` as its window's least height, `known` being the one before (0: none yet). Hyprland makes a smaller
+    // window that tall round its middle, so a window taller than the room under the menu bar gets its titlebar under it. Whether
+    // the window is to be held again once Hyprland did so: only a least height that grew can have moved its top.
+    bool leastHeightGrew(double known, double least);
+
+    // The window, `before` high at its app's last commit, is now `height` high: Hyprland made it exactly its least height, round its
+    // middle again. It adds the top of the app's shadow to what the app asked, so that height comes and goes with the shadow.
+    bool grewToLeast(double before, double height, double least);
+
+    // `surface` as tall as its app's least height, its top kept. A window made smaller than it (config/hypr/grassfield/placement.lua
+    // `fit` gives a new window the room there is, not knowing its least height) gets it back at the app's next commit, round its
+    // middle: its titlebar under the menu bar. Given first, from the top, there is nothing left to give back.
+    Rect withLeastHeight(const Rect& surface, double least);
+
     // One step of the plugin's titlebar drag: the surface box it proposes, held below the menu bar of outputFor().
     Rect heldMove(const Rect& surface, double band, Point pointer, std::span<const Output> outputs);
 

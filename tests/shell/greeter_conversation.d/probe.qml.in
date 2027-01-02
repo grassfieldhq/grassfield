@@ -14,6 +14,20 @@ ShellRoot {
     Login {
         id: login
         user: "ada"
+        leaveMs: 300
+        onLaunchingChanged: {
+            console.log("greeter-conversation: launching " + login.launching);
+            if (login.launching && root.cancels)
+                escaping.start();
+        }
+    }
+
+    // GREETER_CANCEL=1: Escape while the screens fade, after the password was accepted.
+    readonly property bool cancels: Quickshell.env("GREETER_CANCEL") === "1"
+    Timer {
+        id: escaping
+        interval: 100
+        onTriggered: login.cancel()
     }
 
     function next(): void {

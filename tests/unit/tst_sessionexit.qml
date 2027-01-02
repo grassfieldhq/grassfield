@@ -47,7 +47,9 @@ TestCase {
         compare(("#" + greeterLua[1]).toUpperCase(), ground, "the login screen's compositor");
         const greeter = source("packaging/greetd/ui/GreeterScreen.qml");
         verify(/^    color: Tokens\.sessionGround$/m.test(greeter), "the login screen's windows");
-        verify(/GrassfieldArtwork \{\s*anchors\.fill: parent\s*\}/.test(greeter), "the login screen draws the default artwork");
+        verify(/GrassfieldArtwork \{\s*anchors\.fill: parent\s*variant: root\.variant\s*\}/.test(greeter), "the login screen draws the default artwork");
+        verify(/readonly property string variant: TimeOfDay\.at\(root\.minute, null, TimeOfDay\.rules\(Tokens\)\)\.phase \+ "\.dark"/.test(greeter), "at the hour it is (Q-197)");
+        verify(/opacity: content\.entered && !root\.login\.launching \? 1 : 0/.test(greeter), "it leaves to that ground");
         compare(Artwork.palette(Tokens, "grassfield", Artwork.DEFAULT_VARIANT).ground, ground, "whose ground is the session's");
         const lock = source("shell/security/lock/Lock.qml");
         verify(/return root\.stills \? root\.stills\.ground : Tokens\.sessionGround;/.test(lock), "the lock's fallback");
@@ -138,6 +140,7 @@ TestCase {
         verify(/return Math\.min\(root\.fadeMs, Tokens\.sessionExitWaitMs\);/.test(cover), "the answer never asks for more than the bound");
         verify(/function cover\(\): int \{\s*if \(SessionState\.refuses\("exit cover"\)\)\s*return 0;/.test(cover), "refused while locked: nothing to wait for");
         verify(/interval: Tokens\.sessionExitCoverHoldMs/.test(cover), "the cover lifts by itself");
+        verify(/if \(VisualFixtures\.active\)\s*hold\.stop\(\);/.test(cover) && /readonly property bool active: Mode\.fixtures/.test(source("shell/services/VisualFixtures.qml")), "but in a capture session");
         verify(/function state\(\): string \{\s*if \(!VisualFixtures\.dev\)\s*return "";/.test(cover), "state is a dev hook");
         const helper = source("packaging/bin/grassfield-session-end");
         verify(/^COVER = "qs ipc -p \/usr\/share\/grassfield\/shell call session cover"  # i18n-ignore \(a command line\)$/m.test(helper));

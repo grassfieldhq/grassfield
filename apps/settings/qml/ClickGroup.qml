@@ -85,7 +85,7 @@ SettingsGroup {
                 radius: Tokens.radiusControl
                 color: Appearance.withAlpha(Appearance.colors.accent, root.opened ? Tokens.materialFillOpacity : 0)
                 border.width: PixelGrid.stroke(Tokens.appsBorderWidth, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
-                border.color: root.opened ? Appearance.colors.accent : Appearance.colors.separator
+                border.color: root.opened ? Appearance.colors.accent : Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
             }
 
             Icon {

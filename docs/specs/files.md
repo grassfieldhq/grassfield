@@ -119,7 +119,8 @@ selection").
    **The list's columns** (R-6.13.10): Name first, always, then any of Date Modified, Size, Kind, Date Created, Date Last Opened, Tags
    and Application, in the order and with the widths chosen for the folder (`columns` in `files-views.json`: `[{id, width}]`, a width
    left out is the column's own; none: Name alone). A folder without columns of its own shows Date Modified, Size and Kind; Recents
-   shows Date Last Opened, the date it is sorted by, in place of Date Modified. Name takes the width the others leave. The edge between
+   shows Date Last Opened, the date it is sorted by, in place of Date Modified; the apps, which have no date, no size and one kind, show
+   their name alone, in Files and in Choose Application (VQ-083). Name takes the width the others leave. The edge between
    two headers moves with the pointer: the column it goes towards gives its width to the other, then the next one gives, down to
    `files.listColumnMinWidth`, so the table never outgrows the window (`Nav.moveListEdge`); a double-click on it fits the column at its
    left to what it shows (Name's edge: the first column), at Name's expense. A header dragged sideways moves its column, an upright
@@ -792,7 +793,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
 | FP-17 | Back/forward capsule, title, ••• Action menu, search circle | done (lot 5, F1 match) | Finder-Home | — | — | — |
-| FP-18 | View switcher group (4 views; a single view popup ⌃ when the window is narrow) | done (PR 2: measured, 161 x 36; the pop-up while searching or where the title has no room) | Finder-Home, Finder-Search | — | — | 2 |
+| FP-18 | View switcher group (4 views; a single view popup ⌃ when the window is narrow) | done (PR 2; the pop-up where the title has no room beside it, the open search field counted: VQ-097) | Finder-Home, Finder-Search | — | — | 2 |
 | FP-19 | Group By toolbar button (grid ⌃) | done (PR 2) | Finder-Home | FolderModel sections | — | 2 |
 | FP-20 | Share button | done (ADR-0045 OC-13, ADR-0103 lot C2): a bare glyph before Tags while a paired device can take files or LocalSend is installed; its menu, which the item menu's Share… after Copy opens where that menu was (macOS 13 and later), starts with "Send to “Pixel”" for each paired device in reach, then "Send with LocalSend…" | Finder-Home | LocalSend (Omarchy's `omarchy-menu-share` invocation) | no Mail, Messages or other services; no Share… in the File menu | — |
 | FP-20b | A phone's files in the sidebar | done (ADR-0103 lot C6, CN-18): under Locations, one place for each paired phone in reach whose files may be opened here, dim until it is. A click opens it (a turning arc in the row's end, up to 15 s), then the window goes there; a card is a place of its own, "SD card (Pixel)"; Eject closes them all. Title and path name the phone, never the folder of the session. `grassfield-files --phone=<id>` opens it (Quick Settings › Open Its Files). Items put in the Trash there are **not verified** with a phone | — | `org.grassfield.Connect1` (`connectdevices.cpp`), `sshfs` through KDE Connect | no phone over USB (#185) | — |
@@ -1260,7 +1261,7 @@ Finder-Home and Finder-Search (toolbar), the macOS
   palette order, then the others; No Tags last). Shown in the icon and list views; the column view and the gallery do
   not group. The list view puts a header row above each group (`files.listGroupHeight`, estimate). The icon view shows
   each group as one row under its header, scrolled sideways by a horizontal wheel or swipe; Show All lays the group out in
-  full, Show Less returns it to one row (`files.iconGroupHeight`, estimate). Keyboard: Left/Right walk the items across
+  full, Show Less returns it to one row (`files.iconGroupHeight`: Show All's height and the room of its keyboard ring). Keyboard: Left/Right walk the items across
   groups, Up/Down move a line or to the nearest item of the next group (`Nav.groupedIconMove`); the view scrolls as
   little as it takes to show the item (down the page, then along its line; a first line comes with its header). The
   sections are placed from the group sizes (`Nav.groupedIconTops`, `groupedIconCell`, `groupedIconCells`), so the band and
@@ -1294,15 +1295,15 @@ Finder-Home and Finder-Search (toolbar), the macOS
   A list row makes the parts only a folder needs (chevron, drop ring, drop area, horizon line) for folders alone, its tag dots only
   for tags, and `ElidedText` looks for the control it labels only when it is cut. `tests/unit/files/tst_largefolder.cpp`,
   `tst_filesexpand.qml`.
-- **Group By button** (FP-19): a 46.5 x 26 group after the view switcher (its plate nested `toolbar.buttonInset` inside), the
-  groups glyph (two rules over three 5-pt squares, 18 x 17.5, rules 1.5, outlines 1) 8 from its left end and a chevron;
+- **Group By button** (FP-19): a 52 x 26 group after the view switcher (its plate nested `toolbar.buttonInset` inside), the
+  symbol `groups` (two rules, each over three points) at 20, 8 from its left end, and a chevron; the folded view switcher is the same capsule;
   its menu lists Group By, then Sort By. Disabled in the column view and the gallery. Tokens `files.group*`.
 - **View switcher** (FP-18; docs/design-system.md section 12.9): a `ToolbarGroup` of four radio buttons, 128 x 26; the
   selected view shows its 28 x 22 plate, the group's divider stands between two views that are not selected; outlined glyphs
   (strokes 1.5): icons four 7-pt squares 1 apart, list three bullets of 2 with lines 13 x 1.25 every 5, columns a
-  19.5 x 15 frame in three panes, gallery a 19 x 10.5 frame over five 2.75 x 2.5 cells. While the search field is open
-  (Finder-Search), or where the whole switcher would leave the title less than its room (`files.toolbarTitleMinWidth`,
-  estimate), it is one 46 x 26 pop-up button: the current view's glyph 10.5 from its left end, up and down chevrons, and
+  19.5 x 15 frame in three panes, gallery a 19 x 10.5 frame over five 2.75 x 2.5 cells. Where the whole switcher
+  would leave the title less than its room (`files.toolbarTitleMinWidth`, estimate; the search field counted at the width it takes, open
+  or folded: opening it folds nothing that has its room), it is one 46 x 26 pop-up button: the current view's glyph 10.5 from its left end, up and down chevrons, and
   View As as its menu. Tokens `toolbar.*`, the glyphs `files.view*`.
 - **Rubber band** (FP-41): icon view (also grouped; from any point outside an item's icon and name, between icons
   included: an icon cell takes clicks on its icon and name only), list view (from the empty space or a row outside its
@@ -1874,7 +1875,7 @@ is a line in the window's banner. In a development session the items are dimmed 
 macOS: the toolbar's Share button and the item menu's Share open the sharing services, nearby-device sharing first. Here the
 second service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
 
-- **Where:** a Share button, a bare glyph (`ViewGlyph` "share": a tray open at the top and a rising arrow) before Tags in the
+- **Where:** a Share button (the symbol `share`) before Tags in the
   toolbar, and Share… « Partager… » after Copy / Copy Path in the item menu (and the Action menu), which opens the
   same menu (`BrowserTab.shareMenu`) where the item menu was (macOS 13 and later; `openShareMenu`, at the menu layer's
   anchor, a row selected when the item menu came from the keyboard). Its first item is "Send with LocalSend…" « Envoyer avec LocalSend… ». Both exist only while `localsend` and `systemd-run` are on

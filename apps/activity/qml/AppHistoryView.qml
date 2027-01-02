@@ -116,9 +116,10 @@ Item {
                 Accessible.description: column.active ? (root.history.sortDescending ? qsTr("Sorted descending") : qsTr("Sorted ascending")) : ""
                 Accessible.onPressAction: root.history.sortBy(column.modelData.key)
 
-                Rectangle {
-                    anchors.fill: parent
-                    color: headerMouse.containsMouse ? Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity) : "transparent"
+                HoverInk {
+                    radius: 0
+                    hovered: headerMouse.containsMouse
+                    pressed: headerMouse.pressed
                 }
 
                 Rectangle {

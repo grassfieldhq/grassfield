@@ -86,3 +86,12 @@ What exists:
 - **A per-frame animation of the tint.** 20 s of per-frame bindings on every Mist surface for a change of a few units of 255.
 - **Telling the apps the phase** (a key in `grassfield.json`, a runtime file like the key-window file): runtime state in the
   user's configuration, or a new file, for surfaces Q-52 keeps at the day tint anyway.
+
+## Amendment January 2027: the lock and the login screen follow (decision 8; VQ-102, R12)
+
+The follow-up of decision 8 is done, by a shorter way: the lock already knows which picture it lies on, so it reads no new file. `LockMist`
+takes the artwork's variant (`variant`, "evening.dark"), frozen with the backdrop, and draws that hour's dark tint by the same gates
+(`MistPhase.open`); over a photograph, a colour or another artwork it keeps the day's. The tint is the picture's hour, whether the person chose
+"Time of day" or one hour for good; nothing glides, for a lock surface keeps what it adopted. The login screen gives it the hour it shows
+(ADR-0071 A-17). `test_contrast_tokens.py` holds every line of the lock face on the four dark tints, `lock_palette.py` that the tint is one of
+them. Decision 7 (the plugin) is unchanged.

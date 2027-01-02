@@ -544,7 +544,7 @@ Variants {
             if (!info || !info.clip)
                 return "";
             if (root.controller.clipCopiedKey === info.key)
-                return qsTr("Copied");
+                return qsTranslate("SearchPanel", "Copied");
             const entry = info.clip;
             let kind;
             switch (ClipView.kindKey(entry)) {
@@ -570,7 +570,7 @@ Variants {
         // When the item was copied: the time alone today ("Copied 11:23"), the date and time before (the locale's short formats).
         function clipTime(ms: real): string {
             if (!(ms > 0))
-                return qsTr("Copied");
+                return qsTranslate("SearchPanel", "Copied");
             const at = new Date(ms);
             const now = new Date();
             if (at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate())
@@ -655,7 +655,7 @@ Variants {
             height: restHeight
             opacity: win.panelMotion.opacity
             Accessible.role: Accessible.Pane
-            Accessible.name: win.clipView ? qsTr("Clipboard") : qsTr("Search")
+            Accessible.name: win.clipView ? qsTr("Clipboard") : qsTranslate("SearchPanel", "Search")
 
 
             // Under Reduce Motion the results take their height at once (ADR-0039 step 5).
@@ -695,7 +695,7 @@ Variants {
                 // The Clipboard view shows the clipboard symbol in the field (M-3).
                 glyph: win.clipView ? "clipboard" : root.controller.timing ? "clock" : root.controller.naming ? "pin" : root.controller.askingFile ? "document" : root.controller.askingPicture ? "capture-selection" : root.controller.asking ? "capture-text" : "search"
                 // What the field is for, by name.
-                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), timing: qsTr("When It Runs", "a command that runs by itself"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTr("Search")})
+                readonly property var names: ({clipboard: qsTr("Clipboard"), naming: qsTr("Name of the Command"), timing: qsTr("When It Runs", "a command that runs by itself"), file: qsTr("Ask About This File"), picture: qsTr("Ask About This Picture"), text: qsTr("Ask About This Text"), search: qsTranslate("SearchPanel", "Search")})
                 readonly property string what: names[win.clipView ? "clipboard" : root.controller.timing ? "timing" : root.controller.naming ? "naming" : root.controller.askingFile ? "file" : root.controller.askingPicture ? "picture" : root.controller.asking ? "text" : "search"]
                 placeholderText: what
                 accessibleName: what
@@ -848,12 +848,13 @@ Variants {
                     name: capsuleButton.more ? "ellipsis-circle" : "clipboard"
                     color: buttonMouse.containsMouse ? Appearance.colors.text : Appearance.colors.textSecondary
 
-                    // The hover fades in and out (docs/design-system.md section 8).
+                    // The hover shows at once and fades out (docs/design-system.md section 8).
                     Behavior on color {
+                        id: hoverFade
                         // Not while the appearance changes: the control changes with its window, in one frame (UI audit of 2026-12-12, M1).
                         enabled: !Appearance.switching
                         ColorAnimation {
-                            duration: Appearance.duration(Tokens.motionFast)
+                            duration: Qt.colorEqual(hoverFade.targetValue, Appearance.colors.text) ? 0 : Appearance.duration(Tokens.motionFast)
                             easing.type: Easing.BezierSpline
                             easing.bezierCurve: Appearance.curve
                         }
@@ -885,15 +886,16 @@ Variants {
 
                 // Filter chips. The field keeps the text focus; Tab past the last result group (Shift+Tab before the first) moves
                 // the focus ring to the chips, Left/Right move along them, Space or Return selects, Esc or Tab leaves.
-                Flickable {
+                Flickable {  // focus-ok: a row of chips, which goes to the one chosen
                     id: chipFlick
+                    // Room round the chips for the focus ring outside them (the row clips).
+                    readonly property real ringRoom: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, PixelGrid.ratio(Window.window, Screen.devicePixelRatio))
                     visible: panel.chipsShown
-                    x: Tokens.searchFieldInset - Tokens.controlFocusOutline
-                    y: panel.fieldBlock - Tokens.controlFocusOutline
-                    width: panel.width - 2 * Tokens.searchFieldInset + 2 * Tokens.controlFocusOutline
-                    // Room around the chips for the focus ring outside them (the row clips).
-                    height: Tokens.launcherChipHeight + 2 * Tokens.controlFocusOutline
-                    contentWidth: chipRow.width + 2 * Tokens.controlFocusOutline
+                    x: Tokens.searchFieldInset - chipFlick.ringRoom
+                    y: panel.fieldBlock - chipFlick.ringRoom
+                    width: panel.width - 2 * Tokens.searchFieldInset + 2 * chipFlick.ringRoom
+                    height: Tokens.launcherChipHeight + 2 * chipFlick.ringRoom
+                    contentWidth: chipRow.width + 2 * chipFlick.ringRoom
                     contentHeight: height
                     clip: true
                     flickableDirection: Flickable.HorizontalFlick
@@ -904,8 +906,8 @@ Variants {
 
                     Row {
                         id: chipRow
-                        x: Tokens.controlFocusOutline
-                        y: Tokens.controlFocusOutline
+                        x: chipFlick.ringRoom
+                        y: chipFlick.ringRoom
                         spacing: Tokens.launcherChipGap
 
                         Repeater {
@@ -1034,7 +1036,7 @@ Variants {
                     }
                 }
 
-                ListView {
+                ListView {  // focus-ok: the keyboard stays in the field
                     id: list
                     x: Tokens.searchRowInset
                     y: panel.listTop + (panel.notice ? Tokens.searchEmptyHeight : 0)
@@ -1112,7 +1114,7 @@ Variants {
                             text: row.header
                             textFormat: Text.PlainText
                             maximumLineCount: 1
-                            color: Appearance.colors.textSecondary
+                            color: Appearance.colors.text
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyHeadlineSize
                             font.weight: Tokens.typographyTitleWeight
@@ -1540,7 +1542,7 @@ Variants {
                 Accessible.name: text
             }
 
-            Flickable {
+            Flickable {  // focus-ok: one text, no control
                 id: previewFlick
                 anchors.fill: parent
                 anchors.margins: Tokens.searchFieldInset

@@ -42,19 +42,19 @@ Window {
     // How far a preview pane's fill reaches up behind the toolbar (to the top of the window); not past the tab
     // bar, a search's rows or a banner.
     readonly property real previewExtension: browserWin.tabBarVisible || scopeBar.visible || banner.visible ? 0 : tabHostItem.y
-    // The view switcher folds into its pop-up while the search field is open (Finder-Search), or where the whole switcher
-    // would leave the title less than its room (measured with the whole switcher, so folding cannot unfold it again).
+    // The view switcher folds into its pop-up where the whole one would leave the title less than its room (measured with the whole switcher,
+    // so folding cannot unfold it again). The search field counts at the width it takes, open or folded: opening it never folds a switcher
+    // that has its room (VQ-097; the UI audit of 2026-12-12).
     readonly property bool compactViews: {
-        if (searchCapsule.expanded)
-            return true;
-        const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + tagsGroup.implicitWidth + searchCapsule.width + 4 * Tokens.spacingSm;
+        const field = searchCapsule.expanded ? Tokens.filesSearchWidth : Tokens.toolbarGroupButtonWidth;
+        const trailing = viewSwitcher.fullWidth + Tokens.filesGroupButtonWidth + tagsGroup.implicitWidth + field + 4 * Tokens.spacingSm;
         const room = toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - trailing - toolbar.contentEnd;
-        return room < Math.min(titleMetrics.advanceWidth, Tokens.filesToolbarTitleMinWidth);
+        return room < (searchCapsule.expanded ? browserWin.searchTitleRoom : Math.min(titleMetrics.advanceWidth, Tokens.filesToolbarTitleMinWidth));
     }
-    // The room the open search field and the title share right of back and forward (the view switcher folded), with Tags and
-    // Action or without them (UI audit 2026-11-05 U11).
+    // The room the open search field and the title share right of back and forward, with the view switcher as it is, and Tags and Action
+    // or without them (UI audit 2026-11-05 U11).
     function searchRoom(withTags: bool): real {
-        const others = Tokens.filesViewPopupWidth + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? tagsGroup.implicitWidth + Tokens.spacingSm : 0);
+        const others = (browserWin.compactViews ? Tokens.filesViewPopupWidth : viewSwitcher.fullWidth) + Tokens.filesGroupButtonWidth + 2 * Tokens.spacingSm + (withTags ? tagsGroup.implicitWidth + Tokens.spacingSm : 0);
         return toolbar.width - toolbar.titleStart - Tokens.windowItemsGap - others - toolbar.contentEnd;
     }
     // The title's room beside a search's field while there is room for both.
@@ -1282,17 +1282,18 @@ Window {
                             width: groupButton.width
                             height: groupButton.height
 
-                            ViewGlyph {
+                            Icon {
+                                followsText: false
                                 x: Tokens.filesGroupButtonInset
                                 anchors.verticalCenter: parent.verticalCenter
-                                size: Tokens.filesGroupGlyphWidth
-                                kind: "group"
+                                size: Tokens.filesToolbarIconSize
+                                name: "groups"
                                 color: groupButton.glyphColor
                             }
 
                             Icon {
                                 followsText: false
-                                x: Tokens.filesGroupButtonInset + Tokens.filesGroupGlyphWidth + Tokens.filesGroupChevronGap
+                                x: Tokens.filesGroupButtonInset + Tokens.filesToolbarIconSize + Tokens.filesGroupChevronGap
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: "chevron-down"
                                 size: Tokens.filesGroupChevronSize
@@ -1318,23 +1319,19 @@ Window {
                         id: shareButton
                         visible: browserWin.shareShown
                         capsule: true
+                        iconName: "share"
                         accessibleName: qsTr("Share")
                         enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
                         onClicked: {
                             const p = shareButton.mapToItem(null, 0, shareButton.height + Tokens.spacingXs);
                             browserWin.menuLayer.open(browserWin.tab.shareMenu(browserWin.folder), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
                         }
-
-                        ViewGlyph {
-                            anchors.centerIn: parent
-                            kind: "share"
-                            color: shareButton.glyphColor
-                        }
                     }
 
                     ToolButton {
                         id: tagsButton
                         capsule: true
+                        iconName: "tag"
                         accessibleName: qsTr("Tags")
                         enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
                         onClicked: {
@@ -1347,27 +1344,16 @@ Window {
                                     browserWin.tab.runAction(id, browserWin.folder);
                             }, browserWin.tab.view, false);
                         }
-
-                        ViewGlyph {
-                            anchors.centerIn: parent
-                            kind: "tag"
-                            size: Tokens.filesTagGlyphSize
-                            color: tagsButton.glyphColor
-                        }
                     }
 
                     ToolButton {
                         id: actionButton
                         capsule: true
+                        iconName: "ellipsis"
                         accessibleName: qsTr("Action")
                         onClicked: {
                             const p = actionButton.mapToItem(null, 0, actionButton.height + Tokens.spacingXs);
                             browserWin.menuLayer.open(browserWin.tab.actionMenu(), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
-                        }
-
-                        ViewGlyph {
-                            anchors.centerIn: parent
-                            kind: "more"
                         }
                     }
                 }

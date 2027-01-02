@@ -333,6 +333,7 @@ Item {
                 // long text an application gave), so the buttons stay on screen. Laid out as before when they fit.
                 Flickable {
                     id: scroller
+                    objectName: "sheetScroller"
                     // What the window leaves for them: its height less the sheet's margins, padding, title, buttons and
                     // error line.
                     readonly property real room: root.height - 2 * Tokens.spacingLg - pane.topPadding - pane.bottomPadding - titleText.height - buttonRow.height - (errorLine.visible ? errorLine.height + content.spacing : 0) - 2 * content.spacing
@@ -344,6 +345,10 @@ Item {
                     clip: interactive
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar {}
+
+                    FocusInView {
+                        view: scroller
+                    }
 
                     Column {
                         id: middle

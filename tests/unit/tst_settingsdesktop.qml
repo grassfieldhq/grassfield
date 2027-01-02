@@ -524,8 +524,19 @@ TestCase {
                 verify(t && t.visible, names[0]);
             compare(texts[0].x, 0, names[0] + " starts at the track's start");
             fuzzyCompare(texts[1].x + texts[1].width, slider.width, 1e-6, names[1] + " ends at the track's end");
-            verify(texts[1].x >= texts[0].x + texts[0].width + Tokens.settingsDockSliderLabelGap, names[1] + " starts at " + texts[1].x + " after " + (texts[0].x + texts[0].width));
+            verify(texts[1].x >= texts[0].x + texts[0].width + Tokens.settingsSliderLabelGap, names[1] + " starts at " + texts[1].x + " after " + (texts[0].x + texts[0].width));
         }
+    }
+
+    // A slider that is off dims its labels with it (audit of January 2027, VQ-016).
+    function test_sliderLabelsDimWithTheSlider() {
+        const slider = createTemporaryObject(dockSliderComponent, testCase);
+        const label = find(slider, i => i.text === "Petit" && i.baselineOffset !== undefined);
+        compare(label.color.a, 1);
+        slider.enabled = false;
+        fuzzyCompare(label.color.a, Tokens.materialDisabledOpacity, 0.01);
+        slider.enabled = true;
+        compare(label.color.a, 1);
     }
 
     // The labels keep their places after a resize (the slider's travel changes after this item's width), and a label between the
@@ -563,7 +574,7 @@ TestCase {
                 for (const t of shown)
                     verify(t.x >= 0 && t.x + t.width <= w, names[0] + " at " + w + ": " + t.text + " " + t.x + " to " + (t.x + t.width) + " leaves the track");
                 for (let i = 1; i < shown.length; i++)
-                    verify(shown[i].x >= shown[i - 1].x + shown[i - 1].width + Tokens.settingsDockSliderLabelGap, names[0] + " at " + w + ": " + shown[i].text + " overlaps " + shown[i - 1].text);
+                    verify(shown[i].x >= shown[i - 1].x + shown[i - 1].width + Tokens.settingsSliderLabelGap, names[0] + " at " + w + ": " + shown[i].text + " overlaps " + shown[i - 1].text);
                 if (w === Tokens.settingsRowWideControlMinWidth)
                     compare(shown.length, 2);
             }

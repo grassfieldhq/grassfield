@@ -71,8 +71,9 @@ Scope {
         if (on === displayOff)
             console.info("grassfield-idle: displays " + (on ? "on" : (Lock.locked ? "off (locked, no input)" : "off (inactive)")));
         displayOff = !on;
-        const action = on ? "enable" : "disable";
-        Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.dpms({ action = \"" + action + "\" })" : "dpms " + (on ? "on" : "off"));
+        // Always the Lua form (Grassfield's configuration is Lua). Never by Hyprland.usingLua: it is false until Hyprland has
+        // answered, so the "on" of a process started with the displays dark was sent in the old form and refused (VQ-061).
+        Hyprland.dispatch("hl.dsp.dpms({ action = \"" + (on ? "enable" : "disable") + "\" })");
         if (on)
             displayCheck.verify("the displays switched on", IdleModel.WAKE_CHECK_MS);
     }
@@ -862,7 +863,9 @@ Scope {
         }
 
         // Dev hook (dev only, else "refused"): display power-off delay on the lock screen, 0..600 s (0 = never), for
-        // tests/security/lock_privacy.sh `display-off`. Takes effect at the next lock.
+        // tests/security/lock_privacy.sh `display-off`. From 0 it arms at once, on the lock screen too, and 0 disarms at once; a
+        // delay already armed changes for certain at the next lock, or when the displays are lit without input (a resume, a return from
+        // another console).
         function devDisplayOff(seconds: int): string {
             if (!root.devHooks || seconds < 0 || seconds > 600)
                 return RunMode.REFUSED;

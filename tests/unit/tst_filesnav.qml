@@ -110,6 +110,9 @@ TestCase {
         compare(ids(Nav.listColumnsFor({}, false)), "modified size kind");
         compare(ids(Nav.listColumnsFor({}, true)), "opened size kind", "Recents shows the date it is sorted by");
         compare(Nav.listColumnsFor({columns: []}, false), [], "Name alone is a choice");
+        // The apps have no date, no size and one kind: three columns that say nothing (VQ-083), unless they were chosen for them.
+        compare(Nav.listColumnsFor({}, false, {columns: [{id: "size"}]}, true), []);
+        compare(ids(Nav.listColumnsFor({columns: [{id: "comment"}]}, false, undefined, true)), "comment");
         const three = Nav.defaultListColumns(false);
         compare(ids(Nav.toggleListColumn(three, "tags")), "modified size kind tags");
         compare(ids(Nav.toggleListColumn(three, "size")), "modified kind");

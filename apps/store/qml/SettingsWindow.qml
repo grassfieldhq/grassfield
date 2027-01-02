@@ -106,6 +106,7 @@ Window {
     }
 
     Flickable {
+        id: page
         anchors.top: toolbar.bottom
         anchors.left: parent.left
         anchors.right: parent.right
@@ -113,6 +114,10 @@ Window {
         contentHeight: content.implicitHeight + 2 * Tokens.storeSettingsMargin
         boundsBehavior: Flickable.StopAtBounds
         clip: true
+
+        FocusInView {
+            view: page
+        }
 
         Column {
             id: content

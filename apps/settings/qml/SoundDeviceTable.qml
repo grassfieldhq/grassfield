@@ -26,7 +26,6 @@ Item {
     signal chosen(int nodeId)
 
     readonly property int count: root.model ? root.model.count : 0
-    readonly property color lineColor: Appearance.colors.separator
 
     width: parent ? parent.width : implicitWidth
     implicitHeight: rows.y + (root.count > 0 ? rows.height : Tokens.settingsSoundTableRowHeight)
@@ -74,7 +73,7 @@ Item {
     Rectangle {
         width: parent.width
         height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
-        color: Appearance.withAlpha(root.lineColor, Tokens.settingsSoundTableTopLineOpacity)
+        color: Appearance.withAlpha(Appearance.colors.separator, Tokens.settingsSoundTableTopLineOpacity)
     }
 
     Rectangle {
@@ -114,7 +113,7 @@ Item {
         y: 1 + Tokens.settingsSoundTableHeaderHeight
         width: parent.width
         height: PixelGrid.stroke(Tokens.appsBorderWidth, root.pixelRatio)
-        color: Appearance.withAlpha(root.lineColor, Tokens.settingsSoundTableHeaderLineOpacity)
+        color: Appearance.withAlpha(Appearance.colors.separator, Tokens.settingsSoundTableHeaderLineOpacity)
     }
 
     ElidedText {

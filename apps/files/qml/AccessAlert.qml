@@ -231,11 +231,9 @@ Window {
                 height: Tokens.panelAlertIconFrame
 
                 // A symbol of Grassfield's own (the passkeys' key), where the question is Grassfield's and no application's.
-                Icon {
+                AlertSymbol {
                     visible: name !== ""
-                    anchors.centerIn: parent
                     name: String(alert.request.glyph ?? "")
-                    size: Tokens.panelAlertIconGlyph
                     color: Appearance.colors.text
                 }
 
@@ -243,7 +241,9 @@ Window {
                 Image {
                     readonly property bool wanted: alert.symbol === "" && !alert.request.glyph
                     visible: wanted
-                    anchors.centerIn: parent
+                    // Its tile, not its picture, begins where the text does, as in the shell's alerts.
+                    x: -width * Tokens.iconModeSysPlateInset
+                    anchors.verticalCenter: parent.verticalCenter
                     width: Tokens.panelAlertIconGlyph
                     height: Tokens.panelAlertIconGlyph
                     sourceSize: Qt.size(2 * Tokens.panelAlertIconGlyph, 2 * Tokens.panelAlertIconGlyph)
@@ -256,7 +256,8 @@ Window {
                 // was 1.2:1 on the dark window; integrator nested pass of 1745c0c, MINOR 3).
                 ThemeIcon {
                     visible: alert.symbol !== ""
-                    anchors.centerIn: parent
+                    x: -Tokens.panelAlertSymbolInset
+                    anchors.verticalCenter: parent.verticalCenter
                     name: alert.symbol
                     size: Tokens.panelAlertIconGlyph
                     color: Appearance.colors.text
@@ -349,7 +350,7 @@ Window {
                 }
             }
 
-            // The buttons, or while the keys are held the hint in their place: the alert keeps one size, so nothing moves under
+            // The buttons, or while the keys are held the hint in their place, on the line of the alert's texts: the alert keeps one size, so nothing moves under
             // the pointer when a hold starts or ends (integrator nested pass of 1745c0c, MINOR 4).
             footer: Item {
                 id: footer
@@ -394,7 +395,6 @@ Window {
                     visible: alert.keysHeld
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
                     textFormat: Text.PlainText
                     text: qsTr("Click here or press Tab to answer.")
                     Accessible.ignored: true

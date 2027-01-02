@@ -18,7 +18,7 @@ way (greetd's answer to the cancel of an attempt that had already failed).
 
 The log (--log, JSON lines, mode 0600) NEVER holds a password: a post_auth_message_response is logged as
 {"type": "post_auth_message_response", "response": "<redacted>" or null, "password_matched": true|false|null}. The start_session
-command and environment are logged as received. Every request and every reply is one line; "event" lines mark the socket
+command and environment are logged as received. Every request and every reply is one line, with its time in seconds ("at"); "event" lines mark the socket
 (listening, connected, closed). Stop with SIGTERM or --max-seconds. Standard library only; run with python3 -I.
 """
 import argparse
@@ -65,7 +65,7 @@ class Log:
         self.f = os.fdopen(fd, "a", encoding="utf-8")
 
     def line(self, **kw):
-        self.f.write(json.dumps(kw, ensure_ascii=False) + "\n")
+        self.f.write(json.dumps({**kw, "at": round(time.monotonic(), 3)}, ensure_ascii=False) + "\n")
         self.f.flush()
 
 

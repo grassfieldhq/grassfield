@@ -57,7 +57,13 @@ Column {
                 width: quote.width + 2 * Tokens.spacingSm
                 height: quote.height + 2 * Tokens.spacingXs
                 radius: Tokens.radiusControl
-                color: Appearance.withAlpha(Appearance.colors.hover, quote.down ? Tokens.materialHoverOpacity * Tokens.materialHoverActiveFactor : quote.hovered ? Tokens.materialHoverOpacity : 0)
+                color: "transparent"
+
+                HoverInk {
+                    radius: parent.radius
+                    hovered: quote.hovered
+                    pressed: quote.down
+                }
 
                 FocusRing {
                     visible: quote.visualFocus

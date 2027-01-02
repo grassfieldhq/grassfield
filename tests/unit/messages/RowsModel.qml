@@ -16,6 +16,9 @@ ListModel {
         }
         return -1;
     }
+    function change(index: int, row: var): void {
+        root.setProperty(index, "row", row);
+    }
     function set(rows: var): void {
         root.clear();
         for (const row of rows)

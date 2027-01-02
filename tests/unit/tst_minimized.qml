@@ -185,6 +185,13 @@ TestCase {
         compare(Minimized.blurAnswer(undefined), "unknown");
     }
 
+    // A push nobody answered goes out again, each time with twice the patience, then is left; an answered one never does (VQ-025).
+    function test_aPushWithoutAnAnswerGoesOutAgain() {
+        compare([0, 1, 2, 3, 4, 5].map(n => Minimized.pushAgain("", n, 1000)), [2000, 4000, 8000, 16000, 32000, 0]);
+        compare(Minimized.pushAgain("ok", 0, 1000), 0);
+        compare(Minimized.pushAgain("error: unknown config key", 0, 1000), 0);
+    }
+
     function test_windowCallIsBuiltFromValidatedPieces() {
         compare(Minimized.windowCall("minimize", "0x55AB", {x: 2300.4, y: 1010.6, w: 52, h: 52}),
                 "function() local p = hl.plugin and hl.plugin.grassfield; if p and p.minimize then p.minimize(\"0x55ab\", 2300, 1011, 52, 52) end end");

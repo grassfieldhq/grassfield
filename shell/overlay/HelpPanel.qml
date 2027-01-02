@@ -44,9 +44,9 @@ Dialog {
         root.index = Math.max(0, Math.min(root.pages.length - 1, at));
         // The ends with their margin, any other row whole.
         if (root.index === 0)
-            topics.positionViewAtBeginning();
+            topics.contentY = topics.originY - topics.topMargin;
         else if (root.index === root.pages.length - 1)
-            topics.positionViewAtEnd();
+            topics.contentY = Math.max(topics.originY - topics.topMargin, topics.originY + topics.contentHeight + topics.bottomMargin - topics.height);
         else
             topics.positionViewAtIndex(root.index, ListView.Contain);
         pageView.contentY = 0;
@@ -140,6 +140,7 @@ Dialog {
             // The topics.
             ListView {
                 id: topics
+                objectName: "helpTopics"
 
                 readonly property real rowHeight: Tokens.sidebarRowHeight
 
@@ -192,16 +193,25 @@ Dialog {
                     Accessible.selected: topic.current
                     Accessible.onPressAction: root.choose(topic.index)
 
+                    HoverInk {
+                        anchors.fill: undefined
+                        x: Tokens.spacingSm
+                        width: Tokens.panelHelpTopicsWidth
+                        height: parent.height
+                        radius: Tokens.radiusHighlight
+                        hovered: rowMouse.containsMouse && !topic.current
+                    }
+
                     Rectangle {
                         x: Tokens.spacingSm
                         width: Tokens.panelHelpTopicsWidth
                         height: parent.height
                         radius: Tokens.radiusHighlight
-                        color: topic.current ? Appearance.colors.selection : Appearance.withAlpha(Appearance.colors.hover, Tokens.materialHoverOpacity)
-                        visible: topic.current || rowMouse.containsMouse
+                        color: Appearance.colors.selection
+                        visible: topic.current
 
                         FocusRing {
-                            visible: topic.current && topicsFocus.active
+                            visible: topicsFocus.active
                         }
                     }
 
@@ -253,6 +263,10 @@ Dialog {
                 contentHeight: pageColumn.height
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
+
+                FocusInView {
+                    view: pageView
+                }
 
                 Column {
                     id: pageColumn
@@ -350,6 +364,9 @@ Dialog {
                                     anchors.right: parent.right
                                     text: keyRow.modelData.keys.join("  ")
                                     textFormat: Text.PlainText
+                                    // The action's line, so that both stand on one baseline.
+                                    lineHeightMode: Text.FixedHeight
+                                    lineHeight: Tokens.typographyBodyLineHeight
                                     color: Appearance.colors.text
                                     font.family: Appearance.fontFamily
                                     font.pixelSize: Tokens.typographyBodySize

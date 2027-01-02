@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import qs.dock
 import qs.services
 import QtQuick
-import QtQuick.Shapes
 import QtQuick.Window
 import Quickshell
 import Grassfield.Ui
@@ -34,13 +33,15 @@ FocusScope {
     // "grid" or "list": "automatic" (and a stored "fan") opens as the Grid (Stacks.resolveView).
     readonly property string view: Stacks.resolveView(info.view)
     readonly property string align: Popups.align
+    // For the Overlay's blur region.
+    readonly property alias tailSteps: panel.tailSteps
 
     readonly property int rowCount: view === "list" ? Math.min(entries.length, Tokens.dockStackListMaxRows) : 0
     readonly property int columns: Stacks.gridColumns(entries.length, Tokens.dockStackGridMaxColumns)
     readonly property int gridRows: Math.max(1, Math.min(Tokens.dockStackGridMaxRows, Math.ceil(entries.length / columns)))
     readonly property real iconSize: Tokens.dockStackIconSize
     // The last row: the folder in Files; for one that is gone, out of the Dock (or back, from a folder inside it).
-    readonly property string openText: !root.gone ? qsTr("Open in Files") : root.nested ? qsTr("Back") : qsTr("Remove from Dock")
+    readonly property string openText: !root.gone ? qsTr("Open in Files") : root.nested ? qsTranslate("StackPopup", "Back") : qsTr("Remove from Dock")
     // What the panel says in the place of the items, "" when it has some.
     readonly property string emptyText: root.gone ? qsTr("This folder is no longer there.") : root.loaded && root.entries.length === 0 ? qsTr("This folder is empty.") : ""
 
@@ -209,11 +210,11 @@ FocusScope {
         target: root.parent
 
         function onXChanged(): void {
-            Qt.callLater(panel.measureRect);
+            Qt.callLater(panel.body.measureRect);
         }
 
         function onYChanged(): void {
-            Qt.callLater(panel.measureRect);
+            Qt.callLater(panel.body.measureRect);
         }
     }
 
@@ -261,13 +262,19 @@ FocusScope {
         opacity: root.loaded ? 1 : 0
 
         // Highland Mist, panel class (R-4.2.3, R-5.2.1; docs/design-system.md sections 4.3 and 12.4): the tint, the grain fixed to
-        // the screen, the dew rim and the matt edge; the corner of a panel (R-4.5.1, radius.panel).
-        Material {
+        // the screen, the dew rim and the matt edge; the corner of a panel (R-4.5.1, radius.panel). Its tail points at the tile, in one
+        // shape with it, kept off the panel's rounded corners (Popover, as the Dock's menu).
+        Popover {
             id: panel
             objectName: "stackPanel"
             mistClass: "panel"
+            elevation: ""
             anchors.fill: parent
             radius: Tokens.radiusPanel
+            tailBase: Tokens.dockMenuTailWidth
+            tailDepth: Tokens.dockMenuTailHeight
+            tailEdge: root.align === "above" ? "bottom" : "none"
+            tailAt: Popups.anchorX - Math.max(Tokens.panelPopupMargin, Math.min(root.Window.width - root.width - Tokens.panelPopupMargin, Popups.anchorX - root.width / 2))
         }
 
         // Back row of a sub-folder opened in place: a chevron and the folder's name; a click goes back.
@@ -557,39 +564,6 @@ FocusScope {
                 hoverEnabled: true
                 onEntered: root.currentIndex = root.entries.length
                 onClicked: root.open(-1)
-            }
-        }
-
-        // Tail pointing at the tile (the same drawing as the Dock menu's).
-        Shape {
-            visible: root.align === "above"
-            readonly property real hostX: Math.max(Tokens.panelPopupMargin, Math.min(root.Window.width - root.width - Tokens.panelPopupMargin, Popups.anchorX - root.width / 2))
-            // Off the panel's rounded corners.
-            readonly property real tipX: Math.max(Tokens.radiusPanel + Tokens.dockMenuTailWidth / 2, Math.min(root.width - Tokens.radiusPanel - Tokens.dockMenuTailWidth / 2, Popups.anchorX - hostX))
-            x: tipX - Tokens.dockMenuTailWidth / 2
-            y: root.height - 1
-            width: Tokens.dockMenuTailWidth
-            height: Tokens.dockMenuTailHeight + 1
-            preferredRendererType: Shape.CurveRenderer
-            Accessible.ignored: true
-
-            ShapePath {
-                strokeWidth: 0
-                fillColor: panel.fillColor // the panel's own Mist tint
-                startX: 0
-                startY: 0
-                PathLine {
-                    x: Tokens.dockMenuTailWidth
-                    y: 0
-                }
-                PathLine {
-                    x: Tokens.dockMenuTailWidth / 2
-                    y: Tokens.dockMenuTailHeight + 1
-                }
-                PathLine {
-                    x: 0
-                    y: 0
-                }
             }
         }
     }

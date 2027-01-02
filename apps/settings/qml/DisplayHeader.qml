@@ -75,7 +75,7 @@ Item {
                 required property var modelData
                 readonly property bool isSelected: entry.modelData.name === root.selected
 
-                width: Math.max(Tokens.settingsDisplayPictureWidth, label.implicitWidth, roleLine.visible ? roleLine.implicitWidth : 0)
+                width: Math.max(Tokens.devicePictureWidth, label.implicitWidth, roleLine.visible ? roleLine.implicitWidth : 0)
                 height: Tokens.settingsDisplayNameBaseline - Tokens.settingsDisplayPictureTop + label.height - label.baselineOffset
                 activeFocusOnTab: root.several
                 Accessible.role: Accessible.RadioButton
@@ -94,8 +94,8 @@ Item {
 
                 DevicePicture {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: Tokens.settingsDisplayPictureWidth
-                    height: Tokens.settingsDisplayPictureHeight
+                    width: Tokens.devicePictureWidth
+                    height: Tokens.devicePictureHeight
                     kind: Displays.isBuiltIn(entry.modelData) ? "laptop" : "desktop"
                 }
 

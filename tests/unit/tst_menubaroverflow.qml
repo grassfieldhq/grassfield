@@ -93,6 +93,25 @@ TestCase {
         compare(Bridge.overflowModel(null, null).length, 0);
     }
 
+    // Help is the last title of a bar: an app without a Window menu of its own gets Grassfield's before its Help (VQ-090).
+    function test_windowComesBeforeHelp() {
+        verify(Logic.helpIsLast(kdeTitles, "Aide"));
+        verify(Logic.helpIsLast(["File", "Help "], "Aide"), "in the app's own language, whatever the session's");
+        verify(!Logic.helpIsLast(["Aide", "Extensions"], "Aide"), "only when it ends the menus");
+        verify(!Logic.helpIsLast([], "Aide") && !Logic.helpIsLast(undefined, "") && !Logic.helpIsLast([""], ""));
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/menubar/MenuBar.qml"), false);
+        xhr.send();
+        const bar = xhr.responseText;
+        verify(bar.indexOf("model: win.helpApart ? win.bridgeMenus.slice(0, -1) : win.bridgeMenus") < bar.indexOf('objectName: "menubar-window"'));
+        verify(bar.indexOf("model: win.helpApart ? win.bridgeMenus.slice(-1) : []") > bar.indexOf('objectName: "menubar-window"'), "Window, then Help");
+        // The keyboard walks them in that order, and Help keeps its place among the app's menus (the last).
+        const cycle = Logic.cycleTitles([{name: "menubar-app", visible: true}, {name: "menubar-bridge:Fichier", visible: true}, {name: "menubar-overflow", visible: false},
+            {name: "menubar-window", visible: true}, {name: "menubar-bridge:Aide", visible: true}]);
+        compare(cycle.map(t => t.kind), ["app", "bridge", "window", "bridge"]);
+        compare(cycle[3].bridge, 1);
+    }
+
     function test_overflowIsInTheKeyboardCycle() {
         const bar = [{name: "menubar-system", visible: true}, {name: "menubar-app", visible: true},
             {name: "menubar-bridge:Fichier", visible: true, enabled: true}, {name: "menubar-bridge:Édition", visible: true, enabled: false},

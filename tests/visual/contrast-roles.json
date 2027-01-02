@@ -5,7 +5,7 @@
   "text alpha (numbers or token paths such as lock.focusRingOpacity). backdrop: material (every Highland Mist class with text at both levels,",
   "raised to its legibility floor over the backdrop unknown and known, shell/security's sheets and safe mode alert included since lot 6 (no glass is drawn any more); over a",
   "flat wallpaper colour, with and without a fill overlay), mist (the Mist classes alone), window (an opaque app window: windowBackground and sidebarFill, bare and under a rimmed capsule's fill and the search field's; window-pane: the same without the field), accent (solid accent), selection (solid selection: the light accent in both appearances), rename-field",
-  "(colors.fieldFill at desktopIcon.renameFillOpacity over the wallpaper), bar-light-tone and bar-dark-tone (the adaptive menu bar: the wallpaper itself, for the wallpaper colours the tone can be chosen for, see test_contrast_tokens.py), desktop-label (shadow colour at desktopIcon.labelShadowOpacity over the wallpaper: conservative core of",
+  "(colors.windowBackground, whole: a desktop icon's rename field), bar-light-tone and bar-dark-tone (the adaptive menu bar: the wallpaper itself, for the wallpaper colours the tone can be chosen for, see test_contrast_tokens.py), desktop-label (shadow colour at desktopIcon.labelShadowOpacity over the wallpaper: conservative core of",
   "the drop shadow), lock (lock screen, ADR-0068 lot 6: the near plane of its Highland Mist, the dark Mist tint at lock.mistBandAlpha over the lock class's density at both levels,",
   "mist.levelOpaque at transparency 0, over the sharp wallpaper, the same in both appearances), scrim (the shadow-colour scrim at lock.dimOpacity that the screen saver keeps), lock-field (lock + the dark password field fill at lock.fieldFillOpacity), lock-avatar (lock + the light avatar disc at",
   "lock.avatarFillOpacity), lock-submit (lock-field + the return arrow disc: text colour at lock.submitFillOpacity, x2 when hovered),",
@@ -67,12 +67,12 @@
    {"file": "shell/overlay/ResumePanel.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/WirelessDisplayPanel.qml", "class": "secondary", "count": 2},
    {"file": "shell/overlay/PhoneCameraPanel.qml", "class": "secondary", "count": 1},
-   {"file": "shell/overlay/EmojiPanel.qml", "class": "secondary", "count": 2},
+   {"file": "shell/overlay/EmojiPanel.qml", "class": "secondary", "count": 1},
    {"file": "ui/Grassfield/Ui/ShortcutList.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/Caption.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/RadioRow.qml", "class": "secondary", "count": 1},
    {"file": "shell/overlay/controlcenter/ListRow.qml", "class": "secondary", "count": 1},
-   {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 7},
+   {"file": "shell/search/SearchPanel.qml", "class": "secondary", "count": 6},
    {"file": "shell/search/DetailPane.qml", "class": "secondary", "count": 4},
    {"file": "shell/osd/OsdWindow.qml", "class": "secondary", "count": 1},
    {"file": "shell/menubar/OngoingCapsule.qml", "class": "secondary", "count": 1},
@@ -94,14 +94,12 @@
    {"file": "shell/widgets/TaskRow.qml", "class": "secondary", "count": 2},
    {"file": "shell/widgets/TaskSheet.qml", "class": "secondary", "count": 1},
    {"file": "shell/widgets/builtin/nowplaying/NowPlaying.qml", "class": "secondary", "count": 3},
-   {"file": "ui/Grassfield/Ui/Appearance.qml", "class": "secondary", "count": 1},
+   {"file": "ui/Grassfield/Ui/Appearance.qml", "class": "secondary", "count": 2},
    {"file": "ui/Grassfield/Ui/MenuItem.qml", "class": "secondary", "count": 1},
    {"file": "ui/Grassfield/Ui/MenuHeader.qml", "class": "secondary", "count": 1},
    {"file": "ui/Grassfield/Ui/SwatchRow.qml", "class": "secondary", "count": 1},
     {"file": "ui/Grassfield/Ui/Sheet.qml", "class": "secondary", "count": 1},
-    {"file": "ui/Grassfield/Ui/SearchField.qml", "class": "secondary", "count": 2},
-    {"file": "ui/Grassfield/Ui/TextArea.qml", "class": "secondary", "count": 1},
-    {"file": "ui/Grassfield/Ui/TextField.qml", "class": "secondary", "count": 1}
+    {"file": "ui/Grassfield/Ui/SearchField.qml", "class": "secondary", "count": 2}
   ]},
   {"id": "danger text on material", "fg": "colors.danger", "backdrop": "material", "kind": "text", "sites": [
    {"file": "shell/notifications/NotificationContent.qml", "class": "danger", "count": 1},
@@ -128,7 +126,7 @@
   {"id": "desktop label error (opaque shadow core: ceiling)", "fg": "darkColors.danger", "backdrop": "desktop-label", "kind": "text", "sites": [
    {"file": "shell/desktop/DesktopIcon.qml", "class": "danger", "count": 1}
   ]},
-  {"id": "rename field text", "fg": "colors.fieldText", "backdrop": "rename-field", "kind": "text", "sites": []},
+  {"id": "rename field text", "fg": "colors.text", "backdrop": "rename-field", "kind": "text", "sites": []},
   {"id": "apps label, chip and field text", "fg": "colors.text", "backdrop": "material", "kind": "text", "sites": []},
   {"id": "apps selected chip text", "fg": "colors.selectionText", "backdrop": "selection", "kind": "text", "sites": []},
   {"id": "selection text on selection", "fg": "colors.selectionText", "backdrop": "selection", "kind": "text", "sites": []},
@@ -190,7 +188,7 @@
   {"id": "lock return arrow (rest and hover)", "fg": "darkColors.text", "backdrop": "lock-submit", "kind": "icon", "sites": []},
   {"id": "lock keyboard layout mark (the layout's code in the field, on a plate of the foot buttons' hover and pressed fills)", "fg": "darkColors.text", "backdrop": "lock-button", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1},
-   {"file": "shell/security/lock/LockView.qml", "class": "alpha", "count": 1}
+   {"file": "shell/security/lock/LockView.qml", "class": "alpha", "count": 2}
   ]},
   {"id": "lock Change User (the login screen's foot capsule: the field's dark inset over the Mist's near plane, at rest, hovered and pressed)", "fg": "darkColors.text", "backdrop": "lock-button", "kind": "text", "sites": [
    {"file": "shell/security/lock/LockView.qml", "class": "primary", "count": 1},
@@ -234,13 +232,18 @@
     {"file": "ui/Grassfield/Ui/TextArea.qml", "class": "opacity-dynamic", "count": 2},
     {"file": "ui/Grassfield/Ui/TextField.qml", "class": "opacity-dynamic", "count": 2}
   ]},
+  {"id": "the symbol of a toolbar's search field (pale with its window)", "fg": "colors.textSecondary", "opacity": ["window.inactiveTextOpacityLight"], "backdrop": "window", "kind": "icon",
+   "exempt": "inactive component: a window in the background, as the buttons beside it (ToolButton.windowInactive); in the window in front it is colors.textSecondary whole",
+   "sites": [
+    {"file": "ui/Grassfield/Ui/SearchField.qml", "class": "alpha", "count": 1}
+  ]},
   {"id": "disabled text in the text colour", "fg": "colors.text", "opacity": ["material.disabledOpacity"], "backdrop": "material", "kind": "text",
    "exempt": "disabled or inactive component: exempt from WCAG 1.4.3 (a menu row, the tiling popover's disabled layouts and rows)",
    "sites": [
     {"file": "ui/Grassfield/Ui/MenuItem.qml", "class": "alpha", "count": 1},
     {"file": "shell/overlay/TilingPopover.qml", "class": "alpha", "count": 3}
   ]},
-  {"id": "inline pop-up disc (text colour at the disc opacity)", "fg": "colors.text", "opacity": ["settings.popupIndicatorOpacity"], "backdrop": "material", "kind": "icon", "exempt": "the background of the pop-up's two-chevron glyph, which is drawn in the full text colour; the control is named by its value text (docs/specs/settings.md, the pop-up in a row)", "sites": [{"file": "ui/Grassfield/Ui/ComboBox.qml", "class": "alpha", "count": 1}]},
+  {"id": "inline pop-up disc (text colour at the disc opacity)", "fg": "colors.text", "opacity": ["control.popupIndicatorOpacity"], "backdrop": "material", "kind": "icon", "exempt": "the background of the pop-up's two-chevron glyph, which is drawn in the full text colour; the control is named by its value text (docs/specs/settings.md, the pop-up in a row)", "sites": [{"file": "ui/Grassfield/Ui/ComboBox.qml", "class": "alpha", "count": 1}]},
   {"id": "stepped slider stops (text colour at the stop opacity)", "fg": "colors.text", "opacity": ["control.sliderStopOpacity"], "backdrop": "material", "kind": "icon", "exempt": "decoration under a stepped slider's track (183 on 247): the knob's position and the slider's accessible value give the stop; its contrast is listed, not asserted", "sites": [{"file": "ui/Grassfield/Ui/Slider.qml", "class": "alpha", "count": 1}]},
   {"id": "segmented control hairline (text colour at the divider opacity)", "fg": "colors.text", "opacity": ["control.segmentDividerOpacity"], "backdrop": "material", "kind": "icon", "exempt": "decoration between two unselected tabs (181 on 236): each tab's label and the control's accessible value tell them apart; its contrast is listed, not asserted", "sites": [{"file": "ui/Grassfield/Ui/SegmentedControl.qml", "class": "alpha", "count": 1}]},
   {"id": "toolbar group hairline (text colour at the rim opacity)", "fg": "colors.text", "opacity": ["toolbar.capsuleRimOpacity"], "backdrop": "window", "kind": "icon", "exempt": "decoration: the hairline round a toolbar group (RimmedCapsule; the UI audit of 2026-12-09, 8.2), the window capsule's edge; the group's buttons carry their glyphs and accessible names with their roles, and Increase Contrast draws the control outline in its place; its contrast is listed, not asserted", "sites": [{"file": "ui/Grassfield/Ui/RimmedCapsule.qml", "class": "alpha", "count": 1}]},

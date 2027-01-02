@@ -21,19 +21,19 @@ NavItem {
     checkable: true
     checked: selected
 
-    // Lit under the pointer or with the keyboard focus only: a click gives the row the focus, and it stayed lit after one
-    // (UI audit 2026-11-05 U26). Pressed: the shared pressed fill on top.
+    // Lit with the keyboard focus only, and under the pointer: a click gives the row the focus, and it stayed lit after one
+    // (UI audit 2026-11-05 U26).
     Rectangle {
         anchors.fill: parent
         radius: Tokens.radiusControl
-        color: hover.containsMouse || root.visualFocus ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity) : "transparent"
+        color: Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity)
+        visible: root.visualFocus
     }
 
-    Rectangle {
-        anchors.fill: parent
+    HoverInk {
         radius: Tokens.radiusControl
-        color: Appearance.withAlpha(Appearance.colors.hover, Tokens.controlPressedOpacity)
-        visible: hover.pressed
+        hovered: hover.containsMouse
+        pressed: hover.pressed
     }
 
     Row {

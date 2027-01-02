@@ -16,6 +16,10 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar {}
 
+    FocusInView {
+        view: root
+    }
+
     component Box: Rectangle {
         width: parent ? parent.width : 0
         radius: Tokens.radiusGroup
