@@ -76,7 +76,10 @@ TestCase {
         const bindings = source("config/hypr/grassfield/bindings.lua");
         const said = menu.match(/menuShortcut\("[^"]+", "[^"]+"/g).map(t => /"([^"]+)", "([^"]+)"/.exec(t));
         compare(said.map(m => m[1]), ["Keyboard shortcuts", "Force Quit Applications", "Lock screen"]);
-        for (const m of said)
-            verify(bindings.indexOf('bind("' + m[2] + '", "' + m[1] + '"') >= 0, m[1] + " on " + m[2]);
+        for (const m of said) {
+            const sign = /^(.*) \+ slash$/.exec(m[2]);
+            const call = sign ? 'bind_sign("' + sign[1] + '", { "slash" }, "' + m[1] + '"' : 'bind("' + m[2] + '", "' + m[1] + '"';
+            verify(bindings.indexOf(call) >= 0, m[1] + " on " + m[2]);
+        }
     }
 }
