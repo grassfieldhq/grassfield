@@ -580,8 +580,10 @@ Item {
         height: root.height
         visible: false
         Drag.dragType: Drag.Automatic
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-        Drag.proposedAction: Qt.MoveAction
+        // A copy alone is offered (Files' DragSource.qml says why). The desktop, its folders and the Trash know their own icons by the marker
+        // and move them all the same.
+        Drag.supportedActions: Qt.CopyAction
+        Drag.proposedAction: Qt.CopyAction
         Drag.imageSource: root.dragImage
     }
 }

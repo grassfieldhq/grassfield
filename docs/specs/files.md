@@ -465,8 +465,11 @@ selection").
   it is and not listed.
 - Drags carry `text/uri-list` and the same list as `application/x-grassfield-uri-list` (`FilesApp::dragData`; the desktop too), which
   Files, the desktop and the Dock read first: for the first one Qt 6.12 asks the documents portal, waits 10 ms and then hands over the
-  portal's key in place of the list (audit A4-48; to report to Qt). For another app's drag Files asks the portal itself, 1.5 s at most
-  (`FilesApp::readDrop`); a drop that still names nothing says so in the banner.
+  portal's key in place of the list (audit A4-48; to report to Qt). For another app's drag Files asks the portal itself, 1.5 s at most and
+  without waiting for it (`apps/droppedfiles.h`, which Terminal and Settings use too); a drop that still names nothing says so in the banner.
+- Drags are offered for copying only. Hyprland 0.57 settles on "move" as soon as a source offers it, whatever the target asks, and a target that only copies
+  (most GTK apps) then refuses the file. Between two places of Files nothing changes: what a drop does there is decided by Files, not by the offered action.
+  Another file manager copies what is dragged into it.
 - External programs, never through a shell: `localsearch search -l N -- <term>` (never `-f`: names only since 3.12) and `plocate -i -b -l N -- <words>`
   (search backends, ADR-0027), `rg --no-config --no-pre --fixed-strings --files-with-matches … -- <folder or files>` (the Contents rows
   of a search: ADR-0027, amendments 1 and 2; ripgrep comes with kio-extras), `bsdtar` (Compress and Expand, ADR-0029), `xdg-terminal-exec` (Open Terminal Here and

@@ -26,10 +26,11 @@ Item {
     height: width
 
     Drag.dragType: Drag.Automatic
-    // No link: Wayland drag and drop has none (a drop proposing it is refused); Files makes an alias itself
-    // for Option-Cmd (FilesApp.drop).
-    Drag.supportedActions: Qt.CopyAction | Qt.MoveAction
-    Drag.proposedAction: Qt.MoveAction
+    // A copy alone is offered: what becomes of the files is the target's to do, and Files' own folders move, copy or alias them by the keys held
+    // and the disk (FilesApp.drop), whatever was proposed. With a move offered too, Hyprland proposes the move to every target and does not hear
+    // the one that asks for a copy (wl_data_offer.set_actions, 0.57.2): an app that only takes copies (a mail, a chat) refused the file.
+    Drag.supportedActions: Qt.CopyAction
+    Drag.proposedAction: Qt.CopyAction
     // Held at the middle of the item's picture.
     Drag.hotSpot.x: root.width / 2
     Drag.hotSpot.y: root.height / 2

@@ -5,7 +5,7 @@ import "../lib/drag/DraggedFiles.js" as Dragged
 
 // The pointer's area of an item in a Dock stack's panel (StackPopup.qml): a click opens it (`clicked`), a drag takes the file out to
 // any app or folder (cahier des charges R-4.2.7: drag and drop is kept in the Dock; taking the last download is its first use). A
-// real drag and drop (wl_data_device) of the file's URI, offered as a copy, a move or a link: the target chooses. The panel covers
+// real drag and drop (wl_data_device) of the file's URI, offered as a copy (Files' DragSource.qml says why). The panel covers
 // the whole output, so it leaves while the drag runs (Popups.dragOut: nothing drawn, no input, no keyboard) and closes at its end.
 MouseArea {
     id: root
@@ -56,7 +56,7 @@ MouseArea {
         id: proxy
         visible: false
         Drag.dragType: Drag.Automatic
-        Drag.supportedActions: Qt.CopyAction | Qt.MoveAction | Qt.LinkAction
+        Drag.supportedActions: Qt.CopyAction
         Drag.proposedAction: Qt.CopyAction
         Drag.onDragFinished: action => {
             if (root.inOverlay)
