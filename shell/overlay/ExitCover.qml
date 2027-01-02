@@ -62,7 +62,11 @@ Scope {
 
         // `qs ipc call session cover`: the cover comes up on every output; the answer is the fade's length in milliseconds.
         function cover(): string {
-            return String(root.cover());
+            const ms = root.cover();
+            // A capture session (dev only, VisualFixtures): the cover stays for its picture, until `lift`.
+            if (VisualFixtures.active)
+                hold.stop();
+            return String(ms);
         }
 
         // `qs ipc call session lift`: the session did not end; the desktop shows again at once.

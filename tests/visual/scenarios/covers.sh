@@ -24,13 +24,8 @@ gone() { vs_ipc saver status | jq -e '.shown | not'; }
 vs_must "the screen saver gone" gone
 vs_park
 covered() { [[ $(vs_ipc session state | tr -d '"[:space:]') == shown ]]; }
-# It lifts by itself (session.exitCoverHoldMs): a picture that took longer is of the desktop, and is taken again.
-for try in 1 2 3; do
-  vs_ipc session cover
-  vs_must "the cover" covered
-  VS_NOPARK=1 VS_SETTLE=2 vs_capture exit-cover
-  covered && break
-  rm -f "$VS_SHOTS/exit-cover.$VS_LANG.png"
-  [[ $try != 3 ]] || { echo "visual: not shown: the cover, gone each time before its picture was taken" >&2; exit 1; }
-done
+# In a capture session it stays until it is lifted (ExitCover.qml).
+vs_ipc session cover
+vs_must "the cover" covered
+VS_NOPARK=1 VS_SETTLE=2 vs_capture exit-cover
 vs_ipc session lift

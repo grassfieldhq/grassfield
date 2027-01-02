@@ -138,6 +138,7 @@ TestCase {
         verify(/return Math\.min\(root\.fadeMs, Tokens\.sessionExitWaitMs\);/.test(cover), "the answer never asks for more than the bound");
         verify(/function cover\(\): int \{\s*if \(SessionState\.refuses\("exit cover"\)\)\s*return 0;/.test(cover), "refused while locked: nothing to wait for");
         verify(/interval: Tokens\.sessionExitCoverHoldMs/.test(cover), "the cover lifts by itself");
+        verify(/if \(VisualFixtures\.active\)\s*hold\.stop\(\);/.test(cover) && /readonly property bool active: Mode\.fixtures/.test(source("shell/services/VisualFixtures.qml")), "but in a capture session");
         verify(/function state\(\): string \{\s*if \(!VisualFixtures\.dev\)\s*return "";/.test(cover), "state is a dev hook");
         const helper = source("packaging/bin/grassfield-session-end");
         verify(/^COVER = "qs ipc -p \/usr\/share\/grassfield\/shell call session cover"  # i18n-ignore \(a command line\)$/m.test(helper));
