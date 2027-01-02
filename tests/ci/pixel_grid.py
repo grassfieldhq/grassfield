@@ -13,7 +13,8 @@ audit counted 58 such reads and 27 to 29 local `hairline` or `seam` formulas. Th
 - a read of a screen's ratio (`Screen.devicePixelRatio`, `modelData.devicePixelRatio`, `screen.devicePixelRatio`,
   `screenInfo.devicePixelRatio`) anywhere but as the fallback argument of `PixelGrid.ratio(…)` on the same line;
 - a local hairline, stroke or snap formula: `1 / Math.max(1, …)`, `Math.max(1, Math.round(w * …PixelRatio))`, or
-  `Math.round(… * …PixelRatio) / …PixelRatio` and their `dpr` spellings, which PixelGrid.hairline, stroke and snap replace.
+  `Math.round(… * …PixelRatio) / …PixelRatio` and their `dpr` spellings, which PixelGrid.hairline, stroke and snap replace;
+- the room of the focus ring added up from its two tokens: at 1.25 the ring takes 5.6 px and not 5, `PixelGrid.ringRoom` (VQ-075).
 
 A line that must keep a screen's ratio (a picture decoded for the whole output, the capture of an output at its own scale) says
 why on the line: `// pixel-ok: <reason>`. PixelGrid.js itself is the one place the formulas live.
@@ -30,6 +31,7 @@ RATIO_CALL = re.compile(r"PixelGrid\.ratio\(")
 LOCAL_HAIRLINE = re.compile(r"\b1\s*/\s*Math\.max\(\s*1\s*,")
 LOCAL_STROKE = re.compile(r"Math\.max\(\s*1\s*,\s*Math\.round\([^;]*\*\s*[\w.]*(?:[Pp]ixelRatio|dpr)\b")
 LOCAL_SNAP = re.compile(r"Math\.(round|ceil|floor)\([^;]*\*\s*[\w.]*(?:[Pp]ixelRatio|dpr)\b\s*\)\s*/\s*[\w.]*(?:[Pp]ixelRatio|dpr)\b")
+RING_ROOM = re.compile(r"\bcontrolFocus(Outline|Gap)\s*\+\s*Tokens\.controlFocus(Outline|Gap)\b")
 OK = re.compile(r"//\s*pixel-ok:\s*\S.{8,}")
 
 
@@ -66,6 +68,8 @@ def scan(text):
             problems.append((n, "a local stroke formula (Math.max(1, Math.round(w * ratio))): use PixelGrid.stroke(w, pixelRatio)"))
         if LOCAL_SNAP.search(code):
             problems.append((n, "a local snap formula (Math.round(v * ratio) / ratio): use PixelGrid.snap, snapUp or stroke"))
+        if RING_ROOM.search(code):
+            problems.append((n, "the room of the focus ring from its two tokens: use PixelGrid.ringRoom(line, gap, pixelRatio)"))
     return problems
 
 
@@ -103,6 +107,8 @@ def selftest():
         ("const d = v * root.dpr;", 0),
         ("return (odd ? Math.floor(d) + 0.5 : Math.round(d * k)) / k;", 0),
         ("y: Math.round(v * dpr) / dpr", 1),
+        ("anchors.margins: -(Tokens.controlFocusOutline + Tokens.controlFocusGap)", 1),
+        ("anchors.margins: PixelGrid.ringRoom(Tokens.controlFocusOutline, Tokens.controlFocusGap, root.pixelRatio)", 0),
         ("readonly property int deviceStroke: Math.max(1, Math.round(root.stroke * root.dpr))", 1),
     ]
     failed = 0
