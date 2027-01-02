@@ -1513,7 +1513,8 @@ screen): NOT VERIFIED.
   display that did not come back is ever re-applied, never one that did, at a resume either. Nothing is checked or sent
   while the displays are meant off or a sleep is under way. Limit: a display whose DisplayPort link training failed at a
   resume (it still presents frames), and, without that plugin feature, one listed on at its size whose commit failed, is not
-  seen. `tests/security/display_check.sh`.
+  seen. Each request goes out in its Lua form from the first one: `Hyprland.usingLua` is false until Hyprland has answered, and
+  the "on" of a process started with the displays dark was refused (VQ-061). `tests/security/display_check.sh`.
 - A resume from sleep lights the lock screen (2026-11-07, the owner's rc6 report "waking from sleep is very slow"; macOS:
   waking the computer lights its displays, and without input they go off again after the lock screen's delay). Hyprland
   keeps the displays off across a suspend that started with them off (the automatic sleep always does) and the key that

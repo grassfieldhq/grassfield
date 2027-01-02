@@ -71,8 +71,9 @@ Scope {
         if (on === displayOff)
             console.info("grassfield-idle: displays " + (on ? "on" : (Lock.locked ? "off (locked, no input)" : "off (inactive)")));
         displayOff = !on;
-        const action = on ? "enable" : "disable";
-        Hyprland.dispatch(Hyprland.usingLua ? "hl.dsp.dpms({ action = \"" + action + "\" })" : "dpms " + (on ? "on" : "off"));
+        // Always the Lua form (Grassfield's configuration is Lua). Never by Hyprland.usingLua: it is false until Hyprland has
+        // answered, so the "on" of a process started with the displays dark was sent in the old form and refused (VQ-061).
+        Hyprland.dispatch("hl.dsp.dpms({ action = \"" + (on ? "enable" : "disable") + "\" })");
         if (on)
             displayCheck.verify("the displays switched on", IdleModel.WAKE_CHECK_MS);
     }
