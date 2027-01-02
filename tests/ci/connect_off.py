@@ -75,7 +75,8 @@ for path in files("packaging", "config", "shell"):
     for line in lines:
         if re.search(r"grassfield-connect(-\w+)?\.service", line) and not (path.name == "PKGBUILD" and "$root/packaging/systemd/" in line):
             errors.append(f"{path.relative_to(ROOT)}: names a unit of Connect: {line.strip()}")
-        if re.search(r"\.wants|\bpreset\b|\benable\b", line) and "connect" in line.lower().replace("disconnect", ""):
+        # Not a word among others in a pattern (what José understands: "turn off|enable|disable|connect").
+        if re.search(r"\.wants|\bpreset\b|(?<!\|)\benable\b(?!\|)", line) and "connect" in line.lower().replace("disconnect", ""):
             errors.append(f"{path.relative_to(ROOT)}: may enable Connect: {line.strip()}")
 
 # D-Bus activation.

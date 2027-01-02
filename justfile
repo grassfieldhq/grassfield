@@ -112,13 +112,18 @@ check-inventory:
     python3 -I tests/ci/inventory.py
 
 # The gfc/1 table in ADR-0007 = the compositor code = what the shell reads; every qmldir change of Grassfield.Ui has a changelog line;
-# every file, token, setting and shortcut a specification names exists.
+# every file, token, setting and shortcut a specification names exists; what holds the packages back names what it must; and Connect, the
+# passkeys and the synchronisation of Passwords start nothing while they are off.
 check-contracts:
     python3 -I tests/ci/doc_refs.py
     python3 -I tests/ci/gfc_parity.py --selftest
     python3 -I tests/ci/gfc_parity.py
     python3 -I tests/ci/ui_api.py --selftest
     python3 -I tests/ci/ui_api.py
+    python3 -I tests/ci/hold_parity.py
+    python3 -I tests/ci/connect_off.py
+    python3 -I tests/ci/passkeys_off.py
+    python3 -I tests/ci/passwords_sync_off.py
 
 # A new secondary, danger, derived or faded text colour without a role in tests/visual/contrast-roles.json fails here, not
 # only in scripts/dev/test.sh (ADR-0039 step 0b).
