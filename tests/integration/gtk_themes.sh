@@ -10,12 +10,11 @@
 #    level bars, slider, selected tab) in the horizon line's colour, accentLine;
 #  * GTK reports no error in any stylesheet.
 # Needs Xvfb, ImageMagick (magick or import + convert), python3 with PyGObject and GTK 3 / GTK 4 introspection data; each
-# missing piece is a SKIP. xdotool, when present, gives the window the keyboard (focused-field and backdrop-free colours).
+# missing piece is a SKIP. The windows are drawn on four displays at once, the measures read the saved screenshots. xdotool, when present, gives the window the keyboard (focused-field and backdrop-free colours).
 set -uo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 tmp=$(mktemp -d "${GRASSFIELD_TEST_TMP:-${TMPDIR:-/tmp}}/gtk-themes.XXXXXX")
-xvfb_pid=""
-stop_all() { [[ -n $xvfb_pid ]] && kill "$xvfb_pid" 2>/dev/null; wait 2>/dev/null; rm -rf "$tmp"; }
+stop_all() { kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$tmp"; }
 trap stop_all EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -50,12 +49,6 @@ control GtkOwn-dark Adwaita/gtk-contained-dark.css Default/Default-dark.css
 control GtkOwn-hc HighContrast/gtk-contained.css Default/Default-hc.css
 control GtkOwn-hc-dark HighContrast/gtk-contained-inverse.css Default/Default-hc-dark.css
 
-exec 5>"$tmp/display"
-Xvfb -displayfd 5 -screen 0 480x780x24 -nolisten tcp >"$tmp/xvfb.log" 2>&1 &
-xvfb_pid=$!
-wait_until 5 test -s "$tmp/display" || { echo "FAIL: Xvfb starts [$(head -n 1 "$tmp/xvfb.log")]"; exit 1; }
-display=:$(head -n 1 "$tmp/display")
-
 render() { # render <gtk version> <theme or stock> <png>: the specimen, focused when xdotool can, then the screen
   local log theme=()
   log=$tmp/shots/$(basename "$3" .png).log
@@ -72,13 +65,14 @@ render() { # render <gtk version> <theme or stock> <png>: the specimen, focused 
   fi
   sleep 1.2
   DISPLAY=$display shot "$3"
+  histogram "$3" >"$3.histogram"
   kill "$app" 2>/dev/null; wait "$app" 2>/dev/null
 }
 # count <png> <#rrggbb>... : pixels within a small distance of any of the colours
 count() {
   local png=$1
   shift
-  histogram "$png" | python3 -I -c '
+  cat "$png.histogram" | python3 -I -c '
 import re, sys
 targets = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in sys.argv[1:]]
 total = 0
@@ -92,22 +86,63 @@ for line in sys.stdin:
         total += n
 print(total)' "$@"
 }
-palette() { # palette <theme>: "selection accent link accentLine" of the generator
-  python3 -I -c '
+# "selection accent link accentLine" of the generator, by theme
+declare -A palettes
+while read -r theme colours; do palettes[$theme]=$colours; done < <(python3 -I -c '
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
-name = sys.argv[2][len("Grassfield-"):]
-dark = name.endswith("-dark")
-p = g.palette(g.load(), name.removesuffix("-dark").removesuffix("-hc"), dark)
-print(p["selection"], p["accent"], p["link"], p["accentLine"])' "$root/ui/tools/gen-gtk-themes.py" "$1"
-}
+tokens = g.load()
+for theme in sys.argv[2:]:
+    name = theme[len("Grassfield-"):]
+    p = g.palette(tokens, name.removesuffix("-dark").removesuffix("-hc"), name.endswith("-dark"))
+    print(theme, p["selection"], p["accent"], p["link"], p["accentLine"])' "$root/ui/tools/gen-gtk-themes.py" "${themes[@]}")
+palette() { echo "${palettes[$1]:-}"; }
 # GTK's own accent family: GTK 3's Adwaita and HighContrast, GTK 4's Default and Default-hc (the fills, their borders,
 # gradients and shades).
 gtk_blue=("#3584e4" "#1b6acb" "#15539e" "#2c7fe3" "#4b92e7" "#185fb4" "#1c71d8" "#62a0ea" "#0f3b71" "#194b87" "#1a66c2")
 
+render_variant() { # render_variant <theme> <scheme> <contrast> <png>
+  local log=$tmp/shots/$(basename "$4" .png).log
+  env -i PATH="$PATH" HOME="$tmp" DISPLAY="$display" GDK_BACKEND=x11 GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=1 \
+    XDG_DATA_DIRS="$tmp/share:/usr/share" XDG_RUNTIME_DIR="$tmp/run" GF_SPECIMEN_THEME="$1" GF_SPECIMEN_SCHEME="$2" \
+    GF_SPECIMEN_CONTRAST="$3" python3 -I "$root/tests/fixtures/gtk-specimen.py" 4 6 >"$log" 2>&1 &
+  local app=$!
+  wait_until 5 grep -q READY "$log"
+  sleep 1.2
+  DISPLAY=$display shot "$4"
+  histogram "$4" >"$4.histogram"
+  kill "$app" 2>/dev/null; wait "$app" 2>/dev/null
+}
+variants=("Grassfield-blue-dark dark none" "Grassfield-multicolor-dark dark none" "Grassfield-orange-hc light more"
+  "Grassfield-graphite-hc-dark dark more" "Grassfield-purple light none")
+mkdir -p "$tmp/share/themes/NoVariant-dark/gtk-4.0"
+cp "$tmp/share/themes/Grassfield-blue-dark/gtk-4.0/gtk.css" "$tmp/share/themes/NoVariant-dark/gtk-4.0/gtk.css"
+
+# Every window, on four displays at once
+windows=()
+for v in "${versions[@]}"; do
+  for theme in stock GtkOwn-dark GtkOwn-hc GtkOwn-hc-dark "${themes[@]}"; do windows+=("render $v $theme $tmp/shots/gtk$v-$theme.png"); done
+done
+if [[ " ${versions[*]} " == *" 4 "* ]]; then
+  windows+=("render_variant NoVariant-dark dark none $tmp/shots/variant-control.png")
+  for c in "${variants[@]}"; do windows+=("render_variant $c $tmp/shots/variant-${c// /-}.png"); done
+fi
+painter() { # painter <n>: every fourth window from the nth, on a display of its own
+  local display i
+  exec 5>"$tmp/display-$1"
+  Xvfb -displayfd 5 -screen 0 480x780x24 -nolisten tcp >"$tmp/xvfb-$1.log" 2>&1 &
+  trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null' EXIT
+  wait_until 20 test -s "$tmp/display-$1" || { echo "Xvfb does not start [$(head -n 1 "$tmp/xvfb-$1.log")]" >&2; return 1; }
+  display=:$(head -n 1 "$tmp/display-$1")
+  for ((i = $1; i < ${#windows[@]}; i += 4)); do ${windows[i]}; done
+  return 0
+}
+painters=()
+for n in 0 1 2 3; do (painter "$n") & painters+=($!); done
+for n in "${painters[@]}"; do wait "$n" || { echo "FAIL: every window is drawn"; exit 1; }; done
+
 for v in "${versions[@]}"; do
   for own in stock GtkOwn-dark GtkOwn-hc GtkOwn-hc-dark; do
-    render "$v" "$own" "$tmp/shots/gtk$v-$own.png"
     own_blue=$(count "$tmp/shots/gtk$v-$own.png" "${gtk_blue[@]}")
     desc="GTK $v, GTK's own stylesheet $own (control): the measure sees its blue accent [$own_blue px]"
     check test "$own_blue" -gt 500
@@ -115,7 +150,6 @@ for v in "${versions[@]}"; do
   leftovers=() missing=() errors=()
   for theme in "${themes[@]}"; do
     png=$tmp/shots/gtk$v-$theme.png
-    render "$v" "$theme" "$png"
     grep -qiE "parsing error|parser error" "$tmp/shots/gtk$v-$theme.log" && errors+=("$theme")
     read -r selection accent link line < <(palette "$theme")
     blue=$(count "$png" "${gtk_blue[@]}")
@@ -138,30 +172,14 @@ done
 # colour scheme and contrast, as the Settings portal sets them; GTK 4.24 then loads gtk-dark.css, gtk-hc.css or gtk-hc-dark.css
 # and falls back to its own Default stylesheet when the file is missing (the blocking finding of the UI audit of 2026-12-09,
 # section 9). The control: the same theme copied without its variant files shows GTK's blue.
-render_variant() { # render_variant <theme> <scheme> <contrast> <png>
-  local log=$tmp/shots/$(basename "$4" .png).log
-  env -i PATH="$PATH" HOME="$tmp" DISPLAY="$display" GDK_BACKEND=x11 GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=1 \
-    XDG_DATA_DIRS="$tmp/share:/usr/share" XDG_RUNTIME_DIR="$tmp/run" GF_SPECIMEN_THEME="$1" GF_SPECIMEN_SCHEME="$2" \
-    GF_SPECIMEN_CONTRAST="$3" python3 -I "$root/tests/fixtures/gtk-specimen.py" 4 6 >"$log" 2>&1 &
-  local app=$!
-  wait_until 5 grep -q READY "$log"
-  sleep 1.2
-  DISPLAY=$display shot "$4"
-  kill "$app" 2>/dev/null; wait "$app" 2>/dev/null
-}
 if [[ " ${versions[*]} " == *" 4 "* ]]; then
-  mkdir -p "$tmp/share/themes/NoVariant-dark/gtk-4.0"
-  cp "$tmp/share/themes/Grassfield-blue-dark/gtk-4.0/gtk.css" "$tmp/share/themes/NoVariant-dark/gtk-4.0/gtk.css"
-  render_variant NoVariant-dark dark none "$tmp/shots/variant-control.png"
   control_blue=$(count "$tmp/shots/variant-control.png" "${gtk_blue[@]}")
   desc="GTK 4 variants (control): a theme without gtk-dark.css falls back to GTK's own stylesheet in the dark scheme [$control_blue px of GTK's blue]"
   check test "$control_blue" -gt 500
   bad=()
-  for c in "Grassfield-blue-dark dark none" "Grassfield-multicolor-dark dark none" "Grassfield-orange-hc light more" \
-    "Grassfield-graphite-hc-dark dark more" "Grassfield-purple light none"; do
+  for c in "${variants[@]}"; do
     read -r theme scheme contrast <<<"$c"
     png=$tmp/shots/variant-$theme-$scheme-$contrast.png
-    render_variant "$theme" "$scheme" "$contrast" "$png"
     read -r selection accent link line < <(palette "$theme")
     blue=$(count "$png" "${gtk_blue[@]}") sel=$(count "$png" "$selection") acc=$(count "$png" "$accent")
     ((blue > 20 || sel < 300 || acc < 100)) && bad+=("$theme/$scheme/$contrast:blue=$blue,sel=$sel,accent=$acc")

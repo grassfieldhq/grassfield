@@ -4181,9 +4181,6 @@ QtObject {
     // Find Pointer: how long the closed ring stays before it fades [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0079]
     readonly property int presentationFindHoldMs: 500
 
-    // the selected tab's indicator of GTK 3.24.52 Adwaita and GTK 4.24.1 Default (box-shadow inset 4 px): the generated GTK themes recolour it, never resize it [ref: docs/decisions/ADR-0035-system-dialogs.md D-8]
-    readonly property int gtkTabIndicatorWidth: 4
-
     // José's panel, px: a line of her answers holds 55 to 65 letters, and two thirds of a 1366 px display stay to the windows (Q-181, Q-194) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]
     readonly property int josePanelWidth: 448
     // what José's panel shows before anything is asked, px tall over the field: a greeting, a sentence, three ideas, and her portrait from the shoulders up [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.30 José; ADR-0127]

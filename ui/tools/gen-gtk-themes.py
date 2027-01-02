@@ -22,18 +22,18 @@ variant asks (GTK 3 keeps the theme's contrast).
 The libadwaita sheet (owner decision Q-26). libadwaita apps read no GTK theme; GTK 4 lays the user's
 $XDG_CONFIG_HOME/gtk-4.0/gtk.css over them (and over every other GTK 4 app). Grassfield-<accent>/gtk-4.0/libadwaita.css, one
 per accent, holds libadwaita's named colours (accent, window, view, header bar, cards, popovers, dialogs, sidebars) for both
-appearances (`@media (prefers-color-scheme: dark)`), the radii by role, the shapes of the controls, the focus ring and the
-capsule. The session links the
+appearances (`@media (prefers-color-scheme: dark)`), the radii by role, the shapes of the controls and of the other widgets, the focus
+ring and the capsule. A GTK 4 theme hands it its own colours, which it takes first (theme_gives). The session links the
 user's file to it (packaging/bin/grassfield-portal-config, apps/portal-settings); never through GTK_THEME.
 
 The Settings portal backend names the theme of the current appearance, accent and contrast in org.gnome.desktop.interface
 gtk-theme (apps/portal-settings/src/portalvalues.h); GTK 3 apps read it with GTK_USE_PORTAL=1, GTK 4 apps with
 GDK_DEBUG=portals. Increase Contrast keeps the colours below (the shell's contrastBoost does not change the accent either):
-GTK's high-contrast stylesheet draws the stronger borders and separators of fields, buttons and frames, and the shapes of the controls
-take the tokens' Increase Contrast values.
+the widgets have an edge, stronger separators and the ink for their softer text (surface_colours), and the shapes of the controls take
+the tokens' Increase Contrast values.
 
 Colours (the same rules as the shell, Accent.js):
-  accent      thin marks without text (sliders, progress, tab underline): the appearance's accent
+  accent      thin marks without text (sliders, progress): the appearance's accent
   selection   fills that carry text or a mark (selected rows, checked boxes, switches, suggested buttons): the light accent and
               its text colour in the light appearance; color.selectionDark in the dark one (selectionPair); a window that is
               not active selects in color.<appearance>.inactiveSelection with the text colour (R-4.1.8)
@@ -44,15 +44,15 @@ Colours (the same rules as the shell, Accent.js):
               control.focusOutline wide, control.focusGap off the shape, opaque (control.focusOutlineOpacity)
   link        one blue in every accent (accentLight.blue / accentDark.blue), so that a link never reads as a selection
   grounds     the vegetal grounds (cahier des charges R-5.5.2), in the -hc themes too (Increase Contrast keeps the grounds as
-              the Grassfield apps do; GTK's high-contrast widgets stay): the window ground, views and lists are the appearance's
+              the Grassfield apps do): the window ground, views and lists are the appearance's
               windowBackground, cards, boxed lists, menus and popovers its groupFill (owner decision Q-48), header bars the
               plugin's own title bar colour (titlebar.background*), text its text colour
   widgets     fields fieldFill (light; the text colour at the control fill opacity in dark, as the shared TextField), buttons
               the control fill (Button.qml), radii radius.control, menus radius.menu with rows at radius.highlight, popovers
-              radius.popover (docs/design-system.md sections 6.1, 12.6 to 12.8)
+              radius.popover, tabs, header bars, sidebars and messages as the apps' (docs/design-system.md sections 6.1, 12.6 to 12.9)
 Borders, pressed and hovered fills are the shell's overlays made opaque here (material.borderOpacity, material.hoverOpacity,
 control.pressedOpacity over the appearance's materialBorder and hover colours), so the CSS needs no colour function of either GTK
-version. The selected tab's indicator keeps GTK's own width (gtk.tabIndicatorWidth); visited links stay blue.
+version. Visited links stay blue.
 
 The capsule's symbols are drawn from the shared symbol geometry (window.capsuleGlyph*, the same drawing as the apps' WindowGlyph
 and the plugin's glyphMask), in the colour of each state: SVG files under gtk-3.0/assets (GTK 3 reads no data: URL), PNG data:
@@ -177,9 +177,10 @@ def capsule(tokens, dark, ink, accent, accent_text):
     return out
 
 
-def widgets(tokens, dark, ground, view):
+def widgets(tokens, dark, ground, view, hc=False):
     """The widgets drawn from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8; the shared TextField, Button and
-    MenuItem of Grassfield.Ui), as opaque colours over the window ground."""
+    MenuItem of Grassfield.Ui), as opaque colours over the window ground. Increase Contrast (`hc`) has a stronger edge and the text colour
+    for what is secondary."""
     color, material, control, radius = tokens["color"], tokens["material"], tokens["control"], tokens["radius"]
     appearance = color["dark" if dark else "light"]
     text, fill = value(appearance["text"]), value(appearance["fill"])
@@ -187,13 +188,15 @@ def widgets(tokens, dark, ground, view):
     fill_opacity = value(material["fillOpacity" if dark else "fillOpacityLight"])
     button = mix(ground, fill, fill_opacity)
     field = mix(ground, fill, fill_opacity) if dark else value(appearance["fieldFill"])
+    edge = material["borderOpacity"]["increaseContrast"] if hc else value(material["borderOpacity"])
     return {"fieldBg": field, "fieldText": text if dark else value(appearance["fieldText"]),
-            "fieldBorder": mix(field, border, value(material["borderOpacity"])),
-            "placeholder": value(appearance["fieldPlaceholder"]),
-            "buttonBg": button, "buttonBorder": mix(button, border, value(material["borderOpacity"])),
+            # A field's border: in the light appearance, and with Increase Contrast (FieldFrame.qml).
+            "fieldBorder": "transparent" if dark and not hc else mix(field, border, edge),
+            "placeholder": value(appearance["textSecondary" if hc else "fieldPlaceholder"]),
+            "statusOff": value(appearance["statusOff"]), "statusWarn": value(appearance["statusWarn"]),
+            "buttonBg": button,
             "buttonHover": mix(button, overlay, value(material["hoverOpacity"])),
             "buttonActive": mix(button, overlay, value(control["pressedOpacity"])),
-            "viewHover": mix(view, overlay, value(material["hoverOpacity"])),
             "separator": mix(ground, value(appearance["separator"]),
                              value(material["separatorOpacity" if dark else "separatorOpacityLight"])),
             "textSecondary": value(appearance["windowTextSecondary"]),
@@ -205,7 +208,7 @@ def widgets(tokens, dark, ground, view):
             "controlHeight": value(control["buttonHeight"])}
 
 
-def palette(tokens, name, dark):
+def palette(tokens, name, dark, hc=False):
     """The colours of one theme, every one from the tokens."""
     color = tokens["color"]
     appearance = color["dark" if dark else "light"]
@@ -233,6 +236,17 @@ def palette(tokens, name, dark):
     accent_ink = shade if min(contrast(shade, window), contrast(shade, ground_card)) >= TEXT_CONTRAST else text
     accent_line = value(appearance["accentLine"]) if name == "multicolor" else shade
     link = value(color["accentDark" if dark else "accentLight"]["blue"])
+    # A warning and a success: the fills of the orange and green accents with their text; as text, the accent's ink where it holds A2's
+    # 4.5:1 on the grounds, else the text colour.
+    fills = color["selectionDark" if dark else "accentLight"]
+
+    def readable(name):
+        found = value(color["accentDark"][name]) if dark else value(color["accentInkLight"].get(name, color["accentLight"][name]))
+        return found if min(contrast(found, window), contrast(found, ground_card)) >= TEXT_CONTRAST else text
+
+    status = {"destructive": value(appearance["destructive"]), "destructiveText": value(appearance["destructiveText"]), "danger": value(appearance["danger"]),
+              "warnFill": value(fills["orange"]), "warnFillText": value(fills["orangeText"]), "warnInk": readable("orange"),
+              "doneFill": value(fills["green"]), "doneFillText": value(fills["greenText"]), "doneInk": readable("green")}
     # The shell's overlays: hover and pressed lay the appearance's hover colour on a fill, a border its material border colour.
     overlay, border = value(appearance["hover"]), value(appearance["materialBorder"])
     # Owner decision Q-48 (UI audit of 2026-12-12, C4): a third-party window has the Grassfield apps' ground, windowBackground,
@@ -240,17 +254,16 @@ def palette(tokens, name, dark):
     grounds = {"groundWindow": window, "groundView": window, "groundCard": ground_card, "ink": text,
                "groundTitlebar": value(tokens["titlebar"]["backgroundDark" if dark else "backgroundLight"]),
                "groundSidebar": value(appearance["sidebarFill"])}
-    return {**grounds, **capsule(tokens, dark, text, accent, accent_text), **widgets(tokens, dark, grounds["groundWindow"], window),
+    return {**grounds, **status, **capsule(tokens, dark, text, accent, accent_text), **widgets(tokens, dark, grounds["groundWindow"], window, hc),
             "dark": dark, "accent": accent, "accentText": accent_text, "accentInk": accent_ink, "accentLine": accent_line,
             "selection": selection, "selectionText": selection_text,
             "highlight": accent, "highlightText": accent_text, "focus": focus,
             "focusRing": with_alpha(focus, value(tokens["control"]["focusOutlineOpacity"])), "link": link,
             "focusWidth": value(tokens["control"]["focusOutline"]), "focusGap": value(tokens["control"]["focusGap"]),
-            "selectionBorder": mix(selection, border, value(tokens["material"]["borderOpacity"])),
             "selectionHover": mix(selection, overlay, value(tokens["material"]["hoverOpacity"])),
             "selectionActive": mix(selection, overlay, value(tokens["control"]["pressedOpacity"])),
             "knob": value(appearance["knob"]),
-            "tabIndicator": value(tokens["gtk"]["tabIndicatorWidth"]), "window": window, "text": text}
+            "window": window, "text": text}
 
 
 def theme_name(name, dark, hc=False):
@@ -438,6 +451,8 @@ def gtk3_assets(tokens, p):
         for scale in (1, 2):
             for off, alpha in (("", 1.0), ("-off", value(tokens["material"]["disabledOpacity"]))):
                 out[f"assets/{name}{off}" + ("@2" if scale == 2 else "") + ".svg"] = mark_svg(tokens, name, p["selectionText"], alpha, scale)
+            for role, colour in MARK_ROLES.items():
+                out[f"assets/{name}-{role}" + ("@2" if scale == 2 else "") + ".svg"] = mark_svg(tokens, name, p[colour], 1.0, scale)
     return out
 
 
@@ -560,6 +575,11 @@ def mark_svg(tokens, name, colour, alpha=1.0, scale=1):
             f"<path transform='translate({num(offset)} {num(offset)}) scale({num(factor)})' fill='{colour}'{opacity} d='{mark_path(tokens, name)}'/></svg>")
 
 
+# A mark that is not on the selection's fill: in a window that is not active and in a menu, in the text colour; in a menu's highlighted
+# row, in that row's.
+MARK_ROLES = {"ink": "ink", "menu": "highlightText"}
+
+
 def mark_image(version, tokens, name, colour):
     """The CSS image of a mark, 1x and 2x: GTK 3 the theme's files, GTK 4 data: URLs."""
     if version == 3:
@@ -581,6 +601,10 @@ GTK3_BUTTON_SPACING = 6
 # The height of a button, which is the height a switch is given in a tool bar; and what GTK 3 keeps round a tooltip's text by itself (no CSS reaches it).
 GTK_BUTTON_HEIGHT = 34
 GTK3_TOOLTIP_MARGIN = 6
+# A GTK 4 theme draws the edge of a field by itself (sheet_hints_css), libadwaita has none to give.
+FIELD_LINE = "var(--grassfield-field-line, 1px)"
+# An icon in a header bar's button: what a button there holds at least.
+GTK_BAR_ICON = 16
 # What wears the keyboard's focus ring in GTK 4 (R-8.3): the focused widget itself. `:focus-visible` alone also matches every widget
 # around it (a ring round a whole question, a line across a window). The text of a field is a node inside it, so the field wears the
 # ring; a text one writes in (a text view) has none, its caret is the cue and a ring round a whole page would cross the window.
@@ -716,70 +740,6 @@ entry:focus-within, spinbutton:focus-within:not(.vertical), spinbutton.vertical 
 """
 
 
-def widgets_css(version, p):
-    """Fields, buttons, tabs, menus and popovers, header bars, from the tokens (not in -hc: GTK's high-contrast drawing stays).
-    GTK's built-in stylesheets draw them in literal greys that no @define-color reaches, so each gets explicit rules."""
-    ink, field, ftext, fborder = p["ink"], p["fieldBg"], p["fieldText"], p["fieldBorder"]
-    button, bborder, bhover, bactive = p["buttonBg"], p["buttonBorder"], p["buttonHover"], p["buttonActive"]
-    control, menu, highlight, popover = p["radiusControl"], p["radiusMenu"], p["radiusHighlight"], p["radiusPopover"]
-    hl, hlt, sep, view, ground = p["highlight"], p["highlightText"], p["separator"], p["groundView"], p["groundWindow"]
-    pad = p["menuPadding"]
-    if version == 3:
-        return f"""
-/* Widgets from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8) */
-entry, spinbutton:not(.vertical), spinbutton.vertical entry {{
-  color: {ftext}; background-color: {field}; background-image: none; border-color: {fborder}; border-radius: {control}px;
-  box-shadow: none;
-}}
-entry:backdrop, spinbutton:not(.vertical):backdrop {{ background-color: {field}; border-color: {fborder}; }}
-button, headerbar button {{
-  color: {ink}; background-color: {button}; background-image: none; border-color: {bborder}; border-radius: {control}px;
-  box-shadow: none; text-shadow: none; -gtk-icon-shadow: none;
-}}
-button:hover, headerbar button:hover {{ background-color: {bhover}; background-image: none; }}
-button:active, button:checked, headerbar button:active, headerbar button:checked {{ background-color: {bactive}; background-image: none; }}
-button:backdrop, headerbar button:backdrop {{ background-color: {button}; background-image: none; border-color: {bborder}; }}
-button.flat:hover {{ background-color: {bhover}; background-image: none; border-color: transparent; box-shadow: none; }}
-notebook > header {{ background-color: {ground}; border-color: {sep}; }}
-notebook > header > tabs > tab {{ color: {ink}; }}
-notebook > header > tabs > tab:hover {{ background-color: {bhover}; }}
-notebook > header > tabs > tab:checked {{ background-color: {view}; }}
-notebook > stack:not(:only-child) {{ background-color: {view}; }}
-menu, .menu, .context-menu {{ padding: {pad}px; border-radius: {menu}px; border: none; }}
-.csd.popup decoration {{ border-radius: {menu}px; }}
-menu menuitem, .menu menuitem, .context-menu menuitem {{ border-radius: {highlight}px; min-height: {p['menuRow'] - 8}px; }}
-menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover {{ color: {hlt}; background-color: {hl}; }}
-menu menuitem:hover label, .menu menuitem:hover label, .context-menu menuitem:hover label {{ color: {hlt}; }}
-popover.background {{ border-radius: {popover}px; border-color: {sep}; }}
-headerbar, .titlebar:not(headerbar) {{ border-color: {sep}; box-shadow: none; }}
-"""
-    return f"""
-/* Widgets from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8) */
-entry, spinbutton:not(.vertical), spinbutton.vertical > text, passwordentry, searchbar entry {{
-  color: {ftext}; background-color: {field}; background-image: none; border-radius: {control}px;
-  box-shadow: inset 0 0 0 1px {fborder};
-}}
-entry > text > placeholder, text > placeholder {{ color: {p['placeholder']}; }}
-button {{ color: {ink}; background-color: {button}; background-image: none; border-radius: {control}px; box-shadow: inset 0 0 0 1px {bborder}; }}
-button:hover {{ background-color: {bhover}; }}
-button:active, button:checked {{ background-color: {bactive}; }}
-button.flat:hover, .toolbar > button:hover, headerbar button.flat:hover {{ background-color: {bhover}; }}
-button.flat:active, button.flat:checked {{ background-color: {bactive}; }}
-button.suggested-action, button.destructive-action {{ border-radius: {control}px; }}
-notebook > header {{ background-color: {ground}; box-shadow: inset 0 -1px {sep}; }}
-notebook > header > tabs > tab {{ color: {ink}; }}
-notebook > header > tabs > tab:hover {{ background-color: {bhover}; }}
-notebook > header > tabs > tab:checked {{ background-color: {view}; }}
-notebook > stack:not(:only-child) {{ background-color: {view}; }}
-popover > contents {{ border-radius: {popover}px; box-shadow: 0 0 0 1px {sep}; }}
-popover.menu > contents {{ border-radius: {menu}px; padding: {pad}px; }}
-popover.menu modelbutton, popover.menu > contents > * > * > modelbutton {{ border-radius: {highlight}px; min-height: {p['menuRow']}px; }}
-popover.menu modelbutton:hover, popover.menu modelbutton:selected, popover.menu modelbutton:focus {{ color: {hlt}; background-color: {hl}; }}
-popover.menu modelbutton:hover accelerator, popover.menu modelbutton:selected accelerator {{ color: {hlt}; }}
-headerbar, headerbar:backdrop {{ box-shadow: inset 0 -1px {sep}; border-color: {sep}; }}
-"""
-
-
 # --- the shapes of the controls -------------------------------------------------------------------------------------------------
 
 # An id no widget has. `:not(#…)` counts as an id, so a rule that carries it comes after every state GTK's own stylesheets give the
@@ -791,6 +751,420 @@ KNOB_FOCUS = f"scale{OWN}:focus:focus-visible > trough > slider"
 # The themes' rules for what lies over a picture or a video (GTK's .osd: always dark) take the dark appearance's values.
 OSD = ".osd"
 ROW = "row:selected:not(:backdrop)"
+
+
+# --- the other widgets ----------------------------------------------------------------------------------------------------------
+
+def surface_colours(tokens, p, hc=False):
+    """The colours of the other widgets (surfaces_css) in one appearance, as CSS values: the overlays Grassfield.Ui's components lay on
+    their ground (Button, ToolbarGroup, SegmentedControl, Files' TabBar, the Store's NoticeBar). Increase Contrast (`hc`) gives an edge
+    to what has none and strengthens the separators."""
+    dark = p["dark"]
+    appearance, material, control = tokens["color"]["dark" if dark else "light"], tokens["material"], tokens["control"]
+    toolbar, files = tokens["toolbar"], tokens["files"]
+    fill, border, over, rule, shadow = (value(appearance[k]) for k in ("fill", "materialBorder", "hover", "separator", "shadow"))
+
+    def level(token):
+        return token["increaseContrast"] if hc else value(token)
+
+    separator = level(material["separatorOpacity" if dark else "separatorOpacityLight"])
+    edge = with_alpha(border, level(material["borderOpacity"]))
+    plate = value(material["fillOpacity"])
+    return {"ink": p["ink"], "soft": p["ink"] if hc else p["textSecondary"], "danger": value(appearance["danger"]),
+            "bad": value(appearance["statusOff"]), "doubt": value(appearance["statusWarn"]),
+            "ground": p["groundWindow"], "card": p["groundCard"], "bar": p["groundTitlebar"],
+            "field": p["fieldBg"], "fieldText": p["fieldText"],
+            "fieldEdge": "transparent" if dark and not hc else with_alpha(border, level(material["borderOpacity"])),
+            "warnInk": p["warnInk"], "doneInk": p["doneInk"],
+            "separator": with_alpha(rule, separator), "edge": edge if hc else "transparent",
+            "fill": with_alpha(fill, plate if dark else value(material["fillOpacityLight"])),
+            "hover": with_alpha(over, value(material["hoverOpacity"])), "pressed": with_alpha(over, value(control["pressedOpacity"])),
+            "on": p["selection"], "onText": p["selectionText"], "off": p["inactiveSelection"], "line": p["accentLine"],
+            "highlight": p["highlight"], "highlightText": p["highlightText"],
+            "idle": with_alpha(fill, value(control["inactiveFillOpacityDark" if dark else "inactiveFillOpacity"])),
+            # A strip of tabs: the track and the current tab (Files' TabBar.qml)
+            "track": with_alpha(fill, plate if dark else value(files["tabTrackOpacityLight"])),
+            "tab": with_alpha(value(appearance["chipFill"]), plate if dark else value(files["tabPillOpacityLight"])),
+            # A choice among a few: the raised pill (SegmentedControl.qml, in the dark appearance with one plate over the track and not two,
+            # which leave the text 4.1:1)
+            "pill": with_alpha(fill, plate) if dark else p["groundWindow"], "pillEdge": edge if hc else with_alpha(border, separator),
+            "pillShadow": with_alpha(shadow, value(control["knobShadowOpacity"])),
+            # What is in a header bar: a capsule, flat, with a rim (RimmedCapsule.qml)
+            "capsule": with_alpha(value(appearance["knob"]), value(toolbar["capsuleFillOpacityDark" if dark else "capsuleFillOpacity"])),
+            "rim": edge if hc else with_alpha(p["ink"], value(toolbar["capsuleRimOpacity"])),
+            "well": with_alpha(p["ink"], value(toolbar["fieldFillOpacityDark" if dark else "fieldFillOpacity"])),
+            # A message over a page (the Store's NoticeBar.qml), and the ground of one that warns or says what failed
+            "noticeRim": edge if hc else with_alpha(rule, separator * value(tokens["store"]["noticeRimContrast"])),
+            "warned": with_alpha(value(appearance["statusWarn"]), plate), "failed": with_alpha(value(appearance["statusOff"]), plate)}
+
+
+# The buttons GTK draws without a shape at rest, in a theme: a flat one, those of a list's rows, the close button of a bar.
+def flat_buttons(version):
+    row = "list > row" if version == 4 else "list row"
+    return ("button.flat", "button.sidebar-button", "notebook > header > tabs > arrow", f"{row} button.image-button:not(.flat)",
+            "infobar .close", "searchbar .close")
+
+
+def states(version, buttons, state):
+    """The selectors of GTK's own rules for some buttons in a state, so that each is replaced and the ones that outrank it stay."""
+    ends = {"rest": ("", ":backdrop"), "hover": (":hover",),
+            "down": (":active", ":checked", ":checked:hover", ":checked:active", ":backdrop:active", ":backdrop:checked")
+            + ((".keyboard-activating",) if version == 4 else ()),
+            "off": (":disabled", ":backdrop:disabled", ":disabled:active", ":disabled:checked", ":backdrop:disabled:active",
+                    ":backdrop:disabled:checked")}[state]
+    return ", ".join(button + end for button in buttons for end in ends)
+
+
+def dimmed(version, tokens):
+    """What is disabled dims, once and whole (Button.qml)."""
+    off = value(tokens["material"]["disabledOpacity"])
+    return f"opacity: {off};" if version == 3 else f"filter: opacity({off});"
+
+
+def widgets_css(version, tokens, p, c):
+    """Buttons, fields, menus and popovers of a GTK theme, from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8; the shared
+    Button, TextField and MenuItem). GTK's built-in stylesheets draw them in literal greys that no @define-color reaches, so each state
+    gets its rule. As in the apps an ordinary button has no border, a field has one in the light appearance, and Increase Contrast draws
+    both (`c`: surface_colours)."""
+    ink, field, ftext, fborder = p["ink"], p["fieldBg"], p["fieldText"], p["fieldBorder"]
+    control, menu, highlight, popover = p["radiusControl"], p["radiusMenu"], p["radiusHighlight"], p["radiusPopover"]
+    hl, hlt, sep, pad, row = p["highlight"], p["highlightText"], c["separator"], p["menuPadding"], p["menuRow"]
+    edge, dim = c["edge"], dimmed(version, tokens)
+    flat, plain = flat_buttons(version), "background-image: none; box-shadow: none;" + (" text-shadow: none; -gtk-icon-shadow: none;" if version == 3 else "")
+    weight = value(tokens["typography"]["menuWeight"])
+    primary, loss, link = ("button.suggested-action",), ("button.destructive-action",), ("button.link",)
+    flat_primary, flat_loss = ("button.suggested-action.flat",), ("button.destructive-action.flat",)
+    out = f"""
+/* Widgets from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8) */
+{states(version, ("button",), "rest")} {{ color: {ink}; background-color: {p["buttonBg"]}; border-color: {edge}; {plain} }}
+button {{ border-radius: {control}px; font-weight: {weight}; }}
+{states(version, ("button",), "hover")} {{ color: {ink}; background-color: {p["buttonHover"]}; border-color: {edge}; {plain} }}
+{states(version, ("button",), "down")} {{ color: {ink}; background-color: {p["buttonActive"]}; border-color: {edge}; {plain} }}
+{states(version, ("button",), "off")} {{ color: {ink}; background-color: {p["buttonBg"]}; border-color: {edge}; {plain} {dim} }}
+{states(version, loss, "rest")}, {states(version, loss, "off")} {{ color: {c["danger"]}; background-color: {p["buttonBg"]}; border-color: {edge}; {plain} }}
+{states(version, loss, "hover")} {{ color: {c["danger"]}; background-color: {p["buttonHover"]}; border-color: {edge}; {plain} }}
+{states(version, loss, "down")} {{ color: {c["danger"]}; background-color: {p["buttonActive"]}; border-color: {edge}; {plain} }}
+{states(version, primary, "rest")}, {states(version, primary, "off")} {{ color: {p["selectionText"]}; background-color: {p["selection"]}; border-color: {edge}; {plain} }}
+{states(version, primary, "hover")} {{ color: {p["selectionText"]}; background-color: {p["selectionHover"]}; border-color: {edge}; {plain} }}
+{states(version, primary, "down")} {{ color: {p["selectionText"]}; background-color: {p["selectionActive"]}; border-color: {edge}; {plain} }}
+/* The accent is for the window that has the keyboard: behind it, the default button is a button (Button.qml) */
+button.suggested-action:backdrop {{ color: {ink}; background-color: {p["buttonBg"]}; }}
+{states(version, flat, "rest")}, {states(version, flat, "hover")}, {states(version, flat, "down")}, {states(version, flat, "off")} {{ color: inherit; }}
+{states(version, (*flat, *link, *flat_primary, *flat_loss), "rest")}, {states(version, (*flat, *link, *flat_primary, *flat_loss), "off")} {{
+  background-color: transparent; border-color: transparent; {plain}
+}}
+{states(version, (*flat, *flat_primary, *flat_loss), "hover")} {{ background-color: {c["hover"]}; border-color: transparent; {plain} }}
+{states(version, (*flat, *flat_primary, *flat_loss), "down")} {{ background-color: {c["pressed"]}; border-color: transparent; {plain} }}
+{states(version, link, "hover")}, {states(version, link, "down")} {{ background-color: transparent; border-color: transparent; {plain} }}
+/* On a selected row: GTK gives every button there an edge in its own blue */
+row:selected button:not(.flat) {{ border-color: {edge}; }}
+{ROW} button.suggested-action:not(.flat) {{ border-color: {p["selectionText"]}; }}
+{states(version, flat_primary, "rest")}, {states(version, flat_primary, "hover")}, {states(version, flat_primary, "down")}, {states(version, flat_primary, "off")} {{ color: {p["accentInk"]}; }}
+{states(version, flat_loss, "rest")}, {states(version, flat_loss, "hover")}, {states(version, flat_loss, "down")}, {states(version, flat_loss, "off")} {{ color: {c["danger"]}; }}
+"""
+    follows = ("button{}", "combobox{} > box > button") if version == 3 else ("button{}", "combobox{} > box > button", "dropdown{} > button", "menubutton{} > button")
+    places = ((":not(:first-child)", "left"),) if version == 3 else ((":not(:first-child):dir(ltr)", "left"), (":not(:last-child):dir(rtl)", "left"))
+    beside = [(", ".join(f".linked:not(.vertical) > {kind.format(place)}" for kind in follows), side) for place, side in places]
+    out += "".join(f"{where} {{ border-{side}-color: {sep if edge == 'transparent' else edge}; }}\n" for where, side in beside)
+    out += f".linked.vertical > button:not(:first-child) {{ border-top-color: {sep if edge == 'transparent' else edge}; }}\n"
+    if version == 3:
+        fields = "entry, spinbutton:not(.vertical), spinbutton.vertical entry"
+        backs = "entry:backdrop, spinbutton:not(.vertical):backdrop, spinbutton.vertical entry:backdrop"
+        offs = "entry:disabled, entry:backdrop:disabled, spinbutton:not(.vertical):disabled, spinbutton:not(.vertical):backdrop:disabled"
+        hints, inner = "", f"spinbutton{OWN}:not(.vertical) entry"
+        wrong = lambda kind: f"entry.{kind}, entry.{kind}:backdrop, spinbutton.{kind}:not(.vertical)"  # noqa: E731
+        icons, ring = "entry image, spinbutton:not(.vertical) image", "box-shadow: none;"
+    else:
+        fields = "entry, spinbutton:not(.vertical), spinbutton.vertical > text, passwordentry, searchbar entry"
+        backs = "entry:backdrop, spinbutton:backdrop:not(.vertical), spinbutton.vertical > text:backdrop"
+        offs = "entry:disabled, spinbutton:disabled:not(.vertical), spinbutton.vertical > text:disabled, entry:backdrop:disabled, spinbutton:backdrop:disabled:not(.vertical)"
+        hints = f"entry > text > placeholder, text > placeholder {{ color: {p['placeholder']}; font-style: normal; opacity: 1; }}\n"
+        inner = f"spinbutton{OWN}:not(.vertical) > text"
+        wrong = lambda kind: f"entry.{kind}, spinbutton.{kind}:not(.vertical), spinbutton.vertical > text.{kind}"  # noqa: E731
+        icons, ring = "entry > image, spinbutton:not(.vertical) > image", "box-shadow: none;"
+    steppers = f"spinbutton{OWN} {'' if version == 3 else '> '}button"
+    out += f"""{fields} {{
+  color: {ftext}; background-color: {field}; background-image: none; border-color: {fborder}; border-radius: {control}px; {ring}
+}}
+{backs} {{ color: {ftext}; background-color: {field}; border-color: {fborder}; }}
+{offs} {{ color: {ftext}; background-color: {field}; border-color: {fborder}; {dim} }}
+{wrong("error")} {{ color: {c["danger"]}; border-color: {p["statusOff"]}; }}
+{wrong("warning")} {{ border-color: {p["statusWarn"]}; }}
+{hints}{icons} {{ color: {c["soft"]}; }}
+{inner} {{ background: none; border: none; box-shadow: none; }}
+{steppers}, {steppers}:backdrop, {steppers}:disabled {{ color: {c["soft"]}; background-color: transparent; border-color: {sep}; {plain} {"opacity: 1;" if version == 3 else "filter: none;"} }}
+{steppers}:hover {{ color: {ink}; background-color: {c["hover"]}; }}
+{steppers}:active {{ color: {ink}; background-color: {c["pressed"]}; }}
+"""
+    if version == 3:
+        return out + f"""menu, .menu, .context-menu {{ padding: {pad}px; border-radius: {menu}px; border: {"none" if edge == "transparent" else f"1px solid {edge}"}; }}
+.csd.popup decoration {{ border-radius: {menu}px; }}
+menu menuitem, .menu menuitem, .context-menu menuitem {{ border-radius: {highlight}px; min-height: {row - 8}px; }}
+menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover {{ color: {hlt}; background-color: {hl}; }}
+menu menuitem:hover label, .menu menuitem:hover label, .context-menu menuitem:hover label {{ color: {hlt}; }}
+menubar > menuitem:hover {{ color: {hlt}; background-color: {hl}; border-radius: {control}px; box-shadow: none; }}
+menubar, menubar:backdrop {{ color: {ink}; background-color: {c["bar"]}; box-shadow: inset 0 -1px {sep}; }}
+popover.background {{ border-radius: {popover}px; border-color: {sep}; }}
+modelbutton.flat:hover, modelbutton.flat:selected {{ color: {hlt}; background-color: {hl}; border-radius: {highlight}px; }}
+"""
+    return out + f"""{POPOVER.format("contents")} {{ border-radius: {popover}px; border-color: transparent; box-shadow: 0 0 0 1px {sep}; }}
+{POPOVER.format("arrow")} {{ border-color: {sep}; box-shadow: none; }}
+popover.menu{OWN} > contents {{ border-radius: {menu}px; padding: {pad}px; }}
+popover.menu modelbutton, popover.menu > contents > * > * > modelbutton {{ border-radius: {highlight}px; min-height: {row}px; }}
+popover.menu modelbutton:hover, popover.menu modelbutton:selected, popover.menu modelbutton:focus {{ color: {hlt}; background-color: {hl}; }}
+popover.menu modelbutton:hover accelerator, popover.menu modelbutton:selected accelerator {{ color: {hlt}; }}
+popover.menu listview > row, popover.menu list > row {{ border-radius: {highlight}px; min-height: {row}px; }}
+popover.menu{OWN} listview > row:selected, popover.menu{OWN} list > row:selected {{ color: {ink}; background: none; }}
+popover.menu{OWN} listview > row:hover, popover.menu{OWN} list > row:hover {{ color: {hlt}; background-color: {hl}; }}
+"""
+
+
+# The nodes GTK 4 and libadwaita put in a header bar, by the same names.
+def bar_items(version):
+    """What an application puts in its header bar: (each button, each group of linked ones, those one step deeper, which are as high as
+    the widget that holds them). The title buttons are none of them."""
+    bar = f"headerbar{OWN}"
+    if version == 3:
+        places = (bar, f"{bar} > box:not(.linked):not(.left):not(.right)")
+        return ([f"{place} > {kind}:not(.titlebutton)" for place in places for kind in ("button", "widget > button")]
+                + [f"{place} > combobox > .linked > button" for place in places],
+                [f"{place} > .linked" for place in places], [])
+    starts = [f"{bar} box.{side}" for side in ("start", "end")]
+    near = starts + [f"{place} > box:not(.linked)" for place in starts]
+    deep = near
+    if version == "sheet":
+        # A box, a stack or a widget of an application of libadwaita's may hold them, up to three deep: never what shapes its own buttons, nor
+        # a popover. Few kinds go that far: each selector is read at every application's start.
+        holder = " > *" + "".join(f":not({kind})" for kind in (".linked", "popover", "menubutton", "splitbutton", "dropdown", "combobox", "windowcontrols",
+                                                               "spinbutton", "stackswitcher", "viewswitcher"))
+        deep = starts + [place + holder * depth for place in starts for depth in (1, 2, 3)]
+    return ([f"{place} > button" for place in deep] + [f"{place} > {kind}" for place in starts for kind in ("dropdown > button", "combobox > box > button")],
+            [f"{place} > .linked" for place in near] + [f"{bar} stackswitcher"] + ([f"{place} > splitbutton" for place in deep] if version == "sheet" else []),
+            [f"{place} > menubutton > button" for place in deep])
+
+
+def surfaces_css(version, tokens, c):
+    """The widgets that hold or order others, as the apps draw them, on GTK's nodes: what is in a header bar (docs/design-system.md
+    section 12.9: capsules as high as the title buttons'), tabs (Files' strip), a stack's switcher (SegmentedControl), the calendar, the
+    headers of a table, the rows of a sidebar, bars, frames and messages. `version` is 3, 4 or "sheet"; `c` comes from surface_colours
+    (the sheet: the same names as its own named colours)."""
+    v3, sheet = version == 3, version == "sheet"
+    files, control, radius, toolbar, window, typo = (tokens[k] for k in ("files", "control", "radius", "toolbar", "window", "typography"))
+    title, text = value(typo["titleWeight"]), value(typo["menuWeight"])
+    small = percent(round(value(typo["captionSize"]) / value(typo["bodySize"]), 3))
+    line = value(control["borderWidth"])
+    plain = "background-image: none; border: none; box-shadow: none;" + (" text-shadow: none; -gtk-icon-shadow: none;" if v3 else "")
+    child = " " if v3 else " > "
+    rows = value(radius["highlight"])
+
+    # --- a header bar
+    high, wide, inset = value(toolbar["groupButton"]), value(toolbar["groupButtonWidth"]), value(toolbar["buttonInset"])
+    push = value(control["pushPadding"])
+    around = f"calc({(GTK_BAR_HEIGHT - high) // 2}px - {ADW_BAR_PADDING})" if sheet else f"{(GTK_BAR_HEIGHT - high) // 2}px"
+    within = f"{(GTK_BUTTON_HEIGHT - high) // 2}px"
+    # A title of two lines in an application's own box: no higher than the toolkit's two lines, which are smaller, or the bar grows.
+    pitch = lambda role: "" if v3 else f" margin-top: -{line}px; margin-bottom: -{line}px;"  # noqa: E731
+    single, groups, nested = bar_items(version)
+    every = single + nested
+    # Where an application puts a button that says what it does: at a side of the bar itself.
+    main = [item for item in every if "*" not in item]
+
+    def of(items, state=""):
+        return ", ".join(item + state for item in items)
+
+    # A field that an application put in a box of its own keeps its height: what it holds may need it (the search of GNOME Files).
+    entries = ", ".join([f"headerbar{OWN} entry"] if v3 else [f"headerbar{OWN} box.start > entry", f"headerbar{OWN} box.end > entry"])
+    members = [f"{group} > {kind}" for group in groups for kind in ("button", "menubutton > button")]
+    rim = f"inset 0 0 0 {line}px {c['rim']}"
+    out = f"""
+/* What is in a header bar: a flat capsule as high as the title buttons' (docs/design-system.md section 12.9) */
+{of(every)} {{
+  min-height: {high}px; min-width: {GTK_BAR_ICON}px; margin: {around} 0; padding: 0 {push}px; {plain}
+  border-radius: {high // 2}px; color: {c['ink']}; background-color: {c['capsule']}; box-shadow: {rim}; font-weight: {text};
+}}
+"""
+    if nested:
+        out += f"{of(nested)} {{ margin: {within} 0; }}\n"
+    out += f"""{of(every, '.image-button')} {{ min-width: {wide}px; padding: 0; }}
+{of(every, ':hover')} {{ background-image: image({c['hover']}); }}
+{of(every, ':active')}, {of(every, ':checked')} {{ background-image: image({c['pressed']}); }}
+{of(main, '.suggested-action:not(:backdrop)')} {{ color: {c['onText']}; background-color: {c['on']}; box-shadow: none; }}
+{of(main, '.destructive-action')} {{ color: {c['danger']}; }}
+{of(groups)} {{ margin: {around} 0; border-radius: {high // 2}px; background-color: {c['capsule']}; box-shadow: {rim}; }}
+{of(members)} {{
+  min-height: {high - 2 * inset}px; min-width: {GTK_BAR_ICON}px; margin: {inset}px; padding: 0 {push - inset}px; {plain}
+  border-radius: {high // 2 - inset}px; color: {c['ink']}; background-color: transparent; font-weight: {text};
+}}
+{of(members, '.image-button')} {{ min-width: {wide - 2 * inset}px; padding: 0; }}
+{of(members, ':hover')} {{ background-color: {c['hover']}; }}
+{of(members, ':active')}, {of(members, ':checked')} {{ background-color: {c['pressed']}; box-shadow: none; }}
+headerbar{OWN} entry {{ border: none; border-radius: {high // 2}px; background-color: {c['well']}; box-shadow: inset 0 0 0 {line}px {c['edge']}; }}
+{entries} {{ min-height: {high}px; margin-top: {around}; margin-bottom: {around}; }}
+{of([f'{group} > entry' for group in groups])} {{ min-height: {high - 2 * inset}px; margin: {inset}px; background-color: transparent; box-shadow: none; }}
+headerbar .title{', windowtitle .title' if sheet else ''} {{ font-weight: {title}; font-size: {percent(round(value(window['titleSize']) / value(typo['bodySize']), 3))};{pitch('title')} }}
+headerbar .subtitle{', windowtitle .subtitle' if sheet else ''} {{ font-weight: {text}; font-size: {percent(round(value(typo['calloutSize']) / value(typo['bodySize']), 3))};{pitch('callout')} color: {c['soft']}; opacity: 1; }}
+"""
+
+    # --- tabs
+    tall, pill = value(files["tabHeight"]), value(files["tabPillInset"])
+    sides = value(files["tabBarInset"])
+    over = (value(files["tabBarHeight"]) - tall) // 2
+    book = f"notebook{OWN} > header"
+    flat_ends = ("top", "bottom")
+    row = value(tokens["sidebar"]["rowHeight"])
+    track = ", ".join(f"{book}.{side} > tabs" for side in flat_ends)
+    tab = lambda state="": ", ".join(f"{book}.{side} > tabs > tab{state}" for side in flat_ends)  # noqa: E731
+    page = lambda state="": ", ".join(f"{book}.{side} > tabs > tab{state}" for side in ("left", "right"))  # noqa: E731
+    out += f"""
+/* Tabs: a capsule track, the current one a lighter pill (Files' TabBar.qml; the others in the text colour: the softer one holds 4.2:1 on the
+   track); at a side, the rows of a sidebar */
+{book} {{ padding: {over}px {sides}px; background-color: transparent; background-image: none; border-color: {c['separator']}; }}
+{book}.left, {book}.right {{ padding: {sides}px {over}px; }}
+{book} > tabs {{ margin: 0; padding: 0; }}
+{track} {{ border-radius: {tall // 2}px; background-color: {c['track']}; }}
+{book} > tabs > tab {{ {plain} outline-offset: -{value(control['focusOutline'])}px; }}
+{tab()} {{
+  min-height: {tall - 2 * pill}px; margin: {pill}px; padding: 0 {value(tokens['spacing']['md'])}px; border-radius: {tall // 2 - pill}px;
+  color: {c['ink']}; background-color: transparent;
+}}
+{tab(':hover')} {{ background-color: {c['hover']}; }}
+{tab(':checked')} {{ color: {c['ink']}; background-color: {c['tab']}; box-shadow: inset 0 0 0 {line}px {c['edge']}; }}
+{page()} {{ min-height: {row}px; margin: 0; padding: 0 {value(tokens['spacing']['md'])}px; border-radius: {rows}px; color: {c['ink']}; background-color: transparent; }}
+{page(':hover')} {{ background-color: {c['hover']}; }}
+{page(':checked')} {{ color: {c['onText']}; background-color: {c['on']}; }}
+{page(':checked:backdrop')} {{ color: {c['ink']}; background-color: {c['off']}; }}
+notebook{OWN} > stack:not(:only-child) {{ background-color: transparent; }}
+notebook{OWN}.frame {{ border-color: {c['separator']}; }}
+"""
+
+    # --- a choice among a few
+    stack = ".stack-switcher" if v3 else "stackswitcher"
+    seg, corner = value(control["segmentPillInset"]), value(radius["control"])
+    in_seg = GTK_BUTTON_HEIGHT - 2 * seg
+    raised = (f"inset 0 0 0 {line}px {c['pillEdge']}, 0 {value(control['knobShadowOffsetY'])}px {value(control['knobShadowBlur'])}px {c['pillShadow']}")
+    out += f"""
+/* A choice among a few: a raised pill in a track (SegmentedControl.qml) */
+{stack}{OWN} {{ border-radius: {corner}px; background-color: {c['fill']}; box-shadow: inset 0 0 0 {line}px {c['edge']}; }}
+{stack}{OWN} > button {{
+  min-height: {in_seg}px; margin: {seg}px; padding-top: 0; padding-bottom: 0; {plain} border-radius: {corner - seg}px;
+  color: {c['ink']}; background-color: transparent; font-weight: {text};
+}}
+{stack}{OWN} > button:hover {{ background-color: {c['hover']}; }}
+{stack}{OWN} > button:checked {{ background-color: {c['pill']}; box-shadow: {raised}; }}
+"""
+
+    # --- the calendar
+    weight = value(window["activeLineHeight"])
+    today = f"background-image: image({{}}); background-size: 50% {weight}px; background-position: center 92%; background-repeat: no-repeat;"
+    out += "\n/* The calendar: the chosen day is a selection, today is in bold over the horizon line (the calendar widget) */\n"
+    if v3:
+        out += f"""calendar{OWN} {{ color: {c['ink']}; background-color: transparent; border-color: {c['separator']}; border-radius: {value(radius['group'])}px; }}
+calendar{OWN}.header {{ border: none; font-weight: {title}; }}
+calendar{OWN}.button {{ color: {c['soft']}; background-color: transparent; }}
+calendar{OWN}.button:hover {{ color: {c['ink']}; }}
+calendar{OWN}.highlight, calendar{OWN}:indeterminate {{ color: {c['soft']}; }}
+calendar{OWN}:selected {{ color: {c['onText']}; background-color: {c['on']}; border-radius: {rows}px; }}
+calendar{OWN}:selected:backdrop {{ color: {c['ink']}; background-color: {c['off']}; }}
+"""
+    else:
+        day = f"calendar{OWN} > grid > label"
+        out += f"""calendar{OWN} {{ color: {c['ink']}; background-color: transparent; border-color: {c['separator']}; border-radius: {value(radius['group'])}px; }}
+calendar{OWN} > header {{ border: none; }}
+calendar{OWN} > header label {{ font-weight: {title}; }}
+calendar{OWN} > header > button {{ {plain} border-radius: {corner}px; background-color: transparent; }}
+calendar{OWN} > header > button:hover {{ background-color: {c['hover']}; }}
+{day}.day-name, {day}.week-number, {day}.day-number.other-month {{ color: {c['soft']}; }}
+{day}.day-number {{ border-radius: {rows}px; }}
+{day}.day-number.today {{ font-weight: {title}; box-shadow: none; {today.format(c['line'])} }}
+{day}.day-number:checked {{ background-color: {c['fill']}; }}
+{day}.day-number:selected {{ color: {c['onText']}; background-color: {c['on']}; }}
+{day}.day-number.today:selected {{ {today.format(c['onText'])} }}
+{day}.day-number:selected:backdrop {{ color: {c['ink']}; background-color: {c['off']}; }}
+{day}.day-number.today:selected:backdrop {{ {today.format(c['line'])} }}
+"""
+
+    # --- tables, lists and sidebars
+    heads = f"treeview{OWN} header button" if v3 else f"columnview{OWN} > header > button, treeview{OWN} > header > button"
+    each = lambda state: ", ".join(s + state for s in heads.split(", "))  # noqa: E731
+    out += f"""
+/* A table's headers (Files' list, Activity's processes), a sidebar's rows (SidebarRow.qml) */
+{heads} {{
+  min-height: {value(files['listHeaderHeight']) - line}px; padding: 0 {value(tokens['spacing']['sm'])}px; {plain} border-radius: 0;
+  border-style: none solid solid none; border-width: {line}px; border-color: {c['separator']};
+  color: {c['soft']}; background-color: {c['ground']}; font-weight: {text};{f" font-size: {small};" if v3 else ""}
+}}
+{each(':last-child')} {{ border-right-style: none; }}
+{each(':hover')} {{ color: {c['ink']}; background-image: image({c['hover']}); }}
+{each(':active')} {{ color: {c['ink']}; background-image: image({c['pressed']}); }}
+"""
+    if not v3:
+        out += f"columnview{OWN} > header > button > box, treeview{OWN} > header > button > box {{ color: inherit; font-weight: {text}; font-size: {small}; }}\n"
+        out += f"columnview > listview > row, gridview > child, flowbox > flowboxchild {{ border-radius: {rows}px; }}\n"
+        out += f"columnview{OWN} > listview > row > cell:selected {{ background: none; }}\n"
+    side = [f"{place} row" for place in (f"stacksidebar{OWN}", f"placessidebar{OWN}", *((f".sidebar{OWN} list",) if v3 else ()))]
+    side += [] if v3 else [f".navigation-sidebar{OWN} > {kind}" for kind in ("row", "child", "flowboxchild")]
+    of_side = lambda state: ", ".join(s + state for s in side)  # noqa: E731
+    lines = [s for s in side if s.endswith("row")]
+    out += f"""{of_side('')} {{ border-radius: {rows}px; }}
+{', '.join(lines)} {{ min-height: {row}px; }}
+{of_side('.activatable:hover')} {{ background-color: {c['hover']}; }}
+{of_side(':selected')}, {of_side(':selected:hover')} {{ color: {c['onText']}; background-color: {c['on']}; box-shadow: none; }}
+{of_side(':selected:backdrop')} {{ color: {c['ink']}; background-color: {c['off']}; }}
+"""
+    if v3:
+        gap = value(tokens["spacing"]["xs"])
+        out += f"{', '.join(lines)} {{ margin: 0 {gap}px; }}\n"
+        out += f"stacksidebar{OWN} row {{ padding: 0 {value(tokens['spacing']['sm'])}px; }}\n"
+        out += f"stacksidebar{OWN} row:not(:selected):not(:hover) {{ background-color: transparent; }}\n"
+        out += f"stacksidebar{OWN} list > separator, stacksidebar{OWN} row separator {{ min-height: 0; background: none; }}\n"
+        out += f"stacksidebar{OWN} list, placessidebar{OWN} list, .sidebar{OWN} list {{ padding: {gap}px 0; border-color: {c['separator']}; }}\n"
+
+    # --- bars, frames, messages
+    bars = "actionbar > revealer > box, searchbar > revealer > box" + (", toolbar, .toolbar:not(.osd), .inline-toolbar, .location-bar" if v3 else ", .toolbar:not(.osd)" if not sheet else "")
+    if not sheet:
+        away = ", ".join(s + ":backdrop" for s in bars.split(", "))
+        status = "statusbar, " if v3 else ""
+        frames = ("frame > border, frame > border:backdrop, scrolledwindow.frame, scrolledwindow.frame:backdrop, .frame, .frame:backdrop, viewport.frame"
+                  if v3 else "frame, .frame, scrolledwindow.frame")
+        out += f"""
+/* Bars, frames and lines */
+{bars}, {away} {{ color: {c['ink']}; background-color: {c['bar']}; background-image: none; border-color: {c['separator']}; }}
+{status}{frames} {{ border-color: {c['separator']}; }}
+separator:not(.spacer):not(.selection-mode), paned > separator {{ background-color: {c['separator']}; background-image: image({c['separator']}); }}
+separator.spacer{"" if version == 3 else f", button.font{OWN} separator"} {{ background: none; }}
+headerbar, headerbar:backdrop, .titlebar:not(headerbar) {{ border-color: {c['separator']}; box-shadow: none; }}
+.dim-label {{ opacity: {value(tokens['opacity']['o70'])}; }}
+label.error, label.error:disabled, label.error:backdrop {{ color: {c['danger']}; }}
+label.warning, label.warning:backdrop {{ color: {c['warnInk']}; }}
+label.success, label.success:backdrop {{ color: {c['doneInk']}; }}
+{ROW} label.error, {ROW} label.warning, {ROW} label.success {{ color: {c['onText']}; }}
+row.activatable:hover {{ background-color: {c['hover']}; }}
+"""
+        if not v3:
+            out += f"frame, .frame {{ border-radius: {value(radius['group'])}px; }}\n"
+    said = [f"infobar{'' if v3 else OWN}.{kind} > revealer > box" for kind in ("info", "question", "other", "warning", "error")]
+    out += f"""
+/* A message across a window: the cards' ground, tinted when it warns or says what failed */
+{', '.join(said)} {{ color: {c['ink']}; background-color: {c['card']}; background-image: none; border-bottom: {line}px solid {c['separator']}; box-shadow: none; }}
+{said[3]} {{ background-image: image({c['warned']}); }}
+{said[4]} {{ background-image: image({c['failed']}); }}
+"""
+    if v3:
+        # GTK 3 has rules of their own for the buttons of a message.
+        said_in = f"infobar{OWN} button"
+        rest = f"border-color: {c['edge']}; {plain.replace('border: none; ', '')}"
+        out += f"""infobar label, infobar label:backdrop {{ color: {c['ink']}; }}
+{said_in}, {said_in}:backdrop {{ color: {c['ink']}; background-color: {c['fill']}; {rest} }}
+{said_in}:hover {{ background-color: {c['fill']}; background-image: image({c['hover']}); }}
+{said_in}:active, {said_in}:checked {{ background-color: {c['fill']}; background-image: image({c['pressed']}); }}
+{said_in}.flat, {said_in}.close {{ background-color: transparent; border-color: transparent; }}
+{said_in}.suggested-action:not(:backdrop), {said_in}.suggested-action:not(:backdrop) label {{ color: {c['onText']}; background-color: {c['on']}; }}
+{said_in}.suggested-action:not(:backdrop) label {{ background-color: transparent; }}
+{said_in}.destructive-action, {said_in}.destructive-action label {{ color: {c['danger']}; }}
+{said_in}:disabled {{ opacity: {value(tokens['material']['disabledOpacity'])}; }}
+"""
+    return out
+
 
 
 def control_colours(tokens, p, hc=False):
@@ -823,6 +1197,9 @@ def control_colours(tokens, p, hc=False):
             "stop": with_alpha(p["ink"], value(control["sliderStopOpacity"])),
             "thumb": with_alpha(p["ink"], value(control["scrollbarPressedOpacity" if hc else "scrollbarThumbOpacity"])),
             "thumbPressed": with_alpha(p["ink"], value(control["scrollbarPressedOpacity"])),
+            "idle": with_alpha(fill, value(control["inactiveFillOpacityDark" if dark else "inactiveFillOpacity"])),
+            "idleTrack": with_alpha(fill, round(value(control["inactiveFillOpacityDark" if dark else "inactiveFillOpacity"])
+                                                * level(tokens["horizon"]["trackOpacity"]), 3)),
             "tip": p["groundCard"], "tipText": p["ink"], "tipEdge": mix(p["groundCard"], p["ink"], level(material["borderOpacity"])) if hc else p["separator"]}
 
 
@@ -857,20 +1234,22 @@ def sheet_colours(tokens):
     def ink(amount, colour="currentColor"):
         return f"color-mix(in srgb, {colour} {amount if isinstance(amount, str) else percent(amount)}, transparent)"
 
-    line = "var(--accent-bg-color, currentColor)"
+    line = "var(--accent-bg-color, @grassfield_accent_line)"
     shadow = value(tokens["color"]["light"]["shadow"])
     return {"offTrack": ink(value(control["toggleOffTrackOpacity"])), "offFill": ink(value(material["fillOpacityLight"])),
             "offEdge": ink("var(--grassfield-off-edge)"), "knobOffEdge": "@grassfield_knob_off_edge",
             "knobOnEdge": "var(--grassfield-knob-on-edge, @grassfield_knob_on_edge)", "onLine": "var(--grassfield-on-line, var(--grassfield-on-more, transparent))",
             "hover": ink(value(material["hoverOpacity"])), "pressed": ink(value(control["pressedOpacity"])),
             "hoverOn": ink(value(material["hoverOpacity"]), "@window_fg_color"), "pressedOn": ink(value(control["pressedOpacity"]), "@window_fg_color"),
-            "on": None, "around": " color: inherit;",
+            # libadwaita gives the variable, white over a picture; an application of GTK 4 alone, and without the theme, has none.
+            "on": "var(--accent-bg-color, @grassfield_on)", "around": " color: inherit;",
             "knob": value(tokens["color"]["light"]["knob"]), "knobPressed": value(tokens["color"]["light"]["knobPressed"]),
             "knobShadow": with_alpha(shadow, value(control["knobShadowOpacity"])),
             "knobLine": ink("var(--grassfield-edge)", shadow), "knobHover": with_alpha(shadow, value(material["borderOpacity"])),
-            "line": None, "track": f"color-mix(in srgb, {line} var(--grassfield-track), transparent)",
+            "line": line, "track": f"color-mix(in srgb, {line} var(--grassfield-track), transparent)",
             "stop": ink(value(control["sliderStopOpacity"])),
             "thumb": ink("var(--grassfield-thumb)"), "thumbPressed": ink(value(control["scrollbarPressedOpacity"])),
+            "idle": "@grassfield_idle", "idleTrack": "color-mix(in srgb, @grassfield_idle var(--grassfield-track), transparent)",
             "tip": "@popover_bg_color", "tipText": "@popover_fg_color", "tipEdge": ink("var(--grassfield-edge)", "@popover_fg_color")}
 
 
@@ -881,7 +1260,7 @@ def percent(x):
 def controls_css(version, tokens, c, mark):
     """The shapes of Grassfield.Ui's controls on GTK's nodes (docs/design-system.md sections 12.7 and 12.22): the switch, the check
     box and the radio button, the slider, the progress and level bars (the horizon line), the scroll bar and the tooltip. `version`
-    is 3 or 4 (`c` from control_colours) or "sheet" (sheet_colours: a colour that is None is left to the toolkit); mark(name) is the
+    is 3 or 4 (`c` from control_colours) or "sheet" (sheet_colours); mark(name) is the
     image of a check box's mark.
 
     GTK gives a switch's knob half of the inside of its track: the knob (control.toggleKnobWidth) is wider than that half, so it goes
@@ -933,6 +1312,10 @@ def controls_css(version, tokens, c, mark):
     scroll, tip = f"scrollbar{OWN}", f"tooltip{OWN}"
     on_edge = f"inset 0 0 0 {line}px {c['onLine']}" if c["onLine"] else "none"
     around = c.get("around", "")
+    # Over a picture what is on keeps its fill: a neutral one would not show on every picture.
+    lit = c["on"]
+    osd_on = "".join(f"{OSD} {switch}:checked:backdrop, {check_boxes(version, state, where=OSD + ' ', in_cells=False)} {{ background-color: {lit}; }}\n"
+                     for state in (":checked:backdrop", ":indeterminate:backdrop"))
     out = f"""
 /* The shapes of the controls (docs/design-system.md sections 12.7 and 12.22; Grassfield.Ui) */
 {switch} {{
@@ -994,7 +1377,13 @@ def controls_css(version, tokens, c, mark):
 {level}.vertical block.empty {{ min-width: {thin}px; margin-left: {(thick - thin) // 2}px; margin-right: {(thick - thin) // 2}px; }}
 {level} block.empty {{ border-radius: {num(thin / 2)}px;{paint(c['track'])} }}
 {switch}:disabled, {scale}:disabled, {progress}:disabled, {level}:disabled {{ {dim} }}
-{scroll}, {scroll} trough, scrolledwindow junction{OWN} {{ margin: 0; padding: 0; border: none; background: none; box-shadow: none; outline: none; opacity: 1; }}
+/* The accent is for the window that has the keyboard (Appearance.accentShown): behind it, what is on turns neutral */
+{switch}:checked:backdrop {{ background-color: {c['idle']}; }}
+{switch}:checked:backdrop slider {{ {knob(c['onLine'])} }}
+{every(':checked:backdrop')}, {every(':indeterminate:backdrop')} {{{around}{paint(c['offFill'])} background-clip: padding-box; border-color: {c['offEdge']}; }}
+{scale}:backdrop trough, {scale}:backdrop fill {{ background-color: {c['idleTrack']}; }}
+{scale}:backdrop highlight {{ background-color: {c['idle']}; }}
+{osd_on}{scroll}, {scroll} trough, scrolledwindow junction{OWN} {{ margin: 0; padding: 0; border: none; background: none; box-shadow: none; outline: none; opacity: 1; }}
 {scroll} slider {{
   min-width: {bar}px; min-height: {bar}px; margin: 0; border: {lane}px solid transparent; border-radius: {bar // 2 + lane}px;
   background-clip: padding-box;{paint(c['thumb'])} outline: none;
@@ -1029,6 +1418,7 @@ def controls_css(version, tokens, c, mark):
 checkbutton{OWN} {{ border-spacing: {get('checkBoxGap')}px; }}
 """
     if version == "sheet":
+        out += f"{scale} highlight, {progress} progress {{{paint(c['line'])} }}\n"
         # The ink over what is on is the window's, not the mark's; a tree's cell has no parent to take a colour from.
         over_on = {state: f"{switch}:checked{state}, {every(f':checked{state}')}, {every(f':indeterminate{state}')}" for state in (":hover", ":active")}
         out += f"{over_on[':hover']} {{ background-image: image({c['hoverOn']}); }}\n{over_on[':active']} {{ background-image: image({c['pressedOn']}); }}\n"
@@ -1045,15 +1435,45 @@ SCALE_ROOM = 3
 ADW_BAR_PADDING = f"var(--grassfield-bar-padding, {(GTK_BAR_HEIGHT - GTK_BUTTON_HEIGHT) // 2}px)"
 
 
-def sheet_hints_css(tokens, p):
-    """What a GTK 4 theme tells the libadwaita sheet, which lies over every GTK 4 application (user priority): the marks and the knob's
-    edge that go with this theme's own fill. An application of libadwaita does not read the theme, and the sheet falls back on those of
-    the accent."""
+def from_theme(name, colour):
+    """A colour or an image of the sheet: what the application's own GTK 4 theme gives under that name, else `colour`. The theme follows
+    its name and the sheet the appearance the application asks for: the two differ in an application that forces one of them, whose text
+    in the theme's ink would stand on the sheet's other ground."""
+    return f"var(--theme-{name.removeprefix('grassfield_').replace('_', '-')}, {colour})"
+
+
+# The names of libadwaita's among them.
+SHEET_ASKS = ("accent_color", "window_bg_color", "window_fg_color", "card_bg_color", "popover_bg_color", "popover_fg_color", "destructive_color",
+              "error_color", "warning_color", "success_color", "grassfield_accent_line", "grassfield_knob_off_edge", "grassfield_knob_on_edge")
+
+
+def theme_gives(tokens, p, hc):
+    """{name: value} of all the sheet may ask the theme for (from_theme): the sheet's named colours, the capsule and the marks."""
+    disc = {"close": ("capsuleClose", "capsuleClosePressed")}
+    capsule = {}
+    for kind in BUTTONS:
+        for name, key in zip(("disc", "pressed"), disc.get(kind, ("capsuleAccent", "capsuleAccentPressed"))):
+            capsule[f"{kind}-{name}"] = p[key]
+        capsule.update({f"{kind}-{state}": symbol_image(4, tokens, p, kind, state) for state in ("rest", "backdrop", "hover")})
+    marks = {f"{name}-{role}": mark_image(4, tokens, name, p[key]) for name in MARKS for role, key in MARK_ROLES.items() if (name, role) != ("dot", "menu")}
+    named = libadwaita_colours({**p, **sheet_knob(tokens, p)})
+    surfaces = {k: v for k, v in surface_colours(tokens, p, hc).items() if k not in ("bar", "fieldText", "doneInk", "warnInk")}
+    return {**{k: named[k] for k in SHEET_ASKS}, **surfaces, "focusRing": p["focusRing"], "link": p["link"],
+            **{key: p[key] for key in ("capsuleFill", "capsuleEdge", "capsuleHoverFill", "capsuleHoverEdge", "capsulePressedFill")}, **capsule, **marks}
+
+
+def sheet_hints_css(tokens, p, hc):
+    """What a GTK 4 theme tells the libadwaita sheet, which lies over every GTK 4 application (user priority): its colours and images
+    (from_theme), and the marks and the knob's edge that go with its own fill. An application of libadwaita does not read the theme, and
+    the sheet falls back on those of the accent."""
     marks = "".join(f" --grassfield-{name}: {mark_image(4, tokens, name, p['selectionText'])};" for name in MARKS)
     edge = p["selectionText"] if knob_outlined(tokens, p["knob"], p["selection"]) else "transparent"
+    given = "".join(f"  {from_theme(name, '')[4:-3]}: {colour};\n" for name, colour in theme_gives(tokens, p, hc).items())
     return f"""
-/* For the sheet over the applications of GTK 4 (libadwaita.css): what goes with this theme's fill */
-:root {{{marks} --grassfield-knob-on-edge: {edge}; --grassfield-bar-padding: 0px; }}
+/* For the sheet over the applications of GTK 4 (libadwaita.css): this theme's colours, and what goes with its fill */
+:root {{
+{given}}}
+:root {{{marks} --grassfield-knob-on-edge: {edge}; --grassfield-bar-padding: 0px; --grassfield-field-line: 0px; }}
 {ROW}, {cells(':selected:not(:backdrop)')} {{ --grassfield-on-line: {p['selectionText']}; --grassfield-cell-ink: {p['selectionText']}; }}
 """
 
@@ -1073,12 +1493,123 @@ def lines_elsewhere_css(tokens, p, over, hc):
                      (f"{OSD} ", over["ink"], with_alpha(over["ink"], value(tokens["material"]["disabledOpacity"])))])
 
 
+def leftovers_css(version, tokens, p, c):
+    """What GTK draws in an accent of its own (its blue, its green where something may be dropped) or on a grey of its own, here and
+    there: nothing of it is left in a Grassfield theme but a colour well's rings and the colours an application gives."""
+    line, soft = p["accentLine"], c["soft"]
+    chip, wide = value(tokens["radius"]["control"]), value(tokens["window"]["activeLineHeight"])
+    band = with_alpha(p["highlight"], value(tokens["files"]["rubberBandOpacity"]))
+    child = " " if version == 3 else " > "
+    drop = f"inset 0 0 0 {wide}px {line}"
+    dot = "-gtk-gradient(radial, center center, 0, center center, 0.5, to({0}), to(transparent))" if version == 3 else "radial-gradient(farthest-side, {0} 96%, transparent)"
+    bands = (".rubberband, rubberband, .content-view rubberband, .content-view .rubberband, treeview.view rubberband, flowbox rubberband" if version == 3 else
+             "rubberband, .content-view > rubberband, columnview.view > rubberband, treeview.view > rubberband, gridview > rubberband, flowbox > rubberband")
+    rows = "placessidebar row" if version == 3 else "placessidebar .navigation-sidebar > row"
+    switcher = ".stack-switcher" if version == 3 else "stackswitcher"
+    out = f"""
+/* What GTK draws in its own blue, green or grey elsewhere */
+{bands} {{ border-color: {line}; background-color: {band}; }}
+:not(decoration):not(window):drop(active), :not(decoration):not(window):drop(active):focus{"" if version == 3 else ", :not(decoration):not(window):drop(active):focus-within"} {{ border-color: {line}; box-shadow: {drop}; caret-color: {line}; }}
+entry:drop(active), entry:drop(active):focus{"" if version == 3 else ", entry:drop(active):focus-within"}, spinbutton:drop(active):not(.vertical) {{ border-color: {line}; box-shadow: inset 0 0 0 1px {line}; }}
+{rows}:drop(active):not(:disabled) {{ color: {c['ink']}; box-shadow: {drop}; }}
+{rows}:drop(active):not(:disabled):selected {{ color: {p['selectionText']}; background-color: {p['selection']}; }}
+{rows}.sidebar-placeholder-row {{ background-image: image({line}); }}
+{rows}.sidebar-new-bookmark-row {{ color: {p['accentInk']}; }}
+stacksidebar row.needs-attention > label, {switcher} > button.needs-attention > label, {switcher} > button.needs-attention > image {{
+  background-image: {dot.format(line)};
+}}
+from {{ background-image: {dot.format(line).replace('96%', '0%').replace('0.5, to', '0.01, to')}; }}
+to {{ background-image: {dot.format(line).replace('96%', '95%')}; }}
+treeview.view acceleditor > label{"" if version == 3 else ", columnview.view acceleditor > label"} {{ color: {p['highlightText']}; background-color: {p['highlight']}; }}
+treeview entry, treeview entry.flat {{ background-color: {p['groundView']}; border-color: {line}; }}
+{"treeview entry:focus, treeview entry.flat:focus" if version == 3 else "treeview entry:focus-within, treeview entry.flat:focus-within"} {{ background-color: {p['groundView']}; border-color: {line}; }}
+{"entry image, spinbutton:not(.vertical) image" if version == 3 else "entry > image, spinbutton:not(.vertical) > image"} {{ color: {soft}; }}
+{"entry image:active, spinbutton:not(.vertical) image:active" if version == 3 else "entry > image:active, spinbutton:not(.vertical) > image:active"} {{ color: {c['ink']}; }}
+.keycap{", .keycap:backdrop" if version == 3 else ""} {{ color: {c['ink']}; background-color: {p['groundCard']}; border-color: {c['separator']}; border-radius: {chip}px; box-shadow: inset 0 -{wide}px {c['separator']}; }}
+.content-view{", .content-view:backdrop" if version == 3 else ""} {{ background-color: {p['groundView']}; }}
+.content-view .tile:selected, .content-view .tile:active {{ background-color: {p['selection']}; }}
+{"assistant .sidebar, assistant .sidebar:backdrop" if version == 3 else "window.assistant .sidebar"} {{ background-color: {p['groundSidebar']}; }}
+{"assistant .sidebar label.highlight" if version == 3 else "window.assistant .sidebar > label.highlight"} {{ color: {p['selectionText']}; background-color: {p['selection']}; }}
+popover.emoji-picker {".emoji :hover" if version == 3 else "emoji:focus, popover.emoji-picker emoji:hover, emoji-completion-row:focus, emoji-completion-row:hover"} {{ background: {c['hover']}; }}
+"""
+    if version == 3:
+        after = (" + button", " + entry", " + spinbutton:not(.vertical)", " + combobox > box > button.combo")
+        for state, colour in ((":focus", p["focus"]), (":focus.error", c["bad"]), (":focus.warning", c["doubt"]), (":drop(active)", line)):
+            fields = [f"{kind}{state}" for kind in ("entry", "spinbutton:not(.vertical)")]
+            out += f"{', '.join(f'.linked{OWN}:not(.vertical) > {field}{then}' for field in fields for then in after)} {{ border-left-color: {colour}; }}\n"
+            out += f"{', '.join(f'.linked.vertical{OWN} > {field}{then}' for field in fields for then in after)} {{ border-top-color: {colour}; }}\n"
+        tag = "border: none; background-image: none;"
+        out += f""".entry-tag, :backdrop .entry-tag {{ color: {c['ink']}; background-color: {c['fill']}; {tag} }}
+.entry-tag:hover, :not(:backdrop) .entry-tag.button:hover {{ color: {c['ink']}; background-color: {c['hover']}; {tag} }}
+:not(:backdrop) .entry-tag.button:active {{ background-color: {c['pressed']}; }}
+infobar.info *:link, infobar.question *:link, infobar.warning *:link, infobar.error *:link {{ color: {p['link']}; }}
+messagedialog .titlebar {{ background-color: {p['groundWindow']}; background-image: none; }}
+* {{ -GtkTextView-error-underline-color: {c['bad']}; -gtk-secondary-caret-color: {line}; }}
+"""
+    else:
+        out += f"""window.dialog.message .titlebar {{ background-color: {p['groundWindow']}; background-image: none; }}
+editablelabel > stack > text {{ background-color: {p['groundView']}; border-color: {line}; }}
+filechooser gridview child:hover {{ background-color: {c['hover']}; }}
+filechooser gridview child:active {{ background-color: {c['pressed']}; }}
+filechooser gridview child:selected, filechooser gridview child:selected:hover, filechooser gridview child:selected:active {{ color: {p['selectionText']}; background-color: {p['selection']}; }}
+filechooser gridview child:selected:backdrop {{ color: {c['ink']}; background-color: {p['inactiveSelection']}; }}
+preedit.spelling-error, entry > text > preedit.spelling-error, spinbutton:not(.vertical) > text > preedit.spelling-error, spinbutton.vertical > text > text > preedit.spelling-error {{ text-decoration-color: {c['bad']}; }}
+preedit.compose-error, entry > text > preedit.compose-error, spinbutton:not(.vertical) > text > preedit.compose-error, spinbutton.vertical > text > text > preedit.compose-error {{ text-decoration-color: {c['bad']}; }}
+"""
+    return out
+
+
+def menu_boxes(version, state=""):
+    """The check boxes and radio buttons of a menu's rows in a state."""
+    rows = (f"menu{OWN} menuitem", f".menu{OWN} menuitem", f".context-menu{OWN} menuitem", f"popover{OWN} modelbutton") if version == 3 else (f"popover.menu{OWN} modelbutton",)
+    return [(row, f"{node}{state}") for row in rows for node in ("check", "radio")]
+
+
+def marks_css(version, tokens, p):
+    """The marks in the text colour: of a box that is on in a window that is not active, and of a menu, where the chosen row wears the
+    check alone, without a box (MenuItem.qml), and in the highlighted row's text colour."""
+    def image(name, role):
+        if version == 3:
+            return mark_image(3, tokens, f"{name}-{role}", None)
+        mark = mark_image(4, tokens, name, p[MARK_ROLES[role]])
+        return from_theme(f"{name}-{role}", mark) if version == "sheet" else mark
+
+    box = value(tokens["control"]["checkBoxSize"])
+    off = value(tokens["material"]["disabledOpacity"])
+    boxes = functools.partial(check_boxes, version)
+
+    def listed(found, hover=""):
+        return ", ".join(f"{row}{hover} {node}" for row, node in found)
+
+    lit = (":hover",) if version == 3 else (":hover", ":selected")
+    size = f" -gtk-icon-size: {box}px;" if version != 3 else " -gtk-icon-shadow: none;"
+    return f"""{boxes(':checked:backdrop', ('check',))} {{ -gtk-icon-source: {image('checkmark', 'ink')}; }}
+{boxes(':indeterminate:backdrop')} {{ -gtk-icon-source: {image('minus', 'ink')}; }}
+{boxes(':checked:backdrop', ('radio',))} {{ -gtk-icon-source: {image('dot', 'ink')}; }}
+/* A menu's row: the check alone */
+{listed(menu_boxes(version))} {{
+  min-width: {box}px; min-height: {box}px; padding: 0; border: none; background: none; box-shadow: none; color: inherit; -gtk-icon-source: none;{size}
+}}
+{listed(menu_boxes(version, ':checked'))} {{ -gtk-icon-source: {image('checkmark', 'ink')}; }}
+{listed(menu_boxes(version, ':indeterminate'))} {{ -gtk-icon-source: {image('minus', 'ink')}; }}
+{', '.join(listed(menu_boxes(version, ':checked'), hover) for hover in lit)} {{ -gtk-icon-source: {image('checkmark', 'menu')}; }}
+{', '.join(listed(menu_boxes(version, ':indeterminate'), hover) for hover in lit)} {{ -gtk-icon-source: {image('minus', 'menu')}; }}
+{listed(menu_boxes(version, ':disabled'))} {{ {f'opacity: {off};' if version == 3 else f'filter: opacity({off});'} }}
+"""
+
+
 def theme_controls_css(version, tokens, p, over, hc):
     """controls_css for a theme, then what the line and what is off look like on a selected row and over a picture (`over`: the dark
     appearance's palette)."""
     c, o = control_colours(tokens, p, hc), control_colours(tokens, over, hc)
     out = controls_css(version, tokens, c, lambda name: mark_image(3, tokens, name, c["mark"]) if version == 3 else f"var(--grassfield-{name})")
-    out += line_css([("", c["line"], None)]) + lines_elsewhere_css(tokens, p, over, hc)
+    # GTK 3's line has its colour before the rules of a window that is not active, which take it back.
+    out = line_css([("", c["line"], None)]) + out + marks_css(version, tokens, p) + lines_elsewhere_css(tokens, p, over, hc)
+    on = {state: ", ".join(check_boxes(version, f":{state}:backdrop", (node,), OSD + " ", False) for node in nodes)
+          for state, nodes in (("checked", ("check",)), ("indeterminate", ("check", "radio")))}
+    mark = (lambda name: mark_image(3, tokens, name, None)) if version == 3 else (lambda name: f"var(--grassfield-{name})")
+    out += (f"{on['checked']} {{ -gtk-icon-source: {mark('checkmark')}; }}\n{on['indeterminate']} {{ -gtk-icon-source: {mark('minus')}; }}\n"
+            f"{check_boxes(version, ':checked:backdrop', ('radio',), OSD + ' ', False)} {{ -gtk-icon-source: {mark('dot')}; }}\n")
     row, line, edge = ROW, p["selectionText"], value(tokens["control"]["borderWidth"])
     if version != 3:
         out += f"{KNOB_FOCUS} {{ outline-color: {p['focusRing']}; }}\n"
@@ -1107,7 +1638,7 @@ def gtk3_grounds(p):
 list:backdrop {{ background-color: {gv}; }}
 popover.background, menu, .menu, .context-menu {{ background-color: {p["groundCard"]}; }}
 popover.background:backdrop, menu:backdrop, .menu:backdrop, .context-menu:backdrop {{ background-color: {p["groundCard"]}; }}
-stacksidebar list, stacksidebar row, .sidebar, .sidebar:backdrop, placessidebar list {{ background-color: {p["groundSidebar"]}; }}
+stacksidebar list, .sidebar, .sidebar:backdrop, placessidebar list {{ background-color: {p["groundSidebar"]}; }}
 headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar):backdrop {{
   background-color: {gt};
   background-image: none;
@@ -1117,10 +1648,12 @@ headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar
 
 def gtk3_css(name, dark, hc, p, tokens):
     line, s, st, link = p["accentLine"], p["selection"], p["selectionText"], p["link"]
-    hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
+    hl, hlt = p["highlight"], p["highlightText"]
     # Increase Contrast keeps the Grassfield grounds (UI audit of 2026-12-12, A2: the -hc themes fell back to HighContrast's greys,
-    # while the Grassfield apps keep their grounds and strengthen their edges); GTK's high-contrast drawing of the widgets stays.
-    plain = gtk3_grounds(p) + ("" if hc else widgets_css(3, p)) + theme_controls_css(3, tokens, p, palette(tokens, name, True), hc)
+    # while the Grassfield apps keep their grounds and strengthen their edges) and, since 2027-01-02, the widgets too.
+    c = surface_colours(tokens, p, hc)
+    plain = (gtk3_grounds(p) + widgets_css(3, tokens, p, c) + surfaces_css(3, tokens, c) + leftovers_css(3, tokens, p, c)
+             + theme_controls_css(3, tokens, p, palette(tokens, name, True), hc))
     # A window that is not active selects in the inactive selection colour (R-4.1.8), with Increase Contrast too, as the apps do.
     inactive, inactive_text = p["inactiveSelection"], p["ink"]
     return header(name, dark, hc, 3) + f"""@import url("{GTK3_IMPORT[dark, hc]}");
@@ -1129,6 +1662,11 @@ def gtk3_css(name, dark, hc, p, tokens):
 @define-color theme_selected_fg_color {st};
 @define-color theme_unfocused_selected_bg_color {inactive};
 @define-color theme_unfocused_selected_fg_color {inactive_text};
+@define-color placeholder_text_color {p["placeholder"]};
+
+/* A window that is not active: its text stays as it is, its title bar and its accent say it (R-4.1.8) */
+.background:backdrop, .view:backdrop, iconview:backdrop, .view text:backdrop, textview text:backdrop, list:backdrop, placessidebar row:backdrop,
+treeview.view:backdrop, .inline-toolbar toolbutton > button:backdrop {{ color: {p["ink"]}; }}
 
 /* Selected rows and cells */
 *:selected, *:selected:focus, .view:selected, .view:selected:focus, iconview:selected, treeview.view:selected, treeview.view:selected:focus, row:selected, row.activatable:selected:hover, row.activatable:selected.has-open-popup,
@@ -1136,8 +1674,8 @@ flowboxchild:selected, calendar:selected {{
   background-color: {s};
   color: {st};
 }}
-*:selected:backdrop, .view:selected:backdrop, row:selected:backdrop, treeview.view:selected:backdrop, iconview:selected:backdrop,
-flowboxchild:selected:backdrop {{
+*:selected:backdrop, .view:selected:backdrop, row:selected:backdrop, row.activatable:selected:backdrop, treeview.view:selected:backdrop,
+iconview:selected:backdrop, flowboxchild:selected:backdrop {{
   background-color: {inactive};
   color: {inactive_text};
 }}
@@ -1149,18 +1687,6 @@ textview text selection, entry selection, label selection, spinbutton selection 
   color: {hlt};
 }}
 
-/* Default and suggested actions */
-button.suggested-action, button.suggested-action:backdrop, button.suggested-action:checked {{
-  color: {st};
-  background-color: {s};
-  background-image: none;
-  border-color: {sb};
-  text-shadow: none;
-  -gtk-icon-shadow: none;
-}}
-button.suggested-action:hover {{ background-color: {p["selectionHover"]}; background-image: none; }}
-button.suggested-action:active, button.suggested-action:checked:hover {{ background-color: {p["selectionActive"]}; background-image: none; }}
-
 /* Checked boxes, radios and switches */
 check:checked, check:indeterminate, radio:checked, radio:indeterminate,
 check:checked:hover, check:indeterminate:hover, radio:checked:hover, radio:indeterminate:hover,
@@ -1169,15 +1695,15 @@ check:checked:backdrop, check:indeterminate:backdrop, radio:checked:backdrop, ra
   color: {st};
   background-color: {s};
   background-image: none;
-  border-color: {sb};
+  border-color: {s};
 }}
 switch:checked, switch:checked:hover, switch:checked:backdrop {{
   color: {st};
   background-color: {s};
   background-image: none;
-  border-color: {sb};
+  border-color: {s};
 }}
-switch:checked slider, switch:checked:hover slider, switch:checked:backdrop slider {{ border-color: {sb}; }}
+switch:checked slider, switch:checked:hover slider, switch:checked:backdrop slider {{ border-color: {s}; }}
 
 /* Progress bars, sliders and level bars */
 progressbar progress, progressbar progress:backdrop, scale highlight, scale highlight:backdrop, scale fill,
@@ -1195,12 +1721,6 @@ entry:focus, spinbutton:not(.vertical):focus, spinbutton.vertical entry:focus, c
   box-shadow: none;
 }}
 {focus_css(3, p)}
-/* Selected tabs */
-notebook > header.top > tabs > tab:checked {{ box-shadow: inset 0 -{w}px {line}; }}
-notebook > header.bottom > tabs > tab:checked {{ box-shadow: inset 0 {w}px {line}; }}
-notebook > header.left > tabs > tab:checked {{ box-shadow: inset -{w}px 0 {line}; }}
-notebook > header.right > tabs > tab:checked {{ box-shadow: inset {w}px 0 {line}; }}
-
 /* Menu items under the pointer (docs/design-system.md section 12.6) */
 menu menuitem:hover, .menu menuitem:hover, .context-menu menuitem:hover {{
   color: {hlt};
@@ -1218,9 +1738,14 @@ button:active:link, button:link > label:active, *:link:backdrop, button:backdrop
 """
 
 
+# A popover of GTK 4 but the two it lays over a touched text, which stay dark and see-through.
+POPOVER = "popover.background:not(.touch-selection):not(.magnifier) > {}"
+
+
 def gtk4_grounds(p):
     """The vegetal grounds of GTK 4's Default (not in the -hc themes): window, views and lists, popovers, header bars."""
     gw, gv, gt, ink = p["groundWindow"], p["groundView"], p["groundTitlebar"], p["ink"]
+    menus = POPOVER.format
     return f"""
 /* Grounds: the vegetal grounds (cahier des charges R-5.5.2) */
 @define-color window_bg_color {gw};
@@ -1232,19 +1757,23 @@ def gtk4_grounds(p):
 @define-color card_bg_color {p["groundCard"]};
 window.background, .background {{ color: {ink}; background-color: {gw}; }}
 .view, textview > text, iconview, listview, columnview, gridview, list, treeview.view {{ color: {ink}; background-color: {gv}; }}
-popover > contents, popover > arrow, popover.menu > contents {{ background-color: {p["groundCard"]}; }}
-headerbar, headerbar:backdrop {{ background-color: {gt}; background-image: none; }}
-.navigation-sidebar, stacksidebar, stacksidebar > scrolledwindow > viewport > list, .sidebar {{ background-color: {p["groundSidebar"]}; }}
+listview:backdrop, list:backdrop {{ background-color: {gv}; }}
+.sidebar list:backdrop, .sidebar listview.view:backdrop {{ background-color: transparent; }}
+popover > contents, popover > arrow, {menus("contents")}, {menus("arrow")}, popover.menu > arrow {{ background-color: {p["groundCard"]}; }}
+headerbar, headerbar:backdrop, .titlebar:not(headerbar), .titlebar:backdrop:not(headerbar) {{ background-color: {gt}; background-image: none; }}
+.navigation-sidebar, .navigation-sidebar:backdrop, stacksidebar, stacksidebar > scrolledwindow > viewport > list, stacksidebar > scrolledwindow > viewport > list:backdrop, .sidebar {{ background-color: {p["groundSidebar"]}; }}
 """
 
 
 def gtk4_css(name, dark, hc, p, tokens):
     line, s, st, link = p["accentLine"], p["selection"], p["selectionText"], p["link"]
-    hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
+    hl, hlt = p["highlight"], p["highlightText"]
     # Increase Contrast keeps the grounds (A2), and a window that is not active selects in inactiveSelection (R-4.1.8; UI audit of
     # 2026-12-12, A3: GTK 4 kept the accent in a window in the background, GTK 3, Qt and the Grassfield apps did not).
     over = palette(tokens, name, True)
-    plain = gtk4_grounds(p) + sheet_hints_css(tokens, p) + ("" if hc else widgets_css(4, p)) + theme_controls_css(4, tokens, p, over, hc)
+    c = surface_colours(tokens, p, hc)
+    plain = (gtk4_grounds(p) + sheet_hints_css(tokens, p, hc) + widgets_css(4, tokens, p, c) + surfaces_css(4, tokens, c) + leftovers_css(4, tokens, p, c)
+             + theme_controls_css(4, tokens, p, over, hc))
     inactive, inactive_text = p["inactiveSelection"], p["ink"]
     return header(name, dark, hc, 4) + f"""@import url("{GTK4_IMPORT[dark, hc]}");
 {plain}{capsule_css(4, hc, p, tokens)}
@@ -1255,7 +1784,7 @@ def gtk4_css(name, dark, hc, p, tokens):
 
 /* A window that is not active: its selection in inactiveSelection (R-4.1.8) */
 window:backdrop *:selected, window:backdrop row:selected, window:backdrop .view:selected, window:backdrop iconview:selected,
-window:backdrop gridview > child:selected, window:backdrop listview > row:selected,
+window:backdrop gridview > child:selected, window:backdrop listview > row:selected, window:backdrop listview:not(:focus-within) > row:selected,
 window:backdrop columnview > listview > row:selected, window:backdrop treeview.view:selected, window:backdrop columnview.view:selected,
 window:backdrop row.activatable:selected:hover, window:backdrop flowbox > flowboxchild:selected {{
   background-color: {inactive};
@@ -1264,7 +1793,7 @@ window:backdrop row.activatable:selected:hover, window:backdrop flowbox > flowbo
 
 /* Selected rows and cells */
 *:selected, row:selected, .view:selected, .view:selected:focus, textview > text:selected, iconview:selected,
-gridview > child:selected, listview > row:selected, columnview > listview > row:selected, flowbox > flowboxchild:selected,
+gridview > child:selected, listview > row:selected, listview:not(:focus-within) > row:selected, columnview > listview > row:selected, flowbox > flowboxchild:selected,
 treeview.view:selected, treeview.view:selected:focus, columnview.view:selected, columnview.view:selected:focus,
 row.activatable:selected:hover, row.activatable:selected.has-open-popup, calendar > grid > label.day-number:selected {{
   background-color: {s};
@@ -1280,18 +1809,6 @@ spinbutton:not(.vertical) > text > selection:focus-within, spinbutton.vertical >
   color: {hlt};
 }}
 
-/* Default and suggested actions */
-button.suggested-action, button.suggested-action:checked {{
-  color: {st};
-  background-color: {s};
-  background-image: none;
-  border-color: {sb};
-  box-shadow: none;
-}}
-button.suggested-action:hover {{ background-color: {p["selectionHover"]}; background-image: none; }}
-button.suggested-action:active, button.suggested-action:checked:hover {{ background-color: {p["selectionActive"]}; background-image: none; }}
-button.suggested-action.flat, button.suggested-action.flat:disabled {{ color: {p["accentInk"]}; }}
-
 /* Checked boxes, radios and switches */
 check:checked, check:indeterminate, radio:checked, radio:indeterminate,
 check:checked:hover, check:indeterminate:hover, radio:checked:hover, radio:indeterminate:hover,
@@ -1299,15 +1816,15 @@ check:checked:active, check:indeterminate:active, radio:checked:active, radio:in
   color: {st};
   background-color: {s};
   background-image: none;
-  border-color: {sb};
+  border-color: {s};
 }}
 switch:checked, switch:checked:hover {{
   color: {st};
   background-color: {s};
   background-image: none;
-  border-color: {sb};
+  border-color: {s};
 }}
-switch:checked > slider, row:selected switch > slider, row:selected switch > slider:checked {{ border-color: {sb}; }}
+switch:checked > slider, row:selected switch > slider, row:selected switch > slider:checked {{ border-color: {s}; }}
 
 /* Progress bars, sliders and level bars */
 progressbar > trough > progress, scale > trough > highlight, scale > trough > fill, levelbar > trough > block.filled,
@@ -1317,16 +1834,8 @@ entry > progress > trough > progress {{
   border-color: {line};
 }}
 {focus_css(4, p)}
-/* Selected tabs */
-notebook > header.top > tabs > tab:checked {{ box-shadow: inset 0 -{w}px {line}; }}
-notebook > header.bottom > tabs > tab:checked {{ box-shadow: inset 0 {w}px {line}; }}
-notebook > header.left > tabs > tab:checked {{ box-shadow: inset -{w}px 0 {line}; }}
-notebook > header.right > tabs > tab:checked {{ box-shadow: inset {w}px 0 {line}; }}
-
 /* Menu items under the pointer (docs/design-system.md section 12.6) */
 popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ color: {hlt}; background-color: {hl}; }}
-popover.menu modelbutton:hover check, popover.menu modelbutton:selected check {{ color: {hlt}; }}
-popover.menu radio:checked {{ color: {st}; }}
 
 /* Links: one blue in every accent */
 link, button.link, link:hover, button.link:hover, link:active, button.link:active {{ color: {link}; }}
@@ -1362,7 +1871,8 @@ SOFT_MARKS = ("tabbar tabbox > revealer > indicator", "tabbar tab indicator", "d
 
 def libadwaita_colours(p):
     """libadwaita's named colours (libadwaita 1.10: its CSS variables are made from them) for one appearance."""
-    return {"accent_bg_color": p["accent"], "accent_fg_color": p["accentText"], "accent_color": p["accentInk"],
+    return {"accent_bg_color": p["selection"], "accent_fg_color": p["selectionText"], "accent_color": p["accentInk"],
+            **status_colours(p),
             "window_bg_color": p["groundWindow"], "window_fg_color": p["ink"],
             "view_bg_color": p["groundView"], "view_fg_color": p["ink"],
             "headerbar_bg_color": p["groundTitlebar"], "headerbar_fg_color": p["ink"], "headerbar_backdrop_color": p["groundTitlebar"],
@@ -1373,14 +1883,14 @@ def libadwaita_colours(p):
             "popover_bg_color": p["groundCard"], "popover_fg_color": p["ink"],
             "dialog_bg_color": p["groundWindow"], "dialog_fg_color": p["ink"],
             "thumbnail_bg_color": p["groundView"], "thumbnail_fg_color": p["ink"],
-            "grassfield_inactive_selection": p["inactiveSelection"], "grassfield_accent_line": p["accentLine"],
+            "grassfield_accent_line": p["accentLine"],
             "grassfield_knob_off_edge": p["knobOffEdge"] or "transparent", "grassfield_knob_on_edge": p["knobOnEdge"] or "transparent"}
 
 
 def sheet_knob(tokens, p):
-    """The edges of a switch's knob in the sheet, where what is on is filled with the accent (control_colours: the selection)."""
+    """The edges of a switch's knob in the sheet, for both contrasts (control_colours)."""
     edge = with_alpha(value(tokens["color"]["light"]["materialBorder"]), value(tokens["control"]["offEdgeOpacity"]))
-    return {"knobOffEdge": None if p["dark"] else edge, "knobOnEdge": p["accentText"] if knob_outlined(tokens, p["knob"], p["accent"]) else None}
+    return {"knobOffEdge": None if p["dark"] else edge, "knobOnEdge": p["selectionText"] if knob_outlined(tokens, p["knob"], p["selection"]) else None}
 
 
 def sheet_controls_css(tokens, light, dark):
@@ -1391,9 +1901,9 @@ def sheet_controls_css(tokens, light, dark):
     def image(colour):
         return lambda name: f"var(--grassfield-{name}, {mark_image(4, tokens, name, colour)})"
 
-    def marks(colour, where=""):
+    def marks(colour, where="", also=""):
         nodes = (("check", ":checked", "checkmark"), ("check", ":indeterminate", "minus"), ("radio", ":indeterminate", "minus"), ("radio", ":checked", "dot"))
-        return "".join(f"{check_boxes('sheet', state, (node,), where)} {{ -gtk-icon-source: {image(colour)(name)}; }}\n"
+        return "".join(f"{check_boxes('sheet', state + also, (node,), where)} {{ -gtk-icon-source: {image(colour)(name)}; }}\n"
                        for node, state, name in nodes)
 
     def levels(name, thumb):
@@ -1403,8 +1913,141 @@ def sheet_controls_css(tokens, light, dark):
     more = "--grassfield-on-more: color-mix(in srgb, @window_fg_color var(--grassfield-edge), transparent);"
     return (f":root {{ {levels('value', 'scrollbarThumbOpacity')} }}\n"
             f"@media (prefers-contrast: more) {{ :root {{ {levels('increaseContrast', 'scrollbarPressedOpacity')} {more} }} }}"
-            f"{controls_css('sheet', tokens, sheet_colours(tokens), image(light['accentText']))}"
-            f"@media (prefers-color-scheme: dark) {{\n{marks(dark['accentText'])}}}\n{marks(light['ink'], '.osd ')}")
+            f"{controls_css('sheet', tokens, sheet_colours(tokens), image(light['selectionText']))}"
+            f"{marks_css('sheet', tokens, light)}"
+            f"@media (prefers-color-scheme: dark) {{\n{marks(dark['selectionText'])}{marks_css('sheet', tokens, dark)}}}\n"
+            f"{marks(light['ink'], '.osd ')}{marks(light['ink'], '.osd ', ':backdrop')}")
+
+
+def status_colours(p):
+    """What failed, warns, succeeded or destroys, as libadwaita names them: the fill with its text, and the text on the grounds."""
+    return {"destructive_bg_color": p["destructive"], "destructive_fg_color": p["destructiveText"], "destructive_color": p["danger"],
+            "error_bg_color": p["destructive"], "error_fg_color": p["destructiveText"], "error_color": p["danger"],
+            "warning_bg_color": p["warnFill"], "warning_fg_color": p["warnFillText"], "warning_color": p["warnInk"],
+            "success_bg_color": p["doneFill"], "success_fg_color": p["doneFillText"], "success_color": p["doneInk"]}
+
+
+# What is selected in libadwaita and in GTK 4: a row, a cell of a grid, what a tree draws itself.
+SELECTED = ("row:selected", "gridview > child:selected", "flowbox > flowboxchild:selected", "iconview:selected", "treeview.view:selected",
+            "columnview.view:selected")
+
+
+def sheet_widgets_css(tokens, p):
+    """The widgets of libadwaita and what it draws its own way, for the sheet. Its colours are the sheet's named ones, its own variables
+    where libadwaita has one: an application's widgets follow those, and a rule of the sheet outranks the application's own."""
+    control, radius, typo, store = tokens["control"], tokens["radius"], tokens["typography"], tokens["store"]
+    files, toolbar, spacing = tokens["files"], tokens["toolbar"], tokens["spacing"]
+    regular, title, heading = value(typo["menuWeight"]), value(typo["titleWeight"]), value(typo["headingWeight"])
+    corner, rows = p["radiusControl"], p["radiusHighlight"]
+    line, seg = value(control["borderWidth"]), value(control["segmentPillInset"])
+    soft = f"0 {value(control['knobShadowOffsetY'])}px {value(control['knobShadowBlur'])}px @grassfield_pillShadow"
+    alert = value(control["alertButtonHeight"])
+    tall, pill = value(files["tabHeight"]), value(files["tabPillInset"])
+    strip = (value(files["tabBarHeight"]) - tall) // 2
+    high, inset = value(toolbar["groupButton"]), value(toolbar["buttonInset"])
+    row = value(tokens["sidebar"]["rowHeight"])
+    active = ", ".join(s + ":not(:backdrop)" for s in SELECTED)
+    behind = ", ".join("window:backdrop " + s for s in SELECTED)
+    on = "@grassfield_onText"
+    menus = ("popover.menu list > row", "popover.menu listview > row")
+    # The rule above would round every corner of what is joined to its neighbour: these are square again.
+    joined = ("button", "entry", "spinbutton", "menubutton > button", "dropdown > button", "combobox > box > button", "fontbutton > button", "colorbutton > button")
+
+    def square(first, last, *corners):
+        sides = [f".linked:not(.vertical) > {kind.replace(' >', f'{first} >', 1) if ' >' in kind else kind + first}" for kind in joined]
+        return ", ".join([*sides, *last]) + " { " + " ".join(f"border-{c}-radius: 0;" for c in corners) + " }"
+
+    squares = "\n".join((
+        square(":not(:first-child):dir(ltr)", ["splitbutton > menubutton > button:dir(ltr):not(.pill):not(.circular)"], "top-left", "bottom-left"),
+        square(":not(:last-child):dir(ltr)", ["splitbutton > button:dir(ltr):not(.pill):not(.circular)"], "top-right", "bottom-right"),
+        square(":not(:first-child):dir(rtl)", ["splitbutton > menubutton > button:dir(rtl):not(.pill):not(.circular)"], "top-right", "bottom-right"),
+        square(":not(:last-child):dir(rtl)", ["splitbutton > button:dir(rtl):not(.pill):not(.circular)"], "top-left", "bottom-left"),
+        ".linked.vertical > button:not(:first-child), .linked.vertical > entry:not(:first-child) { border-top-left-radius: 0; border-top-right-radius: 0; }",
+        ".linked.vertical > button:not(:last-child), .linked.vertical > entry:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }",
+        "spinbutton > button:not(.pill):not(.circular) { border-radius: 0; }",
+        *(f"spinbutton{kind} > button:not(.pill):not(.circular){place} {{ border-radius: {shape}; }}" for kind, place, shape in
+          ((":not(.vertical)", ":dir(ltr):last-child", f"0 {corner}px {corner}px 0"), (":not(.vertical)", ":dir(rtl):last-child", f"{corner}px 0 0 {corner}px"),
+           (".vertical", ":first-child", f"{corner}px {corner}px 0 0"), (".vertical", ":last-child", f"0 0 {corner}px {corner}px")))))
+    return f"""button:not(.pill):not(.circular), entry, spinbutton, dropdown > button, splitbutton, splitbutton > button, menubutton > button:not(.pill):not(.circular) {{ border-radius: {corner}px; }}
+{squares}
+/* A field (FieldFrame.qml): its own ground, an edge in the light appearance and with Increase Contrast */
+entry:not(.flat), spinbutton:not(.flat) {{ background-color: @grassfield_field; }}
+entry.error:not(.flat), spinbutton.error:not(.flat) {{ box-shadow: inset 0 0 0 {FIELD_LINE} @grassfield_bad; }}
+entry.warning:not(.flat), spinbutton.warning:not(.flat) {{ box-shadow: inset 0 0 0 {FIELD_LINE} @grassfield_doubt; }}
+entry:not(.flat):not(.error):not(.warning):not(.success):not(:drop(active)), spinbutton:not(.flat):not(.error):not(.warning):not(:drop(active)) {{ box-shadow: inset 0 0 0 {FIELD_LINE} @grassfield_fieldEdge; }}
+row.spin spinbutton:not(.flat):not(.error):not(.warning):not(:drop(active)) {{ background: none; box-shadow: none; }}
+selection, text > selection:focus-within, label > selection {{ color: @grassfield_highlightText; background-color: @grassfield_highlight; }}
+/* What is secondary is still read (A2) */
+:root {{ --dim-opacity: {percent(value(tokens['opacity']['o70']))}; --disabled-opacity: {percent(value(tokens['material']['disabledOpacity']))}; --active-toggle-bg-color: @grassfield_pill; --active-toggle-fg-color: @window_fg_color; }}
+@media (prefers-contrast: more) {{ :root {{ --dim-opacity: 100%; }} }}
+/* The weights of the type scale (section 5): a button's label is the menu's, a title the title's */
+button, menubutton, splitbutton, toggle-group > toggle, button.font > box > box > label {{ font-weight: {regular}; }}
+.title-1, statuspage > scrolledwindow > viewport > box > clamp > box > box > .title {{ font-weight: {heading}; }}
+.title-2, .title-3, .title-4, .heading, listview > header, row.button .title, banner .title, sidebar:not(.page).empty statuspage > scrolledwindow > viewport > box > clamp > box > box > .title {{ font-weight: {title}; }}
+/* What is selected is filled, in the window that has the keyboard (SidebarRow.qml); what is in it takes its text colour */
+{active} {{
+  color: {on}; background-color: @grassfield_on; box-shadow: none; --accent-color: {on}; --error-color: {on}; --warning-color: {on}; --success-color: {on};
+  --dim-opacity: 100%; --grassfield-line: {on}; --grassfield-on-line: {on}; --grassfield-cell-ink: {on};
+}}
+row:selected:not(:backdrop) button.suggested-action {{ box-shadow: inset 0 0 0 {line}px {on}; }}
+row:selected:not(:backdrop) popover > contents {{
+  --accent-color: @accent_color; --error-color: @error_color; --warning-color: @warning_color; --success-color: @success_color;
+  --dim-opacity: {percent(value(tokens['opacity']['o70']))}; --grassfield-line: @grassfield_accent_line; --grassfield-on-line: var(--grassfield-on-more, transparent);
+}}
+{behind} {{ color: @window_fg_color; background-color: @grassfield_off; }}
+sidebar .navigation-sidebar > row > box {{ min-height: {row}px; padding-top: 0; padding-bottom: 0; }}
+/* Cards lie flat on the ground, as the groups of Settings */
+list.boxed-list, list.content, list.boxed-list-separate > row, .card {{ border-radius: {p['radiusGroup']}px; box-shadow: inset 0 0 0 {line}px @grassfield_edge; }}
+/* Menus: the row under the pointer, not the one that is chosen, which has its mark (section 12.6) */
+popover > contents {{ border-radius: {p['radiusPopover']}px; }}
+popover.menu > contents {{ border-radius: {p['radiusMenu']}px; padding: {p['menuPadding']}px; }}
+popover.menu modelbutton, {', '.join(menus)} {{ border-radius: {rows}px; min-height: {p['menuRow']}px; }}
+{', '.join(m + ':selected' for m in menus)} {{ color: inherit; background: none; }}
+popover.menu modelbutton:hover, popover.menu modelbutton:selected, {', '.join(f'{m}:hover, {m}:selected:hover' for m in menus)} {{ color: @grassfield_highlightText; background-color: @grassfield_highlight; box-shadow: none; }}
+/* Something is lost: the label says so, the button is a button (section 12.10) */
+button.destructive-action, menubutton.destructive-action > button, splitbutton.destructive-action > button, splitbutton.destructive-action > menubutton > button {{ color: @destructive_color; background-color: @grassfield_fill; }}
+button.destructive-action:hover, menubutton.destructive-action > button:hover {{ background-color: @grassfield_fill; background-image: image(@grassfield_hover); }}
+button.destructive-action:active, menubutton.destructive-action > button:active {{ background-color: @grassfield_fill; background-image: image(@grassfield_pressed); }}
+/* Behind the window that has the keyboard the default button is a button (Button.qml) */
+button.suggested-action:backdrop, row.button.suggested-action:backdrop {{ color: @window_fg_color; background-color: @grassfield_fill; }}
+/* A choice among a few: a raised pill in a track (SegmentedControl.qml) */
+toggle-group {{ ---group-padding: {seg}px; }}
+toggle-group:not(.round):not(.flat) {{ border-radius: {corner}px; background-color: @grassfield_fill; }}
+toggle-group:not(.round):not(.flat) > toggle {{ border-radius: {corner - seg}px; }}
+toggle-group:not(.flat):not(.osd) > toggle:checked {{ box-shadow: inset 0 0 0 {line}px @grassfield_pillEdge, {soft}; }}
+/* The views of a window, in its header bar: a group of the toolbar (ToolbarGroup.qml) */
+headerbar viewswitcher.wide {{
+  min-height: {high}px; margin: {(GTK_BUTTON_HEIGHT - high) // 2}px 0; border-spacing: 0; border-radius: {high // 2}px; background-color: @grassfield_capsule; box-shadow: inset 0 0 0 {line}px @grassfield_rim;
+}}
+headerbar viewswitcher.wide button.toggle {{ min-height: {high - 2 * inset}px; margin: {inset}px; border-radius: {high // 2 - inset}px; }}
+headerbar viewswitcher.wide button.toggle > stack > box.wide {{ padding-top: 0; padding-bottom: 0; }}
+headerbar viewswitcher.wide button.toggle:checked {{ background-color: @grassfield_pressed; }}
+headerbar toggle-group:not(.flat):not(.osd) {{
+  ---group-padding: {inset}px; margin: {(GTK_BUTTON_HEIGHT - high) // 2}px 0; border-radius: {high // 2}px; background-color: @grassfield_capsule; box-shadow: inset 0 0 0 {line}px @grassfield_rim;
+}}
+headerbar toggle-group:not(.flat):not(.osd) > toggle {{ min-height: {high - 2 * inset}px; padding-top: 0; padding-bottom: 0; border-radius: {high // 2 - inset}px; }}
+headerbar toggle-group:not(.flat):not(.osd) > toggle:checked {{ color: inherit; background-color: @grassfield_pressed; box-shadow: none; }}
+/* The tabs of a window: a capsule track, the current one a lighter pill (Files' TabBar.qml) */
+tabbar tabbox {{ min-height: {tall}px; margin: {strip}px {value(files['tabBarInset'])}px; padding: 0; border-radius: {tall // 2}px; background-color: @grassfield_track; }}
+tabbar tabbox > tabboxchild {{ border-radius: {tall // 2}px; }}
+tabbar tab, dnd tab {{ min-height: {tall - 2 * pill}px; margin: {pill}px; padding: 0 {spacing['xs']['value']}px; border-radius: {tall // 2 - pill}px; }}
+tabbar tab {{ color: @grassfield_ink; }}
+tabbar tab:hover {{ background-color: @grassfield_hover; box-shadow: none; }}
+tabbar tab:selected, tabbar tab:selected:hover, dnd tab {{ background-color: @grassfield_tab; box-shadow: inset 0 0 0 {line}px @grassfield_edge; }}
+tabbar tabbox.single-tab {{ background: none; }}
+tabbar tabbox.single-tab tab, tabbar tabbox.single-tab tab:hover {{ background: none; box-shadow: none; }}
+tabbar tabbox > separator {{ margin-top: {(tall - value(control['segmentDividerHeight'])) // 2}px; margin-bottom: {(tall - value(control['segmentDividerHeight'])) // 2}px; }}
+/* A message over the page or across it (the Store's NoticeBar.qml) */
+toast {{
+  color: @window_fg_color; background: @window_bg_color; border-radius: {value(store['noticeRadius'])}px; margin-bottom: {value(store['noticeBottom'])}px;
+  box-shadow: 0 0 0 {value(store['noticeRimWidth'])}px @grassfield_noticeRim, {soft};
+}}
+banner > revealer > widget, banner > revealer > widget:backdrop {{ color: @window_fg_color; background-color: @card_bg_color; box-shadow: inset 0 -{line}px @grassfield_separator; }}
+/* Alerts (AlertFrame.qml, AlertButtons.qml) */
+dialog.alert sheet, dialog.alert > sheet, window.dialog.message {{ border-radius: {p['radiusAlert']}px; }}
+window.messagedialog .response-area, dialog.alert .response-area {{ border-spacing: {value(control['alertButtonGap'])}px; }}
+window.messagedialog .response-area > button, dialog.alert .response-area > button {{ min-height: {alert}px; padding: 0 {value(control['pushPadding'])}px; border-radius: {alert // 2}px; }}
+"""
 
 
 def libadwaita_css(tokens, name):
@@ -1414,28 +2057,37 @@ def libadwaita_css(tokens, name):
     light, dark = ({**p, **sheet_knob(tokens, p)} for p in (palette(tokens, name, False), palette(tokens, name, True)))
 
     def colours(p, indent):
-        return "".join(f"{indent}@define-color {k} {v};\n" for k, v in libadwaita_colours(p).items())
+        named = {**libadwaita_colours(p), **{f"grassfield_{k}": v for k, v in surface_colours(tokens, p).items()}}
+        return "".join(f"{indent}@define-color {k} {v};\n" for k, v in named.items())
+
+    def stronger(p):
+        """What Increase Contrast changes among the sheet's own colours."""
+        plain, more = surface_colours(tokens, p), surface_colours(tokens, p, True)
+        return "".join(f"  @define-color grassfield_{k} {v};\n" for k, v in more.items() if v != plain[k])
 
     def capsule_rules(p, indent):
         lines = []
+        of = lambda key: from_theme(key, p[key])  # noqa: E731
         for k in BUTTONS:
-            disc = p["capsuleClose"] if k == "close" else p["capsuleAccent"]
-            pressed = p["capsuleClosePressed"] if k == "close" else p["capsuleAccentPressed"]
-            img = lambda state: symbol_image(4, tokens, p, k, state)  # noqa: E731
+            disc = from_theme(f"{k}-disc", p["capsuleClose"] if k == "close" else p["capsuleAccent"])
+            pressed = from_theme(f"{k}-pressed", p["capsuleClosePressed"] if k == "close" else p["capsuleAccentPressed"])
+            img = lambda state: from_theme(f"{k}-{state}", symbol_image(4, tokens, p, k, state))  # noqa: E731
             sel = f"windowcontrols > button.{k}"
             lines += [f"{sel} {{ background-image: {img('rest')}; }}",
                       f"{sel}:backdrop {{ background-image: {img('backdrop')}; }}",
                       f"{sel}:hover, {sel}:hover:backdrop {{ background-color: {disc}; background-image: {img('hover')}; }}",
                       f"{sel}:active {{ background-color: {pressed}; background-image: {img('hover')}; }}"]
-        lines += [f"windowcontrols {{ background-color: {p['capsuleFill']}; box-shadow: inset 0 0 0 1px {p['capsuleEdge']}; }}",
-                  f"windowcontrols:hover {{ background-color: {p['capsuleHoverFill']}; "
-                  f"box-shadow: inset 0 0 0 1px {p['capsuleHoverEdge']}; }}",
-                  f"windowcontrols:hover:active {{ background-color: {p['capsulePressedFill']}; }}",
-                  f"{FOCUSED}, {', '.join(FOCUS_ELSEWHERE)} {{ outline-color: {p['focusRing']}; }}",
-                  f"link, button.link, link:visited, button.link:visited {{ color: {p['link']}; }}"]
+        lines += [f"windowcontrols {{ background-color: {of('capsuleFill')}; box-shadow: inset 0 0 0 1px {of('capsuleEdge')}; }}",
+                  f"windowcontrols:hover {{ background-color: {of('capsuleHoverFill')}; box-shadow: inset 0 0 0 1px {of('capsuleHoverEdge')}; }}",
+                  f"windowcontrols:hover:active {{ background-color: {of('capsulePressedFill')}; }}",
+                  f"{FOCUSED}, {', '.join(FOCUS_ELSEWHERE)} {{ outline-color: {of('focusRing')}; }}",
+                  f"link, button.link, link:visited, button.link:visited {{ color: {of('link')}; }}"]
         return "".join(indent + line + "\n" for line in lines)
 
     p = light
+    rules = (sheet_widgets_css(tokens, light) + surfaces_css("sheet", tokens, {k: f"@grassfield_{k}" for k in surface_colours(tokens, light)})
+             + sheet_controls_css(tokens, light, dark))
+    rules = re.sub(r"@(\w+_\w+)", lambda found: from_theme(found[1], found[0]), rules)
     h, b, pad, gap, radius, glyph, inset = (p["capsuleHeight"], p["capsuleButton"], p["capsulePadding"], p["capsuleGap"],
                                             p["capsuleRadius"], p["capsuleGlyph"], p["capsuleInset"])
     margin = (GTK_BAR_HEIGHT - h) // 2
@@ -1444,31 +2096,21 @@ def libadwaita_css(tokens, name):
             f"   Grassfield session runs (packaging/bin/grassfield-portal-config, apps/portal-settings). */\n"
             f"{colours(light, '')}"
             f"@media (prefers-color-scheme: dark) {{\n{colours(dark, '  ')}}}\n"
+            f"@media (prefers-contrast: more) {{\n{stronger(light)}}}\n"
+            f"@media (prefers-contrast: more) and (prefers-color-scheme: dark) {{\n{stronger(dark)}}}\n"
             f":root {{ --window-radius: {p['radiusWindow']}px; }}\n"
             f"/* The accent as text: libadwaita 1.6 and later derive it from the accent's fill and read no accent_color */\n"
-            f":root {{ --accent-color: @accent_color; }}\n"
+            f":root {{ --accent-color: @accent_color; --destructive-color: @destructive_color; --error-color: @error_color; --warning-color: @warning_color; "
+            f"--success-color: @success_color; }}\n"
             f"/* The horizon line, where libadwaita draws a thin mark in the accent's fill; its own colours over a picture or for an\n"
             f"   error stay */\n"
-            f":root {{ --grassfield-line: @grassfield_accent_line; }}\n"
+            f":root {{ --grassfield-line: {from_theme('grassfield_accent_line', '@grassfield_accent_line')}; }}\n"
             f"{', '.join(OWN_FILLS)} {{ --grassfield-line: var(--accent-bg-color); }}\n"
             f"{', '.join(LINE_MARKS)} {{ --accent-bg-color: var(--grassfield-line); }}\n"
             f"{', '.join(SOFT_MARKS)} {{ background: var(--grassfield-line); }}\n"
             f"/* A window that fills the display has square corners (libadwaita's own rule, which the line above would outweigh) */\n"
             f"window.maximized, window.fullscreen {{ --window-radius: 0px; }}\n"
-            f"button:not(.pill):not(.circular), entry, spinbutton, dropdown > button, splitbutton > button, "
-            f"menubutton > button:not(.pill):not(.circular) {{ border-radius: {p['radiusControl']}px; }}\n"
-            f"selection, text > selection:focus-within, label > selection {{ color: @accent_fg_color; background-color: @accent_bg_color; }}\n"
-            f"/* A window that is not active selects in inactiveSelection (R-4.1.8; UI audit of 2026-12-12, A3) */\n"
-            f"window:backdrop row:selected, window:backdrop listview > row:selected, window:backdrop gridview > child:selected, "
-            f"window:backdrop columnview > listview > row:selected, window:backdrop flowbox > flowboxchild:selected "
-            f"{{ color: @window_fg_color; background-color: @grassfield_inactive_selection; }}\n"
-            f".card, list.boxed-list, list.content, .boxed-list, preferencesgroup .card {{ border-radius: {p['radiusGroup']}px; }}\n"
-            f"popover > contents {{ border-radius: {p['radiusPopover']}px; }}\n"
-            f"popover.menu > contents {{ border-radius: {p['radiusMenu']}px; padding: {p['menuPadding']}px; }}\n"
-            f"popover.menu modelbutton {{ border-radius: {p['radiusHighlight']}px; min-height: {p['menuRow']}px; }}\n"
-            f"popover.menu modelbutton:hover, popover.menu modelbutton:selected {{ color: @accent_fg_color; background-color: @accent_bg_color; }}\n"
-            f"dialog.alert sheet, dialog.alert > sheet, window.dialog.message {{ border-radius: {p['radiusAlert']}px; }}\n"
-            f"{sheet_controls_css(tokens, light, dark)}"
+            f"{rules}"
             f"/* Focus ring (R-8.3): on the widget that has the keyboard, it alone */\n"
             f"{FOCUSED} {{ outline-style: solid; outline-width: {p['focusWidth']}px; outline-offset: {p['focusGap']}px; }}\n"
             f"/* Capsule (window.* tokens; cahier des charges R-4.1) */\n"
@@ -1504,7 +2146,7 @@ def themes(tokens):
     for name in accent_names(tokens):
         for hc in (False, True):
             for dark in (False, True):
-                p = palette(tokens, name, dark)
+                p = palette(tokens, name, dark, hc)
                 files = {"index.theme": index_theme(name, dark, hc),
                          "gtk-3.0/gtk.css": gtk3_css(name, dark, hc, p, tokens),
                          "gtk-4.0/gtk.css": gtk4_css(name, dark, hc, p, tokens)}

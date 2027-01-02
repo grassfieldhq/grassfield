@@ -5,7 +5,10 @@
 #  * the switch, its knob, the check box, the radio button, the slider's knob, the horizon line of the slider and of the progress bar and
 #    the scroll bar have the sizes of ui/tokens/tokens.json, to the pixel;
 #  * with Increase Contrast the same shapes have the stronger edges and track (control.offEdgeOpacity, horizon.trackOpacity);
-#  * in a header bar of GTK 4 and of libadwaita a button keeps its height and the capsule its own (window.capsuleHeight);
+#  * in a header bar of GTK 4 and of libadwaita a button is as high as a toolbar's (toolbar.groupButton) and the capsule keeps its own
+#    height (window.capsuleHeight);
+#  * a button, a field, a selected row, the tabs and a choice among a few have the same colours in the three toolkits;
+#  * an application of GTK 4 that asks for the light appearance under the dark theme keeps the theme's colours throughout;
 #  * a switch answers a click in the room around its track (density.minHit, R-5.4.3), not outside it;
 #  * the toolkit reports no error in the stylesheet.
 # The control: without Grassfield's rules, GTK's own switch has another size.
@@ -31,12 +34,12 @@ wait_until() { local n=$(($1 * 10)); shift; while ((n-- > 0)); do "$@" && return
 mkdir -p "$tmp/share/themes"
 python3 -I "$root/ui/tools/gen-gtk-themes.py" "$tmp/share/themes" >/dev/null || { echo "FAIL: the themes are generated"; exit 1; }
 
-run() { # run <toolkit> <light|dark|contrast> <own|stock>: PASS and FAIL lines
+run() { # run <toolkit> <light|dark|contrast|together|forced> <own|stock>: PASS and FAIL lines
   local tk=$1 scheme=$2 dir=$tmp/$1-$2-$3 theme=Grassfield-multicolor app xvfb display env
   mkdir -p "$dir/config/gtk-4.0" "$dir/run"
   chmod 700 "$dir/run"
   exec 5>"$dir/display"
-  Xvfb -displayfd 5 -screen 0 340x560x24 -nolisten tcp >"$dir/xvfb.log" 2>&1 &
+  Xvfb -displayfd 5 -screen 0 660x600x24 -nolisten tcp >"$dir/xvfb.log" 2>&1 &
   xvfb=$!
   wait_until 20 test -s "$dir/display" || { echo "FAIL: $tk $scheme: Xvfb starts [$(head -n 1 "$dir/xvfb.log")]"; return; }
   display=:$(head -n 1 "$dir/display")
@@ -44,11 +47,12 @@ run() { # run <toolkit> <light|dark|contrast> <own|stock>: PASS and FAIL lines
     GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none NO_AT_BRIDGE=1 GSETTINGS_BACKEND=memory DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent)
   [[ $scheme == dark ]] && { theme+=-dark; env+=(GF_SPECIMEN_DARK=1); }
   [[ $scheme == contrast ]] && { theme+=-hc; env+=(GF_SPECIMEN_CONTRAST=1 ADW_DEBUG_HIGH_CONTRAST=1); }
+  [[ $scheme == forced ]] && theme+=-dark
   [[ $3 == stock ]] && theme=Default
+  [[ $tk$3 == adwown || $scheme == together || $scheme == forced ]] && cp "$tmp/share/themes/Grassfield-multicolor/gtk-4.0/libadwaita.css" "$dir/config/gtk-4.0/gtk.css"
   case $tk in
     3) [[ $3 == own ]] && env+=(GTK_THEME="$theme") ;;
     4) env+=(GF_SPECIMEN_THEME="$theme") ;;
-    adw) [[ $3 == own ]] && cp "$tmp/share/themes/Grassfield-multicolor/gtk-4.0/libadwaita.css" "$dir/config/gtk-4.0/gtk.css" ;;
   esac
   env -i "${env[@]}" python3 -I "$root/tests/fixtures/gtk-controls.py" "$tk" 30 >"$dir/log" 2>&1 &
   app=$!
@@ -87,9 +91,13 @@ clicks() { # clicks <name> <log> <display>: the first switch answers at both end
 for tk in "${toolkits[@]}"; do
   for scheme in light dark contrast; do run "$tk" "$scheme" own >"$tmp/$tk-$scheme.out" 2>/dev/null & done
 done
+# In the session an application of GTK 4 has the theme and the sheet at once: together in the light appearance, and where the two differ.
+if [[ " ${toolkits[*]} " == *" 4 "* ]]; then
+  for scheme in together forced; do run 4 "$scheme" own >"$tmp/4-$scheme.out" 2>/dev/null & done
+fi
 run "${toolkits[0]}" light stock >"$tmp/stock.out" 2>/dev/null &
 wait
-cat "$tmp"/*-light.out "$tmp"/*-dark.out "$tmp"/*-contrast.out
+cat "$tmp"/?*-*.out
 if grep -q 'FAIL: .*a switch that is off' "$tmp/stock.out"; then echo "PASS: the measure tells GTK's own switch from Grassfield's"
 else echo "FAIL: the measure tells GTK's own switch from Grassfield's [$(grep 'switch that is off' "$tmp/stock.out")]"; fi
-! grep -q '^FAIL' "$tmp"/*-light.out "$tmp"/*-dark.out "$tmp"/*-contrast.out && grep -q 'FAIL: .*a switch that is off' "$tmp/stock.out"
+! grep -q '^FAIL' "$tmp"/?*-*.out && grep -q 'FAIL: .*a switch that is off' "$tmp/stock.out"
