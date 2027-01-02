@@ -79,6 +79,8 @@ check-shell:
     python3 -I tests/ci/qmldir_types.py
     python3 -I tests/ci/ui_names.py --selftest
     python3 -I tests/ci/ui_names.py
+    python3 -I tests/ci/hover_rule.py --selftest
+    python3 -I tests/ci/hover_rule.py
     python3 -I tests/ci/typographic_apostrophes.py --selftest
     python3 -I tests/ci/typographic_apostrophes.py
     python3 -I tests/ci/desktop_names.py --selftest
