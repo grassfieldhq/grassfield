@@ -9,6 +9,7 @@
 #include "ClientChrome.hpp"
 #include "CapturePointer.hpp"
 #include "CursorRefresh.hpp"
+#include "DragEnter.hpp"
 #include "DragIcon.hpp"
 #include "KeepOnTop.hpp"
 #include "DesktopFocus.hpp"
@@ -175,6 +176,8 @@ namespace {
             // (a button was held, no pointer device, or the press came in the same event loop pass): a press is delivered
             // at the right place, a release schedules the refresh after Hyprland handled it (FR51).
             gf::guarded("layer pointer press", [&] { gf::layerPointer::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
+            // A drag let go as it enters a window is dropped where the pointer is, not at the window's middle.
+            gf::guarded("drag enter release", [&] { gf::dragEnter::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
             // Where a press happened, for the shell's Show Clicks (only while it asked: core/PointerClicks.hpp).
             gf::guarded("presentation press", [&] { gf::presentation::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
             gf::guarded("stages pointer guard", [&] { gf::stager::beforePointerButton(e.state == WL_POINTER_BUTTON_STATE_PRESSED); });
@@ -331,6 +334,7 @@ namespace {
         step("keep on top", [] { gf::keepOnTop::stop(); });       // no order kept any more; frame listener and callback removed
         step("cursor refresh", [] { gf::cursorRefresh::stop(); }); // trailing-refresh timer removed (its callback is in this library)
         step("drag picture", [] { gf::dragIcon::stop(); });         // surface listeners removed (their callbacks are in this library)
+        step("drag enter", [] { gf::dragEnter::stop(); });         // seat listener and event-loop callback removed
         step("layer pointer", [] { gf::layerPointer::stop(); });   // layer listener and event-loop callback removed
         step("presentation pointer", [] { gf::presentation::stop(); }); // every report off
         step("monitors reapply", [] { gf::monitorReapply::stop(); }); // a reapply still scheduled dropped (its callback is in this library)
@@ -500,6 +504,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         gf::guarded("drag picture start", [&] { dragIconOk = gf::dragIcon::start(); });
         if (!dragIconOk)
             gf::log(Log::WARN, "drag picture listener failed to register; drag pictures are drawn as Hyprland does");
+        // Without it a drag that enters a window is at its middle until the pointer moves, as Hyprland says. Not a capability either.
+        bool dragEnterOk = false;
+        gf::guarded("drag enter start", [&] { dragEnterOk = gf::dragEnter::start(); });
+        if (!dragEnterOk)
+            gf::log(Log::WARN, "drag enter listener failed to register; a drag enters a window at its middle, as Hyprland says");
         // Optional feature: without it a click without motion after a shell layer mapped may miss it (Hyprland 0.56.2, FR51).
         bool layerPointerOk = false;
         gf::guarded("layer pointer start", [&] { layerPointerOk = gf::layerPointer::start(); });

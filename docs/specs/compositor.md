@@ -2109,6 +2109,14 @@ paints (`QWaylandDrag::startDrag`); at 100 % nothing makes it paint again, and t
 file drags, 2027-01-02). The shell, Files and Terminal have it painted once more when the drag runs (`ui/i18n/dragpicture.h`; test
 `DragPicture.IsPaintedOnceMoreWhenItsDragRuns`). Other Qt apps keep their corner until Qt sends it: the compositor is not told where they hold it.
 
+## Where a drag enters
+Hyprland 0.57.2 tells a surface that a drag enters it at its middle (`CWLDataDeviceProtocol::updateDrag` sends half the surface's size), and the true place comes with
+the next motion. A hand that stops or lets go at that moment had its files in the middle of the window, or on no tile of the Dock: the Dock came out, the
+file was on a tile, and nothing answered (audit of file drags, 2027-01-02). The plugin has Hyprland look at the pointer again right after the enter, from the event
+loop, or before the button comes up when that is first (`DragEnter.cpp`, `core/DragEnter.hpp`, `tests/DragEnterTest.cpp`): the surface gets a motion at
+the pointer's place, as after one pixel of movement. Once an enter, for a pointer's drag alone: what a finger holds is not where the pointer is, and keeps
+Hyprland's answer until the finger moves. Without the plugin Hyprland's answer stays.
+
 ## Known limitations (honest, user-visible gaps vs macOS)
 
 - Activation: a request with an old serial, or of an X11 application, still takes the front when the person is not typing (Activation requests

@@ -73,7 +73,7 @@ add_library(gfprotocols OBJECT ${GF_PROTO_SRCS})
 target_link_libraries(gfprotocols PRIVATE PkgConfig::HYPRLAND)
 set_target_properties(gfprotocols PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 
-add_library(grassfield-compositor SHARED src/main.cpp src/Titlebar.cpp src/Ipc.cpp src/Minimize.cpp src/AppmenuServer.cpp src/Overview.cpp src/DesktopFocus.cpp src/Surfaces.cpp src/WindowTransform.cpp src/Stages.cpp src/CursorRefresh.cpp src/DragIcon.cpp src/KeepOnTop.cpp src/DeferredFocus.cpp src/OverviewFocus.cpp src/Tiling.cpp src/LayerPointer.cpp src/ClientChrome.cpp src/FrameProbe.cpp src/TopClamp.cpp src/WindowRim.cpp src/WindowShadow.cpp src/ToplevelDrag.cpp src/CapturePrivacy.cpp src/MonitorReapply.cpp src/MonitorPresented.cpp src/StickyKeys.cpp src/CapturePointer.cpp src/Sprout.cpp src/DropProgram.cpp src/DropDraw.cpp src/PresentationPointer.cpp $<TARGET_OBJECTS:gfprotocols>)
+add_library(grassfield-compositor SHARED src/main.cpp src/Titlebar.cpp src/Ipc.cpp src/Minimize.cpp src/AppmenuServer.cpp src/Overview.cpp src/DesktopFocus.cpp src/Surfaces.cpp src/WindowTransform.cpp src/Stages.cpp src/CursorRefresh.cpp src/DragIcon.cpp src/DragEnter.cpp src/KeepOnTop.cpp src/DeferredFocus.cpp src/OverviewFocus.cpp src/Tiling.cpp src/LayerPointer.cpp src/ClientChrome.cpp src/FrameProbe.cpp src/TopClamp.cpp src/WindowRim.cpp src/WindowShadow.cpp src/ToplevelDrag.cpp src/CapturePrivacy.cpp src/MonitorReapply.cpp src/MonitorPresented.cpp src/StickyKeys.cpp src/CapturePointer.cpp src/Sprout.cpp src/DropProgram.cpp src/DropDraw.cpp src/PresentationPointer.cpp $<TARGET_OBJECTS:gfprotocols>)
 # The drop draws with OpenGL ES (src/DropProgram.cpp): named here, whatever the running Hyprland itself links.
 pkg_check_modules(GLES REQUIRED IMPORTED_TARGET glesv2)
 target_link_libraries(grassfield-compositor PRIVATE gfcore PkgConfig::HYPRLAND PkgConfig::GLES)
@@ -121,7 +121,7 @@ if(GRASSFIELD_BUILD_TESTS)
     tests/EventThrottleTest.cpp tests/OverviewTest.cpp tests/DesktopFocusTest.cpp tests/StagesTest.cpp tests/CursorRefreshTest.cpp tests/CapturePointerTest.cpp tests/KeepOnTopTest.cpp
     tests/DeferredFocusTest.cpp tests/OverviewFocusTest.cpp tests/FoldTest.cpp tests/TilingTest.cpp tests/DragLayoutsTest.cpp tests/LayerPointerTest.cpp tests/ClientChromeTest.cpp tests/FrameLogTest.cpp tests/QuietTest.cpp
     tests/NoticesTest.cpp tests/RunModeTest.cpp tests/TopClampTest.cpp tests/WindowRimTest.cpp tests/ToplevelDragTest.cpp tests/CapturePrivacyTest.cpp tests/ParserFuzzTest.cpp tests/FileProbeTest.cpp
-  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/TypingTest.cpp tests/DragIconTest.cpp tests/StickyKeysTest.cpp tests/PointerClicksTest.cpp tests/PointerShakeTest.cpp tests/AreaFollowTest.cpp tests/DropTest.cpp tests/JoinTest.cpp tests/DropProgramTest.cpp)
+  tests/MonitorReapplyTest.cpp tests/InstancesTest.cpp tests/MonitorPresentedTest.cpp tests/WindowShadowTest.cpp tests/SproutTest.cpp tests/TypingTest.cpp tests/DragIconTest.cpp tests/DragEnterTest.cpp tests/StickyKeysTest.cpp tests/PointerClicksTest.cpp tests/PointerShakeTest.cpp tests/AreaFollowTest.cpp tests/DropTest.cpp tests/JoinTest.cpp tests/DropProgramTest.cpp)
   # DropProgramTest draws with the drop's own program on a surfaceless display (skipped where there is none).
   pkg_check_modules(GF_GL REQUIRED IMPORTED_TARGET egl glesv2)
   target_sources(grassfield-compositor-tests PRIVATE src/DropProgram.cpp)
