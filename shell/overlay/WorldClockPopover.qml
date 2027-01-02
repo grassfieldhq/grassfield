@@ -282,6 +282,10 @@ FocusScope {
             clip: interactive
             T.ScrollBar.vertical: ScrollBar {}
 
+            FocusInView {
+                view: list
+            }
+
             // The row the keys moved to is seen whole.
             function reveal(index: int): void {
                 const row = rowsView.itemAt(index);

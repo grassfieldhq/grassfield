@@ -342,6 +342,10 @@ FocusScope {
         }
         onHeightChanged: Qt.callLater(root.toLast)
 
+        FocusInView {
+            view: talk
+        }
+
         Column {
             id: said
             x: root.pad + Tokens.spacingXs

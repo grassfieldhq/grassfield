@@ -60,7 +60,7 @@ Item {
         color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
     }
 
-    Flickable {
+    Flickable {  // focus-ok: its parts go along it, and it follows them (Keys below)
         id: flick
         anchors.fill: parent
         anchors.leftMargin: Tokens.spacingSm

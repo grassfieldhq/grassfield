@@ -193,7 +193,7 @@ FocusScope {
         id: columnsModel
     }
 
-    Flickable {
+    Flickable {  // focus-ok: columns of lists, each goes to its own row, and the view to the column
         id: flick
         anchors.fill: parent
         contentWidth: strip.width

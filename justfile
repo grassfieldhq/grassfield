@@ -142,7 +142,8 @@ check-contrast:
 # every drop target wears the drop ring (drop_rings.py); an interrupted motion goes on from where it is (retarget.py, ADR-0059);
 # every hairline and snap goes through PixelGrid with the window's ratio (pixel_grid.py, ADR-0073); the popover's tail and the
 # text fields are the shared components (components.py, UI audit of 2026-12-12, K5 and K6); a button is Button or ToolButton,
-# never drawn by hand (buttons.py, K3); what the arrows reach is said by a screen reader (spoken_selection.py, R-8.2).
+# never drawn by hand (buttons.py, K3); what the arrows reach is said by a screen reader (spoken_selection.py, R-8.2), and what the
+# keyboard reaches is in view (focus_in_view.py, VQ-074).
 check-literals:
     python3 -I tests/ci/qml_literals.py --selftest
     python3 -I tests/ci/qml_literals.py
@@ -166,6 +167,8 @@ check-literals:
     python3 -I tests/ci/buttons.py
     python3 -I tests/ci/spoken_selection.py --selftest
     python3 -I tests/ci/spoken_selection.py
+    python3 -I tests/ci/focus_in_view.py --selftest
+    python3 -I tests/ci/focus_in_view.py
     python3 -I tests/ci/line_heights.py --selftest
     python3 -I tests/ci/line_heights.py
     python3 -I tests/ci/type_roles.py --selftest

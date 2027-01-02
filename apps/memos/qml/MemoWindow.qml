@@ -450,7 +450,7 @@ Window {
             }
         }
 
-        Flickable {
+        Flickable {  // focus-ok: one text, which follows its cursor
             id: flick
             anchors {
                 left: parent.left

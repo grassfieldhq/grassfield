@@ -122,7 +122,7 @@ FocusScope {
             Accessible.ignored: true
         }
 
-        Flickable {
+        Flickable {  // focus-ok: a list of sentences, no control
             id: scroll
             width: parent.width
             height: root.maxListHeight > 0 ? Math.min(list.implicitHeight, root.maxListHeight) : list.implicitHeight

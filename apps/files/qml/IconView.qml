@@ -357,6 +357,11 @@ FocusScope {
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Files")
 
+        // Show All of a group; the icon the arrows go to has reveal().
+        FocusInView {
+            view: groupedView
+        }
+
         Keys.onPressed: event => root.tab.handleViewKey(event, root.model, key => Nav.groupedIconMove(root.model.currentRow, key, root.navGroups))
 
         Repeater {

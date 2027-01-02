@@ -175,6 +175,10 @@ FocusScope {
         boundsBehavior: Flickable.StopAtBounds
         interactive: contentHeight > height
 
+        FocusInView {
+            view: answer
+        }
+
         Item {
             id: said
             width: answer.width

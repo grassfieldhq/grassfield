@@ -146,6 +146,18 @@ Item {
         id: keyFocus
     }
 
+    // Where the current tile is, for the page to keep it in view (FocusInView): the grid can be taller than the page, and its tiles are made again
+    // as their pictures come.
+    readonly property Item currentItem: currentPlace
+    Item {
+        id: currentPlace
+        readonly property int index: Math.max(0, root.currentIndex)
+        x: (root.expanded ? currentPlace.index % root.columns : currentPlace.index) * root.pitch
+        y: (root.expanded ? Math.floor(currentPlace.index / root.columns) : 0) * (root.rowHeight + Tokens.settingsWallpaperTilesTop)
+        width: Tokens.settingsWallpaperTileWidth
+        height: root.rowHeight
+    }
+
     // The rounded shape every picture is cut to (one mask, stretched to the picture's size).
     Rectangle {
         id: mask

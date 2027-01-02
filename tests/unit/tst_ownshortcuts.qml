@@ -666,8 +666,10 @@ TestCase {
         verify(row > 0);
         view.positionViewAtIndex(row, ListView.Beginning);
         tryVerify(() => button() !== null);
-        const place = view.contentY;
         button().forceActiveFocus();
+        // Once it is in view, whole, with its ring (FocusInView).
+        wait(0);
+        const place = view.contentY;
         keyClick(Qt.Key_Space);
         verify(host.change.shown);
         keyClick(Qt.Key_L);

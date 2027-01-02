@@ -157,7 +157,7 @@ Item {
         accessibleName: root.level !== null && root.level.message !== "" ? root.level.message : qsTr("In progress")
     }
 
-    Flickable {
+    Flickable {  // focus-ok: what is said of a result, no control
         id: flick
         objectName: "detailFlick"
         x: Tokens.searchFieldInset

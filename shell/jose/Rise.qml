@@ -283,6 +283,10 @@ FocusScope {
             clip: interactive
             boundsBehavior: Flickable.StopAtBounds
 
+            FocusInView {
+                view: said
+            }
+
             Answer {
                 id: answer
                 objectName: "riseAnswer"

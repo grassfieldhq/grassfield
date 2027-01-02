@@ -101,7 +101,7 @@ FocusScope {
         Accessible.name: root.note
     }
 
-    Flickable {
+    Flickable {  // focus-ok: goes to the whole row of widgets (onFocusedChanged below)
         id: list
         objectName: "galleryList"
         x: Tokens.spacingLg

@@ -222,6 +222,10 @@ Item {
         contentWidth: width
         contentHeight: content.implicitHeight
 
+        FocusInView {
+            view: pane
+        }
+
         Column {
             id: content
             width: pane.width

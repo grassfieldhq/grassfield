@@ -166,6 +166,10 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         clip: true
 
+        FocusInView {
+            view: flick
+        }
+
         Column {
             id: details
             x: Tokens.filesPreviewInset

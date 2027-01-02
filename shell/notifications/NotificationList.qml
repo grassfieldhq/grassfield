@@ -13,7 +13,7 @@ import "CenterLogic.js" as CenterLogic
 // of its own. Layout positions are always the model's: a card whose place changed only animates a visual offset back to 0. Its
 // own file so that the tests (tests/shell/notif_center_list) run this very component.
 
-ListView {
+ListView {  // focus-ok: positionViewAtIndex goes to the whole card
     id: list
 
     // The surface host (the column): blur surfaces (addSurface) and the hovered group (hoverApp, hoverCard).

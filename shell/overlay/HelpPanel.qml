@@ -254,6 +254,10 @@ Dialog {
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
 
+                FocusInView {
+                    view: pageView
+                }
+
                 Column {
                     id: pageColumn
                     width: pageView.width - (pageBar.visible ? pageBar.width : 0)

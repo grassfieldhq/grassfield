@@ -885,7 +885,7 @@ Variants {
 
                 // Filter chips. The field keeps the text focus; Tab past the last result group (Shift+Tab before the first) moves
                 // the focus ring to the chips, Left/Right move along them, Space or Return selects, Esc or Tab leaves.
-                Flickable {
+                Flickable {  // focus-ok: a row of chips, which goes to the one chosen
                     id: chipFlick
                     visible: panel.chipsShown
                     x: Tokens.searchFieldInset - Tokens.controlFocusOutline
@@ -1034,7 +1034,7 @@ Variants {
                     }
                 }
 
-                ListView {
+                ListView {  // focus-ok: the keyboard stays in the field
                     id: list
                     x: Tokens.searchRowInset
                     y: panel.listTop + (panel.notice ? Tokens.searchEmptyHeight : 0)
@@ -1540,7 +1540,7 @@ Variants {
                 Accessible.name: text
             }
 
-            Flickable {
+            Flickable {  // focus-ok: one text, no control
                 id: previewFlick
                 anchors.fill: parent
                 anchors.margins: Tokens.searchFieldInset

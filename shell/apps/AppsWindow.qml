@@ -503,7 +503,7 @@ Scope {
                     // Category chips (scroll sideways when the panel is narrower than the row). The view reaches the focus
                     // ring's width beyond the chips on every side, so its clip no longer cuts the ring outside a chip
                     // (UI audit 2026-11-05 LOW); the chips stay where they were.
-                    Flickable {
+                    Flickable {  // focus-ok: a row of chips, which goes to the one chosen
                         id: chipFlick
 
                         readonly property real ringRoom: Tokens.controlFocusOutline

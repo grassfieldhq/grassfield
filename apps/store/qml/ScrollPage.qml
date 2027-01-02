@@ -90,7 +90,7 @@ FocusScope {
         }
     }
 
-    Flickable {
+    Flickable {  // focus-ok: reveal() above: the page goes under its toolbar
         id: flick
         anchors.fill: parent
         contentWidth: width

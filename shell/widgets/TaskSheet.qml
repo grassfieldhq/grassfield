@@ -63,7 +63,7 @@ FocusScope {
             font.weight: Tokens.typographyTitleWeight
         }
 
-        Flickable {
+        Flickable {  // focus-ok: reveal() below goes to the whole row
             id: list
             objectName: "taskRows"
             width: parent.width

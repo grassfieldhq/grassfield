@@ -33,6 +33,7 @@ ElidedText 1.0 ElidedText.qml
 Button 1.0 Button.qml
 FocusRing 1.0 FocusRing.qml
 FocusGuard 1.0 FocusGuard.qml
+FocusInView 1.0 FocusInView.qml
 KeyFocus 1.0 KeyFocus.qml
 ActivationKeys 1.0 ActivationKeys.js
 ToolButton 1.0 ToolButton.qml

@@ -413,25 +413,6 @@ Window {
         sheetItem.host.savePdf(sheetItem.requestId, name, qsTr("Save as PDF"));
     }
 
-    // The control that takes the keyboard is scrolled into the groups' view (Tab through a sheet taller than its screen).
-    function reveal(item: var): void {
-        if (!item || scroller.contentHeight <= scroller.height)
-            return;
-        for (let p = item; p; p = p.parent) {
-            if (p === form) {
-                const top = item.mapToItem(form, 0, 0).y + form.y;
-                const bottom = top + item.height;
-                if (top < scroller.contentY + Tokens.panelSheetPadding)
-                    scroller.contentY = Math.max(0, top - Tokens.panelSheetPadding);
-                else if (bottom > scroller.contentY + scroller.height - Tokens.panelSheetPadding)
-                    scroller.contentY = Math.min(scroller.contentHeight - scroller.height, bottom - scroller.height + Tokens.panelSheetPadding);
-                return;
-            }
-        }
-    }
-
-    onActiveFocusItemChanged: sheetItem.reveal(sheetItem.activeFocusItem)
-
     Connections {
         target: sheetItem.host
         function onPrintersListed(id: int, printers: var, current: string, ok: bool): void {
@@ -687,6 +668,11 @@ Window {
             interactive: scroller.contentHeight > scroller.height
 
             ScrollBar.vertical: ScrollBar {}
+
+            FocusInView {
+                view: scroller
+                margin: Tokens.panelSheetPadding
+            }
 
             Column {
                 id: form

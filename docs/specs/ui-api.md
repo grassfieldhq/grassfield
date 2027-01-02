@@ -148,6 +148,7 @@ add JoseSelection
 add ArtworkLogic
 add DropPath
 add DropMist
+add FocusInView
 ```
 
 ## Property changes of public types
@@ -520,3 +521,5 @@ public type lives there. (`Grassfield.Drawing`, `ui/drawing`, is Draw on Screen'
 - 2027-01-01 `JosePortrait.toward` (point) and `JosePortrait.towards(item, at)`, for the state `offered` of `doing` (ADR-0127 D-9, docs/design-system.md section 12.30): where a file is held over her panel, from her face; her eyes and her head follow it. Test: `tests/unit/tst_joseportrait.qml`.
 - 2026-12-31 `add DropPath` and `add DropMist` (ADR-0126, docs/specs/ui.md): the drop of the "In progress" capsule. `DropPath` (JS) is its pure geometry: `shapeAt()` gives the body, the foot and the necks at a place of its way,
   `between()` the capsule on its way from one size to another; `DropMist` draws that shape in one tint of Highland Mist. Test: `tests/unit/tst_droppath.qml`.
+- 2027-01-02 `add FocusInView` (VQ-074, docs/design-system.md section 11): inside a `Flickable`, `view: <its id>`: what takes the keyboard comes into that view, whole, `margin` (`spacing.lg`) from its edges; of a list or a grid
+  that keeps the focus itself (`currentItem`), the current item. Nothing moves while a button is down. `tests/ci/focus_in_view.py` asks it, or a reason, of every `Flickable`. Test: `tests/unit/tst_focusinview.qml`.

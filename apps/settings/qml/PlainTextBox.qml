@@ -13,7 +13,7 @@ Rectangle {
     radius: Tokens.radiusGroup
     color: Appearance.colors.groupFill
 
-    Flickable {
+    Flickable {  // focus-ok: one text, no control
         id: scroller
         anchors.fill: parent
         anchors.margins: Tokens.spacingSm

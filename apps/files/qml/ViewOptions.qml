@@ -91,16 +91,6 @@ FocusScope {
         onWheel: wheel => wheel.accepted = true
     }
 
-    // The control that takes the keyboard comes into view.
-    readonly property Item keyItem: root.Window.activeFocusItem
-    onKeyItemChanged: {
-        if (!root.activeFocus || root.keyItem === null || root.keyItem === root)
-            return;
-        const y = root.keyItem.mapToItem(rows, 0, 0).y + rows.y;
-        const most = Math.max(0, flick.contentHeight - flick.height);
-        flick.contentY = Math.max(0, Math.min(most, Math.max(y + root.keyItem.height + Tokens.spacingMd - flick.height, Math.min(y - Tokens.spacingMd, flick.contentY))));
-    }
-
     Flickable {
         id: flick
         anchors.fill: parent
@@ -108,6 +98,11 @@ FocusScope {
         contentHeight: rows.height + 2 * Tokens.spacingMd
         boundsBehavior: Flickable.StopAtBounds
         clip: flick.contentHeight > flick.height
+
+        FocusInView {
+            view: flick
+            margin: Tokens.spacingMd
+        }
 
         Column {
             id: rows

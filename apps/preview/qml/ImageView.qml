@@ -159,7 +159,7 @@ Item {
     // The content has scrolled under the window's toolbar: the toolbar draws its rule (ADR-0039 D3, step 16).
     readonly property bool scrolled: flick.contentY > flick.originY
 
-    Flickable {
+    Flickable {  // focus-ok: one picture, no control
         id: flick
         anchors.fill: parent
         clip: true

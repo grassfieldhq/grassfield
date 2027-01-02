@@ -519,7 +519,8 @@ Apple sound.
 - **Focus ring**: 3 px of `accentLine` outside the shape, with a 2 px gap in the surface colour (`control.focusOutline` 3,
   `control.focusGap` 2), each in whole device pixels (4 and 3 at 1.25, 6 and 4 at 2x: `PixelGrid.stroke`, ADR-0073).
   Keyboard focus only, never after a click. Every surface is keyboard-navigable: Ctrl+F2 menu bar, Ctrl+F3 Dock (Tab moves,
-  Return opens, Esc leaves), Overview with arrows.
+  Return opens, Esc leaves), Overview with arrows. What takes the keyboard is in view, whole: a surface that scrolls follows it
+  (`FocusInView`, `tests/ci/focus_in_view.py`).
 - **Contrast**: A2 everywhere (4.5:1 text, 3:1 glyphs and rings), on every Mist level.
 - **No colour alone**: the capsule shows its glyphs at rest; Dock lines encode count by length; states have a shape or a
   word.
@@ -1892,7 +1893,7 @@ although marked fixed (its D2). Its remediation plan is its section 7.
 
 The visual audit of 2027-01-01 (`docs/testing/ui-audit-2027-01.md`) looks at most surfaces again, for the first time on a real
 Hyprland session too (a virtual machine: shapes, windows and the real blur, never speed). Its 73 findings are corrected, each
-named in its row by its number (VQ-001 to VQ-073); its table gives, surface by surface, what was seen and what was not.
+named in its row by its number (VQ-001 to VQ-074); its table gives, surface by surface, what was seen and what was not.
 
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|

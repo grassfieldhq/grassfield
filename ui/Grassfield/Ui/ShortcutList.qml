@@ -201,6 +201,11 @@ FocusScope {
                 target: list
             }
 
+            // The Change… of a row, which Tab goes to.
+            FocusInView {
+                view: list
+            }
+
             // The first row of a group carries its heading (ListView's sections do not read a field of a JavaScript array's
             // entries: no heading showed).
             delegate: Item {

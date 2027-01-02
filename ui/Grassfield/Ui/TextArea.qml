@@ -53,7 +53,7 @@ Item {
         ringShown: edit.activeFocus && !root.bare
     }
 
-    Flickable {
+    Flickable {  // focus-ok: one text, which follows its cursor
         id: flick
         anchors.fill: parent
         anchors.topMargin: root.verticalMargin
