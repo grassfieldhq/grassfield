@@ -20,6 +20,8 @@ TEST(HyprFrames, TagCarriesIdAndPosition)
     EXPECT_EQ(memoTag(id, false, 0, 0), QStringLiteral("memo:") + id);
     EXPECT_EQ(memoTag(id, true, -12, 340), QStringLiteral("memo:") + id + QStringLiteral("@-12,340"));
     EXPECT_EQ(memoTag(id, true, 5, 6), QStringLiteral("memo:") + id + QStringLiteral("@5,6"));
+    for (const QString &tail : {QStringLiteral("~"), QStringLiteral("@1,2~"), QStringLiteral("@1,2!240x18~")})
+        EXPECT_EQ(memoIdOfTag(QStringLiteral("memo:") + id + tail), id); // a translucent memo (VQ-062)
     for (const QString &tag : {memoTag(id, false, 0, 0), memoTag(id, true, -1, -2), memoTag(id, true, 1, 2)})
         EXPECT_EQ(memoIdOfTag(tag), id) << qPrintable(tag);
     // Float on Top's suffix is not a tag of ours any more (ADR-0051 D-6): nothing reads ":top".

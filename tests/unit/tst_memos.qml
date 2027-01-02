@@ -227,6 +227,25 @@ TestCase {
         compare(MemoLogic.sizedTag("memo:a@5,6!240x18", 250, 260.4), "memo:a@5,6!250x260", "an older size is replaced");
     }
 
+    // VQ-062: what is behind a memo is blurred only while it lets it through: the tag says so (windows.lua gf-memos-blur).
+    function test_onlyATranslucentMemoAsksForTheBlur() {
+        const t = makeMemo({height: 260, expandedHeight: 260, width: 250});
+        compare(t.backend.retags.length, 0, "an opaque memo says nothing");
+        t.win.toggleTranslucent();
+        compare(t.backend.retags.join(), "memo:a~");
+        t.win.toggleCollapsed();
+        tryVerify(() => t.backend.retags.length === 2, 2000);
+        compare(t.backend.retags[1], "memo:a!250x" + Tokens.memosStripHeight + "~", "the size and the mark go together");
+        Appearance.reduceTransparency = true;
+        compare(t.backend.retags[2], "memo:a!250x" + Tokens.memosStripHeight, "opaque again with Reduce Transparency");
+        Appearance.reduceTransparency = false;
+        t.win.toggleTranslucent();
+        compare(t.backend.retags[t.backend.retags.length - 1], "memo:a!250x" + Tokens.memosStripHeight);
+        compare(MemoLogic.clearTag("memo:a@5,6", true), "memo:a@5,6~", "a memo that opens translucent has the mark from the start");
+        compare(MemoLogic.clearTag("memo:a@5,6~", true), "memo:a@5,6~");
+        compare(MemoLogic.clearTag("memo:a@5,6~", false), "memo:a@5,6");
+    }
+
     function test_collapseKeepsTheMemosHeight() {
         const t = makeMemo({height: 260, expandedHeight: 260});
         t.win.toggleCollapsed();

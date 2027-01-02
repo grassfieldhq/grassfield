@@ -2312,7 +2312,7 @@ is drawn as Hyprland does.
 
 - No blur behind an app's window (`windows.lua`, `gf-windows-no-blur`; ADR-0002 amendment of 2026-12-28): Hyprland's kept blur is for tiled windows,
   and here every window floats, so each frame of a window with an alpha channel blurred its surroundings again. The print sheet, drawn in
-  Mist, and the memos, which may be translucent, keep it (`gf-portal-blur`, `gf-memos-blur`).
+  Mist, and a memo while it is translucent, keep it (`gf-portal-blur`, `gf-memos-blur`).
 - Stacking: a window that becomes active is raised (`alter_zorder top`) unless it is not floating, full-screen, or on a
   workspace that shows a full-screen window. Hyprland 0.56 already raises a floating window on a pointer press that
   changes focus (measured: press on the back window's visible part raises it, with and without the plugin), but not when

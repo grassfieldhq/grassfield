@@ -62,8 +62,9 @@ Decision record: `docs/decisions/ADR-0051-memos.md` (D-1 to D-7). The app is "Me
 - Store: `$XDG_DATA_HOME/grassfield/memos/memos.json` (ADR-0051 D-3), schema 1; its lock `memos.lock` beside it.
 - Session bus: `org.grassfield.Memos` (`.Dev` and a digest in dev or isolated runs), object `/org/grassfield/Memos`, method
   `Activate(s token)`, and `NewMemo(s token, s text) → b` (MM22): it adds a memo, and reads, changes and answers with nothing else.
-- Hyprland: `j/clients` read on the request socket (read only); window tag `memo:<id>[@<x>,<y>]`
-  (`config/hypr/grassfield/placement.lua`, `windows.lua`).
+- Hyprland: `j/clients` read on the request socket (read only); window tag `memo:<id>[@<x>,<y>][!<w>x<h>][~]`
+  (`config/hypr/grassfield/placement.lua`, `windows.lua`; `~` while the memo is translucent: what is behind it is then blurred, and only
+  then, VQ-062).
 - Reads `grassfield.json` (appearance, accessibility, accent, shortcut style), never writes it.
 - Session bus (MM19): `org.freedesktop.portal.Desktop` `org.freedesktop.portal.Print.Print` (Print… only, never from a dev
   session).

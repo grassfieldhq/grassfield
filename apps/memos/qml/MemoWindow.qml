@@ -23,7 +23,8 @@ Window {
     // The registrar is there (Main.qml, kept up to date by src/main.cpp): the memo exports its menus.
     property bool globalMenu: false
     // ADR-0015 and ADR-0051 D-6: the window draws its own chrome; its xdg-toplevel tag is its memo tag (memo:<id>...), which
-    // the compositor's rules read (no plugin titlebar, the stored position). Set once, before the window maps.
+    // the compositor's rules read (no plugin titlebar, the stored position). Set before the window maps, then sent again with a new size
+    // (applyCollapse) or a new translucency (clear).
     property string gfChromeRole: ""
     // The Delete alert is up (Delete Memo… on a memo with text).
     property bool confirmingDelete: false
@@ -43,6 +44,10 @@ Window {
     // Translucent lets the desktop through the paper alone (the text, the capsule and the alerts stay opaque: R-5.2.1, Highland
     // Mist is the only translucent material); Reduce Transparency makes it opaque.
     readonly property real paperOpacity: memo.translucent && !Appearance.reduceTransparency ? Tokens.memosTranslucentOpacity : 1
+    // The compositor's tag follows (MemoLogic.clearTag); Main.qml gives the first one.
+    readonly property bool clear: memo.paperOpacity < 1
+    onClearChanged: if (memo.ready)
+        memo.sendTag(memo.gfChromeRole)
     // A height change that is the collapse itself, not the user's resize.
     property bool applyingHeight: false
     // The tag with the new size goes out once the window has committed its new constraints (the next frame).
@@ -74,7 +79,11 @@ Window {
         if (!memo.sizeTagDue)
             return;
         memo.sizeTagDue = false;
-        memo.backend.retag(memo, MemoLogic.sizedTag(memo.tagBeforeResize, memo.width, memo.height));
+        memo.sendTag(MemoLogic.sizedTag(memo.tagBeforeResize, memo.width, memo.height));
+    }
+
+    function sendTag(tag: string): void {
+        memo.backend.retag(memo, MemoLogic.clearTag(tag, memo.clear));
     }
 
     function plainText(): string {

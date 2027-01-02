@@ -131,6 +131,9 @@ table, a cell, a paragraph or a run; the text kept), so a hand-edited file loads
 ### D-7 Translucent
 The memo's paper is drawn at `memos.translucentOpacity`; the window itself is transparent (no fake blur: Hyprland blurs
 what is behind it when its decoration blur is on, ADR-0024; the rule `gf-memos-blur`, ADR-0002 amendment of 2026-12-28).
+Amendment of 2027-01-02 (VQ-062): the tag ends with `~` while the memo is translucent (never with Reduce Transparency), it is sent again
+when that changes, and the rule asks for it. An opaque memo has no blur behind it: it showed nothing of it and paid for it at each blink
+of its caret (a third more processor time per frame in a virtual machine without a graphics card; not measured on a real one).
 
 ## Options rejected
 - A file per memo: more files to keep private and consistent; one small JSON is enough at memo scale.

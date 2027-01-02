@@ -78,7 +78,7 @@ QtObject {
             expandedHeight: m.height,
             width: m.width,
             height: MemoLogic.windowHeight(m.collapsed, m.height, Tokens.memosStripHeight, Tokens.memosWindowMinHeight),
-            gfChromeRole: m.tag,
+            gfChromeRole: MemoLogic.clearTag(m.tag, m.translucent && !Appearance.reduceTransparency),
             globalMenu: Qt.binding(() => root.globalMenu)
         });
         if (!w) {

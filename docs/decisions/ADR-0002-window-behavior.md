@@ -61,7 +61,7 @@ the change and 270 px round it with the Balanced effects, 805 px with Full. Noth
 Highland Mist belongs to the shell's surfaces and to menus, whose blur has rules of its own. Two windows of ours show
 what is behind them: the print sheet, drawn in Mist, and a memo made translucent (ADR-0051 D-7).
 
-**Decision.** `windows.lua` gives every window `no_blur` (`gf-windows-no-blur`), right after `gf-float-all`, and the portal's panels and the memos
+**Decision.** `windows.lua` gives every window `no_blur` (`gf-windows-no-blur`), right after `gf-float-all`, and the portal's panels and the translucent memos
 their blur back (`gf-portal-blur`, `gf-memos-blur`). Menus keep `blur.popups`, the shell its layer
 rules, the tiling preview its own pass. A person who wants a translucent terminal over a blurred ground writes a `window_rule` with
 `no_blur = false` in `~/.config/grassfield/hypr/user.lua`, which is read last (Q-39).
