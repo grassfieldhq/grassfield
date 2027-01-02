@@ -346,6 +346,7 @@ Window {
         case "windows":
             return {file: "WindowsPage.qml", given: all, on: {
                 logOutRequested: () => logOutSheet.made().open(),
+                setupRequested: setup => terminalSetup.made().openFor(setup),
                 appPickerRequested: (apps, texts, chosen) => appPicker.made().openWith(apps, texts, chosen)
             }};
         case "menubar":

@@ -40982,6 +40982,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Arrêter une app…</translation>
     </message>
     <message>
+        <source>Super+Alt+Esc</source>
+        <translation>Super+Alt+Échap</translation>
+    </message>
+    <message>
         <source>Hibernate</source>
         <translation>Veille prolongée</translation>
     </message>
@@ -41627,6 +41631,14 @@ Son visage est dessiné à sa mémoire.</translation>
     <message>
         <source>Shared folders, WebDAV servers and clouds need one more piece of software, rclone. Omarchy installs it in a Terminal window and asks for your password there. Then add the place here.</source>
         <translation>Les dossiers partagés, les serveurs WebDAV et les clouds demandent un logiciel de plus, rclone. Omarchy l’installe dans une fenêtre du Terminal et y demande votre mot de passe. Ajoutez ensuite l’emplacement ici.</translation>
+    </message>
+    <message>
+        <source>Install the Tools</source>
+        <translation>Installer les outils</translation>
+    </message>
+    <message>
+        <source>The window extension is built on this computer, with tools that are not installed. Omarchy installs them in a Terminal window and asks for your password there. Then press Repair here.</source>
+        <translation>L’extension des fenêtres se construit sur cet ordinateur, avec des outils qui ne sont pas installés. Omarchy les installe dans une fenêtre du Terminal et y demande votre mot de passe. Appuyez ensuite sur Réparer ici.</translation>
     </message>
     <message>
         <source>Update the Firmware</source>

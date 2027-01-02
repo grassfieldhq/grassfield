@@ -18,6 +18,8 @@ SettingsPage {
 
     // The extension was repaired, for the next login (Main.qml's Log Out sheet).
     signal logOutRequested
+    // The tools that build it, in Omarchy's terminal behind the sheet that says why (Main.qml: TerminalSetupSheet).
+    signal setupRequested(string setup)
     // Add an App… of the work groups: Main.qml opens the picker and hands the choice back.
     signal appPickerRequested(var apps, var texts, var chosen)
     // Why the Layout Editor did not open, "" otherwise.
@@ -375,7 +377,7 @@ SettingsPage {
                 anchors.verticalCenter: parent.verticalCenter
                 push: true
                 text: qsTr("Install the Tools…")
-                onClicked: root.system.launch("build tools", ["omarchy-launch-floating-terminal-with-presentation", Extension.INSTALL_TOOLS])
+                onClicked: root.setupRequested("extension-tools")
             }
 
             Button {

@@ -74,6 +74,8 @@ Sheet {
                 message: qsTr("Omarchy installs Squeekboard, a free keyboard for the screen, in a Terminal window and asks for your password there. Then turn it on here.")},
             "rclone-setup": {title: qsTr("Install rclone"),
                 message: qsTr("Shared folders, WebDAV servers and clouds need one more piece of software, rclone. Omarchy installs it in a Terminal window and asks for your password there. Then add the place here.")},
+            "extension-tools": {title: qsTr("Install the Tools"),
+                message: qsTr("The window extension is built on this computer, with tools that are not installed. Omarchy installs them in a Terminal window and asks for your password there. Then press Repair here.")},
             "firmware": {title: qsTr("Update the Firmware"),
                 message: qsTr("Omarchy looks for the updates that the makers of this computer’s parts offer, and asks before it installs them, in a Terminal window. Keep the computer plugged in and do not turn it off meanwhile. Some updates end with a restart.")},
             "snapshot-restore": {title: qsTr("Restore This System"),
