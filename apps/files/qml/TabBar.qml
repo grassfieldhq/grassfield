@@ -317,14 +317,10 @@ Item {
             anchors.centerIn: parent
             buttonSize: plus.width
             capsule: true
+            iconName: "plus"
+            glyphSize: Tokens.filesTabPlusGlyph
             accessibleName: qsTr("New Tab")
             onClicked: root.win.newTab(root.app.newWindowUrl, null)
-
-            ViewGlyph {
-                anchors.centerIn: parent
-                kind: "plus"
-                size: Tokens.filesTabPlusGlyph
-            }
         }
     }
 

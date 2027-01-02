@@ -1282,17 +1282,18 @@ Window {
                             width: groupButton.width
                             height: groupButton.height
 
-                            ViewGlyph {
+                            Icon {
+                                followsText: false
                                 x: Tokens.filesGroupButtonInset
                                 anchors.verticalCenter: parent.verticalCenter
-                                size: Tokens.filesGroupGlyphWidth
-                                kind: "group"
+                                size: Tokens.filesToolbarIconSize
+                                name: "groups"
                                 color: groupButton.glyphColor
                             }
 
                             Icon {
                                 followsText: false
-                                x: Tokens.filesGroupButtonInset + Tokens.filesGroupGlyphWidth + Tokens.filesGroupChevronGap
+                                x: Tokens.filesGroupButtonInset + Tokens.filesToolbarIconSize + Tokens.filesGroupChevronGap
                                 anchors.verticalCenter: parent.verticalCenter
                                 name: "chevron-down"
                                 size: Tokens.filesGroupChevronSize
@@ -1318,23 +1319,19 @@ Window {
                         id: shareButton
                         visible: browserWin.shareShown
                         capsule: true
+                        iconName: "share"
                         accessibleName: qsTr("Share")
                         enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
                         onClicked: {
                             const p = shareButton.mapToItem(null, 0, shareButton.height + Tokens.spacingXs);
                             browserWin.menuLayer.open(browserWin.tab.shareMenu(browserWin.folder), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
                         }
-
-                        ViewGlyph {
-                            anchors.centerIn: parent
-                            kind: "share"
-                            color: shareButton.glyphColor
-                        }
                     }
 
                     ToolButton {
                         id: tagsButton
                         capsule: true
+                        iconName: "tag"
                         accessibleName: qsTr("Tags")
                         enabled: browserWin.tab !== null && browserWin.folder !== null && browserWin.folder.selectedCount > 0 && !browserWin.folder.isTrash && !browserWin.folder.isApplications
                         onClicked: {
@@ -1347,27 +1344,16 @@ Window {
                                     browserWin.tab.runAction(id, browserWin.folder);
                             }, browserWin.tab.view, false);
                         }
-
-                        ViewGlyph {
-                            anchors.centerIn: parent
-                            kind: "tag"
-                            size: Tokens.filesTagGlyphSize
-                            color: tagsButton.glyphColor
-                        }
                     }
 
                     ToolButton {
                         id: actionButton
                         capsule: true
+                        iconName: "ellipsis"
                         accessibleName: qsTr("Action")
                         onClicked: {
                             const p = actionButton.mapToItem(null, 0, actionButton.height + Tokens.spacingXs);
                             browserWin.menuLayer.open(browserWin.tab.actionMenu(), p.x, p.y, id => browserWin.tab.runAction(id, browserWin.folder), browserWin.tab.view, false);
-                        }
-
-                        ViewGlyph {
-                            anchors.centerIn: parent
-                            kind: "more"
                         }
                     }
                 }

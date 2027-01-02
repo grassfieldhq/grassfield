@@ -345,7 +345,7 @@ values: 2, 3, 4, 5, 8, 9, 14, 16, 20, 30, 33, 60…):
 | Tile | 0.225 of its edge | `radius.tileRatio` | an icon tile: app icons and their plate, Settings' row and header tiles (its sidebar has none), a notification's icon, the Store's generic icon |
 | Full | half the height | `ref` + `times` 0.5 | capsules, pills, discs, bars: the window capsule, the countdown disc, sliders |
 | Small | 3 | `radius.small` (control ÷ 2) | a check box, a selected line of text in a picture, a storage bar's segments |
-| Drawing | its own | none | the shapes inside a glyph or an illustration: view glyphs, the tiling miniature, mini windows, the trackpad and display drawings, appearance thumbnails' tiny menus |
+| Drawing | its own | none | the shapes inside an illustration: the tiling miniature, mini windows, the trackpad and display drawings, appearance thumbnails' tiny menus |
 
 A role is chosen by what the shape is, never by matching another system. A token with a `ref` keeps its `value` (the
 generator checks they agree) and its `source` names the role.

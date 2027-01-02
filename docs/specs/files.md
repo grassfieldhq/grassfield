@@ -1295,8 +1295,8 @@ Finder-Home and Finder-Search (toolbar), the macOS
   A list row makes the parts only a folder needs (chevron, drop ring, drop area, horizon line) for folders alone, its tag dots only
   for tags, and `ElidedText` looks for the control it labels only when it is cut. `tests/unit/files/tst_largefolder.cpp`,
   `tst_filesexpand.qml`.
-- **Group By button** (FP-19): a 46.5 x 26 group after the view switcher (its plate nested `toolbar.buttonInset` inside), the
-  groups glyph (two rules over three 5-pt squares, 18 x 17.5, rules 1.5, outlines 1) 8 from its left end and a chevron;
+- **Group By button** (FP-19): a 52 x 26 group after the view switcher (its plate nested `toolbar.buttonInset` inside), the
+  symbol `groups` (two rules, each over three points) at 20, 8 from its left end, and a chevron; the folded view switcher is the same capsule;
   its menu lists Group By, then Sort By. Disabled in the column view and the gallery. Tokens `files.group*`.
 - **View switcher** (FP-18; docs/design-system.md section 12.9): a `ToolbarGroup` of four radio buttons, 128 x 26; the
   selected view shows its 28 x 22 plate, the group's divider stands between two views that are not selected; outlined glyphs
@@ -1875,7 +1875,7 @@ is a line in the window's banner. In a development session the items are dimmed 
 macOS: the toolbar's Share button and the item menu's Share open the sharing services, nearby-device sharing first. Here the
 second service is LocalSend, which Omarchy installs (`install/omarchy-base.packages`) and offers in its own Share menu.
 
-- **Where:** a Share button, a bare glyph (`ViewGlyph` "share": a tray open at the top and a rising arrow) before Tags in the
+- **Where:** a Share button (the symbol `share`) before Tags in the
   toolbar, and Share… « Partager… » after Copy / Copy Path in the item menu (and the Action menu), which opens the
   same menu (`BrowserTab.shareMenu`) where the item menu was (macOS 13 and later; `openShareMenu`, at the menu layer's
   anchor, a row selected when the item menu came from the keyboard). Its first item is "Send with LocalSend…" « Envoyer avec LocalSend… ». Both exist only while `localsend` and `systemd-run` are on
