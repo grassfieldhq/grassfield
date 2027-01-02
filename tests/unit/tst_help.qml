@@ -69,4 +69,14 @@ TestCase {
         verify(/Popups\.openCentered\("help", \{\}\)/.test(menu));
         verify(/case "help":\s*return helpPanel;/.test(source("shell/overlay/Overlay.qml")));
     }
+
+    // A row of the Grassfield menu that has keys says them, the very ones the session binds (VQ-094: Stop an App… said none).
+    function test_theMenuSaysItsKeys() {
+        const menu = source("shell/overlay/SystemMenu.qml");
+        const bindings = source("config/hypr/grassfield/bindings.lua");
+        const said = menu.match(/menuShortcut\("[^"]+", "[^"]+"/g).map(t => /"([^"]+)", "([^"]+)"/.exec(t));
+        compare(said.map(m => m[1]), ["Keyboard shortcuts", "Force Quit Applications", "Lock screen"]);
+        for (const m of said)
+            verify(bindings.indexOf('bind("' + m[2] + '", "' + m[1] + '"') >= 0, m[1] + " on " + m[2]);
+    }
 }

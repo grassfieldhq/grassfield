@@ -24,7 +24,7 @@ PopupMenu {
         {separator: true},
         // Settings > Menu Bar > Recent items "None" hides the submenu.
         ...(Settings.menubarRecentItems > 0 ? [{id: "recentMenu", text: qsTr("Recents"), submenu: RecentItems.menu()}, {separator: true}] : []),
-        {id: "forcequit", text: qsTr("Stop an App…")},
+        {id: "forcequit", text: qsTr("Stop an App…"), shortcut: SessionConfig.menuShortcut("Force Quit Applications", "SUPER + ALT + ESCAPE", qsTr("Super+Alt+Esc"))},
         {separator: true},
         {id: "sleep", text: qsTr("Sleep")},
         // Only where the computer can and it is set up (Settings > Battery).
