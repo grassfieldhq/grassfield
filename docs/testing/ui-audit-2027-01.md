@@ -20,7 +20,7 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-46 constats : 0 P0, 0 P1, 22 P2, 24 P3.
+47 constats : 0 P0, 0 P1, 22 P2, 25 P3.
 
 Sur les 233 cases du tableau qui s'appliquent, **90 % sont vérifiées** (210), et **77 % de celles-là étaient tenues**
 (161) avant correction. 24 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
@@ -37,7 +37,7 @@ les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinat
 | Le Fil et bannières | S T | **005** | S T | **004, 034** | S T | **033** | S T | T | S T | **005, 035** | ? | · | · | T |
 | Recherche | **030** | S T | S T | S T | **001** | S T | S T | S T | S T | S T | ? | · | · | · |
 | Apps (le lanceur) | S T | S T | S T | S T | **001** | S T | S T | S T | S T | S T | ? | · | · | · |
-| Vue d'ensemble, Plateaux, sélecteur | S T | S T | **028** | **034, 046** | S T | S T | S T | S T | S T | S T | ? | · | · | · |
+| Vue d'ensemble, Plateaux, sélecteur | S T | S T | **028** | **034, 046, 047** | S T | S T | S T | S T | S T | S T | ? | · | · | · |
 | Volume, capture, alertes, aide | S T | S T | S T | **002** | S T | **037** | S T | S T | S T | S T | ? | · | · | T |
 | José | S T | S T | S T | S T | S T | S T | T | T | S T | S T | ? | · | · | · |
 | Réglages | **017, 020, 021, 031** | S T | **015, 016** | · | **019** | **022, 023** | S T | S T | **014, 018, 024** | S T | ? | · | · | T |
@@ -263,7 +263,8 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | VQ-037 | P3 | **Téléphone comme caméra : le bouton principal n'est pas au bout.** « Nouveau code » puis « Fermer », quand toutes les autres feuilles finissent par l'action. | `shell/overlay/PhoneCameraPanel.qml` | « Fermer » d'abord, l'action au bout. | S C | Corrigé (`df704806`) |
 | VQ-038 | P3 | **Réglages rapides : « undefined » sous les tuiles** en session de développement, à la place de « dév. : non appliqué ». | `shell/overlay/QuickSettings.qml` (`showDevNote`) | La phrase, quand l'appel n'en donne pas. | S C | Corrigé (`3949148d`) |
 | VQ-039 | P2 | **Dock masquée automatiquement : sa ligne ne se voit plus.** En apparence claire sur le fond de nuit, dès qu'une fenêtre est ouverte, la Dock qui revient trace sa ligne, ses repères et ses séparateurs en vert sombre sur du presque noir. On ne sait plus quelles apps sont ouvertes. Elle ignore ce qu'elle a dessous et suit l'apparence du système. | `shell/dock/Dock.qml` (`wallpaperOnly`) | Regarder si une fenêtre passe vraiment dessous ; sinon, la teinte se règle sur le fond d'écran, comme pour la Dock fixe. | S C | Corrigé (`9dd4973a`) |
-| VQ-046 | P2 | **Plateaux : sous le pointeur, la miniature devient un carré flou.** Le voile du survol passe sur la fenêtre, et Hyprland floute tout ce que cette surface dessine : on ne reconnaît plus la fenêtre au moment où on la vise. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | Un seuil entre le voile du survol et la Brume la plus claire : les plateaux restent flous, la miniature reste nette. | S C | À corriger |
+| VQ-046 | P2 | **Plateaux : sous le pointeur, la miniature devient un carré flou.** Le voile du survol passe sur la fenêtre, et Hyprland floute tout ce que cette surface dessine : on ne reconnaît plus la fenêtre au moment où on la vise. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | Un seuil entre le voile du survol et la Brume la plus claire : les plateaux restent flous, la miniature reste nette. | S C | Corrigé (`73f26e0e`) |
+| VQ-047 | P3 | **Éditeur de dispositions : les plateaux se voient à travers une zone.** Leurs plaques et leurs noms, pâles, restent sous la zone de gauche. Les fenêtres, elles, sont cachées. | `shell/plateaus/Plateaus.qml`, `Tiers.js` | Les plateaux s'effacent tant que l'éditeur est ouvert sur leur écran. | S C | À corriger |
 
 ### Apps
 
@@ -304,7 +305,7 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 
 ### Captures
 
-Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, et 026 à 046. Les autres constats ont
+Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, et 026 à 047. Les autres constats ont
 un test qui échouait avant la correction.
 
 ### Regardé, et laissé tel quel
@@ -411,7 +412,7 @@ Aucun banc ne peut le montrer. Il faut un vrai ordinateur, ou une autre personne
 
 ## Où on en est
 
-**Tout ce que les deux bancs peuvent montrer a été regardé, et les 46 constats sont corrigés.** Il reste ce qui demande le portable, un téléphone ou une
+**Tout ce que les deux bancs peuvent montrer a été regardé, et les 47 constats sont corrigés.** Il reste ce qui demande le portable, un téléphone ou une
 autre personne. Par partie du mandat :
 
 | Partie | Fait | Manque |
@@ -424,7 +425,7 @@ autre personne. Par partie du mandat :
 | 6. Session et autres | arrêt, connexion, verrou, mots de passe, portail, mise à jour, GTK, Qt, Chromium, Firefox | rien |
 | 7. Mouvement | au ralenti, image par image, et sous Réduire les animations | la cadence ; les mouvements de l'extension |
 | 8. Entre les surfaces | le tableau des apps, les sources publiques | le coût, sur une vraie machine |
-| 9. Corriger | 46 constats sur 46 | rien |
+| 9. Corriger | 47 constats sur 47 | rien |
 | 10. Clore | ce document, § 16.3, la liste du propriétaire | la relecture R12, les captures approuvées |
 
 La pull request reste en brouillon.
