@@ -1503,8 +1503,8 @@ does not reach GTK apps, whose selected text uses the accent (decision 2b-6); Qt
 amendment of 2026-12-29); after x-d-p-gtk signals a dconf change, apps see its value for
 an instant before Grassfield's (decision 2b-13); outside a header bar a button or a field keeps the toolkit's height, 34 px, because apps
 lay their windows out for it; GTK 3's calendar has no way to mark today; a joined field's focus ring passes under its neighbour; the round boxes
-of GTK's selection mode keep the toolkit's drawing; an app in a sandbox (Flatpak) sees neither the themes nor the sheet, so it has the portal's appearance and accent and the
-toolkit's shapes; an app that draws its own controls keeps them; an app started with its own
+of GTK's selection mode keep the toolkit's drawing; a Flatpak app on a GTK 4
+older than 4.20 (GNOME runtimes 48 and before) keeps the toolkit's look, and Qt and KDE apps in a sandbox keep Breeze (AP4c); an app that draws its own controls keeps them; an app started with its own
 `GTK_THEME` keeps it, and in a plain GTK 4 one what is in the header bar then has other margins than it should; on the owner's GTK 4.22 plain GTK 4 apps do not read `accent-color` (the Grassfield theme carries the
 accent). Code quality: `just check-tidy` covers the compositor only; a one-off clang-tidy run with its checks over the
 backend left only Qt's idiom.
