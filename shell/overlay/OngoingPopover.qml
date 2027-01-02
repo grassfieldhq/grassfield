@@ -43,7 +43,7 @@ FocusScope {
     readonly property real tipX: Popups.data.tipX !== undefined ? Number(Popups.data.tipX) : root.originX + root.width / 2
     readonly property real originX: (root.parent ? root.parent.x : 0) + root.x
     // The tail, for the Overlay's blur region (Popover: the host adds it beside the body).
-    readonly property alias tail: popover.tail
+    readonly property alias tailSteps: popover.tailSteps
 
     width: Tokens.ongoingPopoverWidth
     height: details.implicitHeight + 2 * root.pad
@@ -67,7 +67,7 @@ FocusScope {
     // The one popover form (Grassfield.Ui's Popover, docs/design-system.md section 12.10): the panel class at the menu's
     // elevation, the floating corner (radius.popover), and its tail on the top edge pointing at the bar item that opened it
     // (Popups.data.tipX, the item's centre in the window; the Overlay places the popover a tail's height under the bar). The
-    // Overlay's blur region takes that corner (PopupKinds.blurCorner) and the tail (`tail`).
+    // Overlay's blur region takes that corner (PopupKinds.blurCorner) and the tail (`tailSteps`).
     Popover {
         id: popover
         anchors.fill: parent

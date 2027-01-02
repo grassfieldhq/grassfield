@@ -142,7 +142,7 @@ Per-screen top bar with the system menu, the application menus (T0: app, File, W
      wide, on Grassfield.Ui's one popover form, `Popover`, as Now Playing: the panel class at the menu's elevation,
      `radius.popover`, docs/design-system.md section 12.10; it hangs `popover.tailHeight` under the bar, right-aligned on the
      item, and its tail rises from its top edge to the bar's foot under the item's centre, `tipX` in the payload, kept clear
-     of the corners; the Overlay's blur region takes the corner, `PopupKinds.blurCorner`, and the tail as a region of its own;
+     of the corners; the Overlay's blur region takes the corner, `PopupKinds.blurCorner`, and the tail's triangle row by row, `Popover.tailSteps`;
      tests `tst_overlayblur.qml`, `tst_glassclasses.qml`): the app's icon and name from its verified desktop entry, the title and subtitle as plain text, a bar
      (or the sweep) or the time, and the app's buttons (at most 3; a click sends the action and closes). The items are in the
      menu cycle and menu tracking. While the session is locked every item and the popover show "In Progress", the glyph and the

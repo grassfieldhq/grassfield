@@ -34,7 +34,7 @@ FocusScope {
     readonly property string view: Stacks.resolveView(info.view)
     readonly property string align: Popups.align
     // For the Overlay's blur region.
-    readonly property alias tail: panel.tail
+    readonly property alias tailSteps: panel.tailSteps
 
     readonly property int rowCount: view === "list" ? Math.min(entries.length, Tokens.dockStackListMaxRows) : 0
     readonly property int columns: Stacks.gridColumns(entries.length, Tokens.dockStackGridMaxColumns)

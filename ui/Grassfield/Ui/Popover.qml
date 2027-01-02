@@ -13,7 +13,7 @@ import QtQuick.Window
 // pixel tinted that row twice). The Material then keeps the shadow, the grain and, unless the tail is on top, the dew rim; with
 // a tail on top the rim follows the outline's top, round the tail. Without a tail the Material draws everything as before.
 // The tail's box (`tail`) is on the device grid (PixelGrid, ADR-0073), its size whole device pixels; the blur is the host
-// window's: it adds `tail` to its blur region beside the body (`radius`).
+// window's: it adds `tailSteps` to its blur region beside the body (`radius`).
 Item {
     id: root
 
@@ -109,7 +109,7 @@ Item {
     }
 
     // The tail's box: where the tail stands outside the body (and the one device pixel of the body under its base), on the device
-    // grid, for the host's blur region. It draws nothing: the outline does.
+    // grid. It draws nothing: the outline does.
     Item {
         id: tail
         objectName: "popoverTail"
@@ -119,6 +119,28 @@ Item {
         y: root.tailEdge === "top" ? -root.tailHeight : root.tailEdge === "bottom" ? root.height - root.seam : root.tailStart
         width: root.tailAcross ? tail.depth : root.tailWidth
         height: root.tailAcross ? root.tailWidth : tail.depth
+    }
+
+    // The tail for the host's blur region: a region is made of rectangles, so one per logical pixel of its depth, each as long as
+    // the triangle is there. Its box blurred what stands on both sides of the tip (audit of January 2027, VQ-076).
+    property var tailSteps: []
+    Repeater {
+        model: root.hasTail && !root.paper ? Math.ceil(root.tailHeight) : 0
+        onCountChanged: root.tailSteps = Array.from({length: count}, (_, i) => itemAt(i))
+
+        Item {
+            id: step
+            required property int index
+            // From the body (0) to the tip; the length half way through the step.
+            readonly property real end: Math.min(root.tailHeight, step.index + 1)
+            readonly property real half: root.tailWidth / 2 * (1 - (step.index + step.end) / 2 / root.tailHeight)
+            readonly property real start: Math.round(root.tailStart + root.tailWidth / 2 - step.half)
+            readonly property real length: Math.round(root.tailStart + root.tailWidth / 2 + step.half) - step.start
+            x: root.tailEdge === "left" ? -step.end : root.tailEdge === "right" ? root.width + step.index : step.start
+            y: root.tailEdge === "top" ? -step.end : root.tailEdge === "bottom" ? root.height + step.index : step.start
+            width: root.tailAcross ? step.end - step.index : step.length
+            height: root.tailAcross ? step.length : step.end - step.index
+        }
     }
 
     // The window's paper under the Mist (`paper`), in the same shape.

@@ -348,7 +348,19 @@ Variants {
             // region takes `radius` and the tail): the In Progress popover's, pointing up at its bar item, and those of the Dock's menu
             // and folder panel, pointing at their tile.
             Region {
-                item: (holder.item as OngoingPopover)?.tail ?? (holder.item as DockMenu)?.tail ?? (holder.item as StackPopup)?.tail ?? null
+                regions: tailRegions.instances
+            }
+        }
+
+        // That tail's triangle, step by step (Popover.tailSteps): its box blurred what stands on both sides of the tip (VQ-076).
+        Variants {
+            id: tailRegions
+            model: (holder.item as OngoingPopover)?.tailSteps ?? (holder.item as DockMenu)?.tailSteps ?? (holder.item as StackPopup)?.tailSteps ?? []
+
+            Region {
+                required property var modelData
+
+                item: modelData
             }
         }
 

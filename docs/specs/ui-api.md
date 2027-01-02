@@ -345,8 +345,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
 - 2026-12-12 `Material.fillEnabled` (bool, default `true`): `false` leaves the tint fill to a host that draws it in a shape of
   its own, the shadow, grain and rim kept. `Popover.outline` (the one Shape of the body and its tail), `Popover.hasTail`,
   `Popover.tailWidth`, `Popover.tailHeight`, `Popover.tailStart` (the tail's size and place on the device grid) and
-  `Popover.outlinePath(inset, topOnly)`; `Popover.tail` is now the tail's box (an Item, still the host's blur region), no
-  longer a Shape (UI audit of 2026-12-12, P11). Existing users unchanged. Test: `tests/unit/tst_popover.qml`
+  `Popover.outlinePath(inset, topOnly)`; `Popover.tail` is now the tail's box (an Item), no longer a Shape; the host's blur region takes
+  `Popover.tailSteps`, the tail's triangle in rows of one pixel (VQ-076) (UI audit of 2026-12-12, P11). Existing users unchanged. Test: `tests/unit/tst_popover.qml`
   (`test_noRowIsTintedTwice` reads the device pixels back).
 - 2026-12-12 `pixelRatio` on `TextField` (and so `SearchField`), `AlertFrame`, `AlertButtons`, `Sheet` and
   `UnifiedToolbar`; `AlertFrame.footerY`. Their heights and their rows' places are whole device pixels (UI audit of

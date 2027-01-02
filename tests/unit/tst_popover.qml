@@ -134,6 +134,38 @@ TestCase {
         compare(pop.tail.x, pop.width - pop.seam);
     }
 
+    function test_theBlurOfTheTail_data() {
+        return [{tag: "top"}, {tag: "bottom"}, {tag: "left"}, {tag: "right"}];
+    }
+
+    // What the host blurs under the tail is its triangle, in steps of a pixel, never its box: the ground on both sides of the tip was blurred
+    // too (audit of January 2027, VQ-076).
+    function test_theBlurOfTheTail(data) {
+        compare(pop.tailSteps.length, 0, "nothing without a tail");
+        pop.tailEdge = data.tag;
+        pop.tailAt = 60;
+        const across = data.tag === "left" || data.tag === "right";
+        const tip = pop.tailStart + pop.tailWidth / 2;
+        compare(pop.tailSteps.length, Math.ceil(pop.tailHeight));
+        let area = 0;
+        for (const step of pop.tailSteps) {
+            const along = across ? step.y : step.x, length = across ? step.height : step.width;
+            // How far its outer and inner sides are from the body.
+            const near = data.tag === "top" ? -step.y - step.height : data.tag === "left" ? -step.x - step.width : data.tag === "bottom" ? step.y - pop.height : step.x - pop.width;
+            const far = near + (across ? step.width : step.height);
+            verify(near >= 0 && far <= pop.tailHeight + 0.001, "between the body and the tip: " + near + " to " + far);
+            // Half a pixel of rounding, and half a step of the slope.
+            const half = pop.tailWidth / 2 * (1 - near / pop.tailHeight) + 0.5;
+            verify(along >= tip - half && along + length <= tip + half, "inside the triangle, " + near + " px from the body: " + along + " to " + (along + length));
+            area += length * (far - near);
+        }
+        fuzzyCompare(area, pop.tailWidth * pop.tailHeight / 2, pop.tailHeight / 2, "the whole triangle");
+        // It follows the tail along its edge.
+        const before = across ? pop.tailSteps[0].y : pop.tailSteps[0].x;
+        pop.tailAt = 70;
+        compare(across ? pop.tailSteps[0].y : pop.tailSteps[0].x, before + 10);
+    }
+
     // Every surface that floats a popover draws this one (UI audit of 2026-12-12, K6: seven drew their own, four at the menu's
     // corner without a tail): no Material and no menu corner of their own; those opened from an item point their tail at it.
     function source(path) {

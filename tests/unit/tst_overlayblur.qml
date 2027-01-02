@@ -149,11 +149,13 @@ TestCase {
     function test_theBlurTakesThePopoversTail() {
         const overlay = source("shell/overlay/Overlay.qml");
         const region = overlay.slice(overlay.indexOf("id: blurRegion"), overlay.indexOf("HoverHandler {", overlay.indexOf("id: blurRegion")));
-        verify(region.indexOf("item: (holder.item as OngoingPopover)?.tail ?? (holder.item as DockMenu)?.tail ?? (holder.item as StackPopup)?.tail ?? null") >= 0, region);
-        verify(source("shell/overlay/DockMenu.qml").indexOf("readonly property alias tail: shape.tail") >= 0);
-        verify(source("shell/overlay/StackPopup.qml").indexOf("readonly property alias tail: panel.tail") >= 0);
+        verify(region.indexOf("regions: tailRegions.instances") >= 0, region);
+        // The triangle, step by step, never the tail's box: that blurred the ground on both sides of the tip (VQ-076).
+        verify(region.indexOf("model: (holder.item as OngoingPopover)?.tailSteps ?? (holder.item as DockMenu)?.tailSteps ?? (holder.item as StackPopup)?.tailSteps ?? []") >= 0, region);
+        verify(source("shell/overlay/DockMenu.qml").indexOf("readonly property alias tailSteps: shape.tailSteps") >= 0);
+        verify(source("shell/overlay/StackPopup.qml").indexOf("readonly property alias tailSteps: panel.tailSteps") >= 0);
         const popover = source("shell/overlay/OngoingPopover.qml");
-        verify(popover.indexOf("readonly property alias tail: popover.tail") >= 0);
+        verify(popover.indexOf("readonly property alias tailSteps: popover.tailSteps") >= 0);
         verify(popover.indexOf("tailEdge: \"top\"") >= 0, "the tail points up at the bar item");
         verify(!/\bMaterial \{/.test(popover), "no menu glass of its own");
     }

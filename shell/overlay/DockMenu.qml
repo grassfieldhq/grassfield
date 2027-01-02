@@ -241,7 +241,7 @@ PopupMenu {
     surfaceDrawn: root.tailEdge === "none"
 
     // For the Overlay's blur region.
-    readonly property alias tail: shape.tail
+    readonly property alias tailSteps: shape.tailSteps
 
     Popover {
         id: shape
