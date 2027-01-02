@@ -15,7 +15,14 @@
 // maps without taking the keyboard gets no pointer focus at map (the surface below keeps it until the pointer moves).
 // The plugin re-runs Hyprland's own pointer focus logic at the cursor afterwards (CInputManager::simulateMouseMovement,
 // what Hyprland itself does when a layer unmaps): the surface under the cursor gets the pointer at the right position, as
-// after one pixel of motion. Only for the shell's own namespaces ("grassfield-*"); nothing else changes.
+// after one pixel of motion. Only for the shell's own namespaces ("grassfield-*").
+//
+// A window that opens took a pointer that is elsewhere (audit of January 2027, VQ-064; Hyprland 0.57.2, measured, the calls read with
+// gdb): while it maps, the raise of the active window (stacking.lua) looks for what is under the cursor with the new window still at
+// 0,0, and CWindow::mapWindow ends by giving it the pointer another window had (CInputManager::sendMotionEventsToFocused). Nothing looks
+// again until the pointer moves: an app opened from the keyboard hovered one of its rows, and a click on the desktop was delivered to
+// it. The refresh is then of the pointer alone (CInputManager::refocusPointer, 0.57): the whole logic would also hand the keyboard of
+// the new window to an on-demand layer under the cursor (the desktop's icons).
 
 #include <cstdint>
 #include <string_view>
@@ -58,6 +65,13 @@ namespace gf::layerpointer {
         // ever (stages.sh on 2026-10-23: 10 million refreshes, the compositor stopped answering). Returns as onLayerEvent.
         bool     onKeyboardFocus(uint64_t surface, std::string_view layerNs);
 
+        // A window opened (any client's). True when an attempt must be scheduled now. It joins a refresh that is owed already.
+        bool     onWindowOpened();
+
+        // What the refresh just decided (Step::Refresh) is for: a shell layer (Hyprland's whole logic, keyboard included), or windows
+        // only (the pointer alone).
+        bool     refreshesLayer() const;
+
         // Around a refresh (Hyprland's pointer focus logic running now): what it causes is its own, not a new layer event.
         void     beginRefresh();
         void     endRefresh();
@@ -92,8 +106,13 @@ namespace gf::layerpointer {
         uint64_t refreshes() const;
 
       private:
+        bool     owe();    // one more reason; true when it must schedule the attempt
+        void     settle(); // the refresh is decided: nothing owed any more
+
         bool     m_scheduled       = false; // an event-loop attempt is scheduled
-        bool     m_owed            = false; // a Grassfield layer mapped or took the keyboard since the last refresh
+        bool     m_owed            = false; // a Grassfield layer mapped or took the keyboard, or a window opened, since the last refresh
+        bool     m_layerOwed       = false; // ... a Grassfield layer among them
+        bool     m_refreshesLayer  = false; // the last refresh decided answered a layer
         uint64_t m_refreshes       = 0;
         uint64_t m_keyboardSurface = 0;     // where the seat's keyboard was last seen going
         bool     m_inRefresh       = false;

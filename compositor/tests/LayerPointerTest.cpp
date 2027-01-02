@@ -191,6 +191,50 @@ TEST(LayerPointer, WhatARefreshCausesIsItsOwn) {
     EXPECT_TRUE(s.onLayerEvent("grassfield-overlay")) << "a map after the refresh counts again";
 }
 
+// A window opened from the keyboard, the pointer elsewhere (VQ-064): one refresh, of the pointer alone; the window keeps the keyboard.
+TEST(LayerPointer, AWindowThatOpensOwesARefreshOfThePointerAlone) {
+    CRefreshState s;
+    EXPECT_TRUE(s.onWindowOpened());
+    EXPECT_FALSE(s.onWindowOpened()); // a second window before the attempt joins it
+    EXPECT_EQ(s.onAttempt(kDevice, kFree), Step::Refresh);
+    EXPECT_FALSE(s.refreshesLayer());
+    EXPECT_FALSE(s.owed());
+    EXPECT_EQ(s.refreshes(), 1U);
+    // Opened by a press that is still down: after the release.
+    EXPECT_TRUE(s.onWindowOpened());
+    EXPECT_EQ(s.onAttempt(kDevice, kHeld), Step::Wait);
+    EXPECT_EQ(s.beforeButton(kRelease, kDevice, kHeld), Step::Schedule);
+    EXPECT_EQ(s.onAttempt(kDevice, kFree), Step::Refresh);
+    EXPECT_FALSE(s.refreshesLayer());
+    // A tap before the attempt ran goes to what is under the pointer.
+    EXPECT_TRUE(s.onWindowOpened());
+    EXPECT_EQ(s.beforeButton(kPress, kDevice, kFree), Step::Refresh);
+    EXPECT_EQ(s.onAttempt(kDevice, kFree), Step::None);
+    EXPECT_EQ(s.refreshes(), 3U);
+}
+
+TEST(LayerPointer, AShellLayerAmongThemMakesItTheWholeRefresh) {
+    CRefreshState s;
+    EXPECT_TRUE(s.onWindowOpened());
+    EXPECT_FALSE(s.onLayerEvent("grassfield-overlay"));
+    EXPECT_EQ(s.onAttempt(kDevice, kFree), Step::Refresh);
+    EXPECT_TRUE(s.refreshesLayer());
+    // The next one is for a window again.
+    EXPECT_TRUE(s.onWindowOpened());
+    EXPECT_EQ(s.onAttempt(kDevice, kFree), Step::Refresh);
+    EXPECT_FALSE(s.refreshesLayer());
+    // What a refresh causes owes nothing; an unload forgets all.
+    s.beginRefresh();
+    EXPECT_FALSE(s.onWindowOpened());
+    s.endRefresh();
+    EXPECT_FALSE(s.owed());
+    EXPECT_TRUE(s.onLayerEvent("grassfield-overlay"));
+    s.reset();
+    EXPECT_TRUE(s.onWindowOpened());
+    EXPECT_EQ(s.onAttempt(kDevice, kFree), Step::Refresh);
+    EXPECT_FALSE(s.refreshesLayer());
+}
+
 TEST(LayerPointer, NoKeyboardOrAnotherClientsLayerOwesNothing) {
     CRefreshState s;
     EXPECT_FALSE(s.onKeyboardFocus(0, ""));

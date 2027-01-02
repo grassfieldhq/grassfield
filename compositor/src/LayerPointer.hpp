@@ -3,6 +3,9 @@
 // Pointer focus on a Grassfield layer surface that maps or takes the keyboard under a resting pointer (gfc/1 feature
 // "layer-pointer", spec FR51-FR52). Hyprland 0.56.2 glue; the reason and the decisions are in core/LayerPointer.*.
 //
+// A window that opens away from the pointer takes it too, and has the same refresh for the pointer alone (VQ-064; Hyprland 0.57,
+// `window.openLate`; HyprCompat.hpp refocusPointerOnly).
+//
 // Hooks (installed headers): the event bus `layer.opened` (emitted from CLayerSurface::onMap) and `input.keyboard.focus`
 // (the seat's keyboard going to a layer surface, also from CLayerSurface::onCommit), one coalesced callback from
 // Hyprland's event loop (gf::deferredFocus::CLater), CInputManager::simulateMouseMovement plus a pointer frame (the same
