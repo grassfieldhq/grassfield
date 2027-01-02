@@ -56,7 +56,7 @@ Item {
             Accessible.role: Accessible.Heading
         }
 
-        Text {
+        ElidedText {
             objectName: "writer"
             visible: root.row.first === true
             width: Math.min(implicitWidth, parent.width)
@@ -64,7 +64,6 @@ Item {
             //: Above a run of messages: who wrote them (or You), and when.
             text: qsTr("%1 · %2").arg(root.who).arg(root.row.time)
             textFormat: Text.PlainText
-            elide: Text.ElideRight
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyCaptionSize

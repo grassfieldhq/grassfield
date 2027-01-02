@@ -91,13 +91,11 @@ Dialog {
             Repeater {
                 model: root.quitting ? root.quitting.named.titles.concat(root.quitting.named.more > 0 ? [qsTr("and %n more", "", root.quitting.named.more)] : []) : []
 
-                Text {
+                ElidedText {
                     required property string modelData
                     width: parent ? parent.width : 0
                     text: modelData
                     textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyBodySize
