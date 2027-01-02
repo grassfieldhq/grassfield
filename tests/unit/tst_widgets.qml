@@ -552,6 +552,14 @@ TestCase {
 
     // The UI audit of 2026-12-09 (5.3; owner decision Q-35): the widgets' own forms. The widgets load Quickshell, which is not
     // here: their sources are read.
+    // VQ-065: each widget is a surface of its own in one layer, so the one that is dragged passed under those placed after it. Held, it is
+    // over them (seen on a compositor: docs/testing/ui-audit-2027-01.md).
+    function test_theDraggedWidgetIsOverTheOthers() {
+        const widgets = source("shell/desktop/DesktopWidgets.qml");
+        verify(widgets.indexOf("readonly property bool dragging: modelData === scope.dragUid") > 0, "one widget is held");
+        verify(widgets.indexOf("WlrLayershell.layer: win.dragging ? WlrLayer.Top : WlrLayer.Bottom") > 0, "held, over the others; let go, under the windows again");
+    }
+
     function test_widgetForms() {
         const weather = source("shell/widgets/builtin/weather/Weather.qml");
         compare(weather.indexOf("Gradient"), -1, "no sky of its own: the host's Mist tile");
