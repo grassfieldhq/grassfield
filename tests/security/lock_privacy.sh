@@ -617,6 +617,8 @@ step_display_off() {
   # must say nothing of displays switched on in between: dark at the end is not enough, the lock screen's own 4 s would hide a wake.
   local first resumed slept lit
   lit=$(lights)
+  # This step has lit them twice by now: none in the log is a log that says nothing (the line reworded, the file elsewhere), not a wake less.
+  [[ $lit =~ ^[1-9][0-9]*$ ]] || fail "display-off: the security log names no display switched on: the next check proves nothing"
   : >"$work/resumed.txt"
   ipc idle devSleep after >"$work/resumed.txt" & first=$!
   sleep 0.5
