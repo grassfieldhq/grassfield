@@ -561,9 +561,12 @@ dpms_all() { # <true|false>: every monitor's dpmsStatus
 
 # How many times the security process switched the displays on, by its log.
 lights() { grep -ac 'grassfield-idle: displays on$' "$dev/security.log" || true; }
+# How many times it did so for a resume, without the person's act.
+resumes() { grep -ac 'grassfield-idle: back with the displays off; lighting the lock screen$' "$dev/security.log" || true; }
 
 step_display_off() {
-  local st off=""
+  local st off="" begun dark=""
+  begun=$(lights)
   echo "idle devDisplayOff 4 -> $(ipc idle devDisplayOff 4)"
   for _ in $(seq 1 40); do
     st=$(ipc idle status)
@@ -571,7 +574,7 @@ step_display_off() {
     sleep 0.25
   done
   [[ -n $off ]] && pass "display-off: displays turned off after 4 s without input on the lock screen" || fail "display-off: idle status $st"
-  dpms_all false && pass "display-off: Hyprland reports every display off (dpmsStatus false)" || echo "display-off: dpmsStatus $(hypr -j monitors | jq -c '[.[] | {name, dpmsStatus}]') (informational on nested outputs)"
+  dpms_all false && { dark=1; pass "display-off: Hyprland reports every display off (dpmsStatus false)"; } || echo "display-off: dpmsStatus $(hypr -j monitors | jq -c '[.[] | {name, dpmsStatus}]') (informational on nested outputs)"
   pointer GF-REF abs 800 500 sleep 100 abs 820 520 >/dev/null
   off=""
   for _ in $(seq 1 20); do
@@ -615,10 +618,11 @@ step_display_off() {
   # The second request leaves half a second after the first one, without waiting for its answer: on a slow computer an answer alone takes
   # longer than the wake. Both must have been taken: without the resume the displays would stay dark for nothing. And the security log
   # must say nothing of displays switched on in between: dark at the end is not enough, the lock screen's own 4 s would hide a wake.
-  local first resumed slept lit
-  lit=$(lights)
-  # This step has lit them twice by now: none in the log is a log that says nothing (the line reworded, the file elsewhere), not a wake less.
-  [[ $lit =~ ^[1-9][0-9]*$ ]] || fail "display-off: the security log names no display switched on: the next check proves nothing"
+  local first resumed slept lit woke
+  lit=$(lights) woke=$(resumes)
+  # This step has lit them twice by now, the second time for a resume: fewer in the log since the step began is a log that says nothing (the
+  # line reworded, the file elsewhere or an older session's), not a wake less.
+  ((${lit:-0} >= ${begun:-0} + 2 && ${woke:-0} >= 1)) || fail "display-off: the security log does not name the two wakes of this step ($begun, then $lit): the next check proves nothing"
   : >"$work/resumed.txt"
   ipc idle devSleep after >"$work/resumed.txt" & first=$!
   sleep 0.5
@@ -629,8 +633,15 @@ step_display_off() {
   [[ $resumed == ok && $slept == ok ]] || fail "display-off: the resume ('$resumed') or the sleep ('$slept') was not taken: the next check proves nothing"
   sleep 3 # twice the wake's delay, from answers that both came: never longer on a slow computer (the 4 s above)
   st=$(ipc idle status)
-  [[ $(jq -r '.displayOff' <<<"$st" 2>/dev/null) == true && $(lights) == "$lit" ]] && pass "display-off: a sleep that starts before the wake keeps the displays dark" \
-    || fail "display-off: lit by the previous resume although a sleep had started (the security log's times say whether it had, within 1.5 s; switched on $(($(lights) - lit)) time(s)): $st"
+  # Dark by what the module wants, by its log, and by the compositor where it reports it (a display can be lit without the module:
+  # DisplayCheck's re-apply).
+  if [[ $(jq -r '.displayOff' <<<"$st" 2>/dev/null) == true && $(lights) == "$lit" ]] && { [[ -z $dark ]] || dpms_all false; }; then
+    pass "display-off: a sleep that starts before the wake keeps the displays dark"
+  elif (($(resumes) > woke)); then
+    fail "display-off: lit by the previous resume although a sleep had started (the security log's times say whether it had, within 1.5 s): $st"
+  else
+    fail "display-off: lit during the sleep, not by the resume: an input in the nested window, or a display lit without the module ($(($(lights) - lit)) time(s) in the log): $st, $(hypr -j monitors | jq -c '[.[] | {name, dpmsStatus}]')"
+  fi
   echo "idle devSleep after -> $(ipc idle devSleep after)"
   off=""
   for _ in $(seq 1 16); do
