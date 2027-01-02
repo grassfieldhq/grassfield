@@ -1,6 +1,7 @@
 // The Terminal's core around its panes (docs/specs/terminal.md): keys, settings, the windows to bring back, what is told to the rest of
 // the desktop, the one instance. On a session bus of the test's own, where there is a dbus-daemon.
 #include "announcer.h"
+#include "droppedfiles.h"
 #include "keys.h"
 #include "print.h"
 #include "session.h"
@@ -15,6 +16,7 @@
 #include <QDBusMessage>
 #include <QDBusReply>
 #include <QDeadlineTimer>
+#include <QDropEvent>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
@@ -24,6 +26,8 @@
 #include <QJsonObject>
 #include <QMimeData>
 #include <QProcess>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QWindow>
@@ -710,6 +714,45 @@ TEST(Backend, PathsAreQuotedForAShell)
     EXPECT_EQ(TerminalApp::quotedPath(QStringLiteral("/it's \\"), QStringLiteral("elvish")), QStringLiteral("'/it''s \\'"));
     EXPECT_EQ(TerminalApp::quotedPath(QStringLiteral("/a \\"), QStringLiteral("nu")), QStringLiteral("'/a \\'"));
     EXPECT_EQ(TerminalApp::quotedPath(QStringLiteral("/it's \\ \""), QStringLiteral("nu")), QStringLiteral("\"/it's \\\\ \\\"\""));
+}
+
+// A drop is read from the drag itself (apps/droppedfiles.h): Qt may hand over the documents portal's key in place of the files of another app, and
+// the key was pasted into the pane as if it were a path.
+TEST(Backend, ADropNeverPastesThePortalsKey)
+{
+    Backend b;
+    std::unique_ptr<Session> session(b.app->newSession(QString(), false, QString()));
+    QQmlEngine engine;
+    QQmlComponent component(&engine);
+    component.setData("import QtQml\nQtObject {\n property string read: \"-\"\n function dropRead(text: string): void { read = text; }\n}\n", QUrl());
+    std::unique_ptr<QObject> pane(component.create());
+    ASSERT_TRUE(pane) << component.errorString().toStdString();
+    const auto read = [&] { return pane->property("read").toString(); };
+    QWindow window;
+    const auto drop = [&](QMimeData &data, const QList<QUrl> &qtRead) {
+        pane->setProperty("read", QStringLiteral("-"));
+        QDropEvent dropped(QPointF(1, 1), Qt::CopyAction, &data, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&window, &dropped);
+        b.app->dropFiles(qtRead, session.get(), pane.get());
+    };
+    const QList<QUrl> key{QUrl(QStringLiteral("aaaa-bbbb_cccc-dddd_22"))};
+    // One of our own apps: its list under its own name, whatever Qt made of the other one.
+    QMimeData own;
+    own.setUrls(key);
+    own.setData(grassfield::apps::DroppedFiles::ownUriList(), "file:///home/a/two%20words.txt\r\nfile:///b\r\n");
+    drop(own, key);
+    EXPECT_EQ(read(), QStringLiteral("'/home/a/two words.txt' /b"));
+    // Another app's, known to the portal, which is not there: nothing is pasted, and the pane is told so, without waiting here.
+    QMimeData theirs;
+    theirs.setUrls(key);
+    theirs.setData(grassfield::apps::DroppedFiles::portalTransfer(), QByteArray("aaaa-bbbb_cccc-dddd_22\0", 23));
+    drop(theirs, key);
+    EXPECT_EQ(read(), QString()) << "no session bus here: said at once, not waited for";
+    // Another app's that the portal does not know: as Qt read it, a web address too.
+    QMimeData plain;
+    plain.setUrls({QUrl(QStringLiteral("file:///c")), QUrl(QStringLiteral("https://example.com/d"))});
+    drop(plain, plain.urls());
+    EXPECT_EQ(read(), QStringLiteral("/c https://example.com/d"));
 }
 
 TEST(Backend, KnowsWhenTheSessionIsEnding)

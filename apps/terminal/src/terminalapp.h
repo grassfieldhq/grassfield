@@ -4,6 +4,7 @@
 #pragma once
 
 #include "announcer.h"
+#include "droppedfiles.h"
 #include "keys.h"
 #include "session.h"
 #include "shaderfile.h"
@@ -88,6 +89,9 @@ public:
     // What a paste gives a program: the text, or the paths of copied files, quoted for the shell in front in `into`.
     Q_INVOKABLE QString clipboardText(terminal::Session *into = nullptr) const;
     Q_INVOKABLE QString quoted(const QList<QUrl> &urls, terminal::Session *into) const;
+    // The files of the drop being delivered, as `pane`'s dropRead(text) takes them: quoted for `into`, "" when nothing names them. Now, or once
+    // the documents portal has said which they are (apps/droppedfiles.h); nothing is waited for. `urls`: what Qt read of the drop.
+    Q_INVOKABLE void dropFiles(const QList<QUrl> &urls, terminal::Session *into, QObject *pane);
     // Pastes into a session: "sent", "asks" (its text could run by itself: ask, then paste with `sure`), "" for nothing.
     Q_INVOKABLE QString paste(terminal::Session *session, const QString &text, bool sure);
     Q_INVOKABLE bool printText(terminal::Session *session);
@@ -136,6 +140,7 @@ private:
     QTimer m_autoTimer;
     bool m_autoAppearance = false, m_macDevice = false;
     int m_exitCode = 0;
+    grassfield::apps::DroppedFiles m_dropped{this};
     QThreadPool m_printer; // last: gone, with the print it makes, before the rest
 };
 

@@ -16,10 +16,12 @@
 #include "systembus.h"
 
 #include "chromecaps.h"
+#include "droppedfiles.h"
 #include <QObject>
 #include <QPointer>
 #include <QString>
 #include <QStringList>
+#include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -416,6 +418,9 @@ public:
     // more: a trial the shell keeps in the end is written too (audit 2, A2a-16). Returns "" when Keep
     // was taken, else why not (another Keep waits, a malformed trial, the mark could not be written).
     Q_INVOKABLE QString keepDisplayTrial(const QString &id, const QStringList &lines, int answerMs);
+    // The first file of the drop being delivered, given to `page`'s dropped(path): "" when nothing names one. Now, or once the documents
+    // portal has said which it is (apps/droppedfiles.h); nothing is waited for. `urls`: what Qt read of the drop.
+    Q_INVOKABLE void dropFile(const QList<QUrl> &urls, QObject *page);
 
 signals:
     void fileChanged(const QString &path);
@@ -473,6 +478,7 @@ private:
     QString m_agendaTool;
     QString m_elevator;
     QString m_connectSet; // grassfield-connect-set (ADR-0103 D5)
+    grassfield::apps::DroppedFiles m_dropped{this};
     // What backup and agenda share. `allowed`: the verb and its arguments are Settings'.
     struct Tool {
         QString what;

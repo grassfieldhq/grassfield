@@ -154,6 +154,9 @@ QtObject {
     function quoted(urls: var, session: var): string {
         return urls.map(u => "'" + root.localPath(u) + "'").join(" ");
     }
+    function dropFiles(urls: var, session: var, pane: var): void {
+        pane.dropRead(root.quoted(urls, session));
+    }
     function paste(session: var, text: string, sure: bool): string {
         if (root.pasteAsks && !sure)
             return "asks";

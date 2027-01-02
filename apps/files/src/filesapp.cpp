@@ -117,10 +117,6 @@ namespace
 const QString kGnomeCopied = QStringLiteral("x-special/gnome-copied-files");
 // Files' own mark on a cut it put on the clipboard (a token per cut): Esc cancels only such a cut (integrator review, L1).
 const QString kFilesCut = QStringLiteral("application/x-grassfield-files-cut");
-// The items of a drag, as text/uri-list, under a name the documents portal does not come into (dragData; shell/desktop/IconsLogic.js).
-const QString kOwnUriList = QStringLiteral("application/x-grassfield-uri-list");
-const QString kPortalTransfer = QStringLiteral("application/vnd.portal.filetransfer");
-constexpr int kPortalTransferMs = 1500;
 
 // The clipboard says the items were cut, the KDE way or the GNOME way (Nautilus writes only its own list).
 bool clipboardSaysCut(const QMimeData *data)
@@ -1639,38 +1635,24 @@ QString FilesApp::uriList(const QList<QUrl> &urls) const
 QVariantMap FilesApp::dragData(const QList<QUrl> &urls) const
 {
     const QString list = uriList(urls);
-    return {{QStringLiteral("text/uri-list"), list}, {kOwnUriList, list}};
+    return {{QStringLiteral("text/uri-list"), list}, {grassfield::apps::DroppedFiles::ownUriList(), list}};
 }
 
 QList<QUrl> FilesApp::droppedUrls(const QList<QUrl> &urls) const
 {
-    // Never waits for the documents portal (stability audit ST-F12): what a drop does goes through withDropped, which comes
-    // back here once the portal has named the items (drop, dropInSidebar, dropOnTag, dropInPanel).
-    if (!m_dropped.isEmpty())
-        return m_dropped;
-    QList<QUrl> items = urls;
-    items.removeIf([](const QUrl &url) { return !url.isValid() || url.scheme().isEmpty(); });
-    return items;
-}
-
-void FilesApp::withDropped(const QList<QUrl> &given, std::function<void(const QList<QUrl> &)> go)
-{
-    if (m_dropAnswer) {
-        // The portal has not said yet which files these are (readDrop): it goes on when it has, or when its time is up.
-        m_dropsWaiting.append([this, given, go = std::move(go)] { go(droppedUrls(given)); });
-        return;
-    }
-    go(droppedUrls(given));
+    // Never waits for the documents portal (stability audit ST-F12): what a drop does goes through m_drop.with(), which gives
+    // the items once the portal has named them (drop, dropInSidebar, dropOnTag, dropInPanel).
+    return m_drop.files(urls);
 }
 
 void FilesApp::dropInSidebar(const QList<QUrl> &urls, int position, const QUrl &fallback, const QString &token)
 {
-    withDropped(urls, [this, position, fallback, token](const QList<QUrl> &items) { addToSidebar(items, position, fallback, token); });
+    m_drop.with(urls, [this, position, fallback, token](const QList<QUrl> &items) { addToSidebar(items, position, fallback, token); });
 }
 
 void FilesApp::dropOnTag(const QList<QUrl> &urls, const QString &tag)
 {
-    withDropped(urls, [this, tag](const QList<QUrl> &items) {
+    m_drop.with(urls, [this, tag](const QList<QUrl> &items) {
         if (!items.isEmpty())
             addTag(items, tag);
     });
@@ -1678,63 +1660,11 @@ void FilesApp::dropOnTag(const QList<QUrl> &urls, const QString &tag)
 
 void FilesApp::dropInPanel(const QList<QUrl> &urls, QObject *panel)
 {
-    withDropped(urls, [target = QPointer<QObject>(panel)](const QList<QUrl> &items) {
+    m_drop.with(urls, [target = QPointer<QObject>(panel)](const QList<QUrl> &items) {
         // The panel's own function (FilePanel.qml): shows the first item in its folder, selected.
         if (target && !items.isEmpty())
             QMetaObject::invokeMethod(target, "reveal", Q_ARG(QVariant, QVariant::fromValue(items)));
     });
-}
-
-QList<QUrl> FilesApp::portalItems(const QDBusPendingCall &call)
-{
-    QList<QUrl> items;
-    const QDBusPendingReply<QStringList> reply = call;
-    if (reply.isError())
-        return items;
-    const QStringList paths = reply.value();
-    for (const QString &path : paths)
-        items.append(QUrl::fromLocalFile(path));
-    return items;
-}
-
-void FilesApp::readDrop(const QMimeData *data)
-{
-    m_dropped.clear();
-    // Another drop: the one before it, if its answer never came, is not waited for any more.
-    m_dropAnswer = nullptr;
-    m_dropsWaiting.clear();
-    if (!data || !data->hasUrls())
-        return;
-    if (data->hasFormat(kOwnUriList)) {
-        QMimeData own;
-        own.setData(QStringLiteral("text/uri-list"), data->data(kOwnUriList));
-        m_dropped = own.urls();
-    } else if (data->hasFormat(kPortalTransfer)) {
-        // Another app's files, by the documents portal: asked here with the time a busy computer needs (Qt waits 10 ms), and not
-        // waited for on this thread (stability audit ST-F12: a portal slow to answer held every window for that time). The drop
-        // that is being delivered goes on when the portal has answered (drop(), m_dropsWaiting).
-        const QString key = QString::fromUtf8(data->data(kPortalTransfer)).remove(QChar(u'\0')).trimmed();
-        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Documents"), QStringLiteral("/org/freedesktop/portal/documents"),
-                                                           QStringLiteral("org.freedesktop.portal.FileTransfer"), QStringLiteral("RetrieveFiles"));
-        call << key << QVariantMap();
-        auto *answer = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call, kPortalTransferMs), this);
-        m_dropAnswer = answer;
-        connect(answer, &QDBusPendingCallWatcher::finished, this, [this, answer] {
-            answer->deleteLater();
-            if (m_dropAnswer != answer)
-                return; // another drop came meanwhile
-            m_dropAnswer = nullptr;
-            m_dropped = portalItems(*answer);
-            const auto waiting = std::exchange(m_dropsWaiting, {});
-            for (const auto &go : waiting)
-                go();
-            // For this delivery only.
-            m_dropped.clear();
-        });
-        return;
-    }
-    // For this delivery only.
-    QTimer::singleShot(0, this, [this] { m_dropped.clear(); });
 }
 
 bool FilesApp::sameUrl(const QUrl &a, const QUrl &b) const
@@ -5748,15 +5678,15 @@ void FilesApp::dropWith(const QList<QUrl> &given, const QUrl &destination, QObje
 {
     if (given.isEmpty() || !destination.isValid())
         return;
-    if (m_dropAnswer) {
-        // The portal has not said yet which files these are (readDrop): the drop goes on when it has, or when its time is up.
-        m_dropsWaiting.append([this, given, destination, mods, target = QPointer<QObject>(folder), targeted = folder != nullptr] {
-            if (!targeted || target)
-                dropWith(given, destination, target, mods);
-        });
-        return;
-    }
-    const QList<QUrl> urls = droppedUrls(given);
+    // The portal may not have said yet which files these are: the drop goes on when it has, or when its time is up.
+    m_drop.with(given, [this, destination, mods, target = QPointer<QObject>(folder), targeted = folder != nullptr](const QList<QUrl> &urls) {
+        if (!targeted || target)
+            dropItems(urls, destination, target, mods);
+    });
+}
+
+void FilesApp::dropItems(const QList<QUrl> &urls, const QUrl &destination, QObject *folder, Qt::KeyboardModifiers mods)
+{
     if (urls.isEmpty()) {
         emit operationFailed(tr("The item couldn’t be dropped: its app didn’t say in time which one it is. Drag it again."));
         return;
@@ -7070,7 +7000,7 @@ bool FilesApp::eventFilter(QObject *watched, QEvent *event)
     case QEvent::Drop: {
         const auto it = m_drags.constFind(watched);
         if (event->type() == QEvent::Drop)
-            readDrop(static_cast<QDropEvent *>(event)->mimeData());
+            m_drop.read(static_cast<QDropEvent *>(event)->mimeData());
         const bool outside = it != m_drags.cend() && !it->local;
         m_drags.remove(watched);
         emit dragGone(watched);

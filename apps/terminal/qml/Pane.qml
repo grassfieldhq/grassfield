@@ -197,16 +197,27 @@ FocusScope {
         }
     }
 
+    // The dropped files as the backend read them, now or a moment after the drop (TerminalApp::dropFiles): "" when their app did not say in
+    // time which they are.
+    function dropRead(text: string): void {
+        if (text === "")
+            root.win.notice(qsTr("The file couldn’t be dropped. Drag it again."));
+        else
+            root.win.paste(root.session, text + " ");
+    }
+
     // Files become quoted paths, text is pasted under the paste's own rule (TM15).
     DropArea {
         id: drops
         anchors.fill: parent
         keys: ["text/uri-list", "text/plain"]
         onDropped: drop => {
-            const text = drop.hasUrls ? root.manager.backend.quoted(drop.urls, root.session) + " " : drop.text;
             drop.accept(Qt.CopyAction);
             root.forceActiveFocus();
-            root.win.paste(root.session, text);
+            if (drop.hasUrls)
+                root.manager.backend.dropFiles(drop.urls, root.session, root);
+            else
+                root.win.paste(root.session, drop.text);
         }
 
         Item {

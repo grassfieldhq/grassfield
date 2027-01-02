@@ -214,6 +214,7 @@ Backend::Backend(QObject *parent)
     });
     m_elevator = QStringLiteral("/usr/bin/pkexec");
     m_connectSet = kConnectSet;
+    m_dropped.follow(QCoreApplication::instance());
     connect(this, &Backend::fileChanged, this, [this](const QString &path) {
         if (!m_keepId.isEmpty() && path == displaysStateFile())
             settleDisplayKeep();
@@ -2084,6 +2085,15 @@ QString Backend::markDisplayTrial(const QString &state, const QString &id) const
     if ((state != QLatin1String("kept") && state != QLatin1String("revert")) || !grassfield::settings::isDisplayTrialId(id))
         return QCoreApplication::translate("SystemBus", "the trial is not well formed");
     return writeText(path, state + QLatin1Char(' ') + id + QLatin1Char('\n'));
+}
+
+void Backend::dropFile(const QList<QUrl> &urls, QObject *page)
+{
+    m_dropped.with(urls, [target = QPointer<QObject>(page)](const QList<QUrl> &files) {
+        // The person may have gone to another page while the portal answered.
+        if (target)
+            QMetaObject::invokeMethod(target, "dropped", Q_ARG(QString, files.isEmpty() ? QString() : files.first().toLocalFile()));
+    });
 }
 
 QString Backend::keepDisplayTrial(const QString &id, const QStringList &lines, int answerMs)

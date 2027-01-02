@@ -30375,6 +30375,10 @@ Son visage est dessiné à sa mémoire.</translation>
     <name>PasskeyAlert</name>
     <message>
         <source>An account without a name</source>
+    <message>
+        <source>The file couldn’t be dropped. Drag it again.</source>
+        <translation>Le fichier n’a pas pu être déposé. Faites-le glisser à nouveau.</translation>
+    </message>
         <translation>Un compte sans nom</translation>
     </message>
     <message>

@@ -609,6 +609,15 @@ TestCase {
         compare(t.page.previewFile, "/c/new.png", "the shell's picture once it shows the choice");
     }
 
+    // A drop on the preview whose file nobody could name (Backend.dropFile gives "" then) says so, and leaves the wallpaper as it is.
+    function test_aDropThatNamesNoFileSaysSo() {
+        const t = make({}, {});
+        const before = JSON.stringify(t.store.values);
+        t.page.dropped("");
+        verify(t.page.refusal !== "", "the page says it");
+        compare(JSON.stringify(t.store.values), before);
+    }
+
     function test_photographsUnderTheDevGuard() {
         const t = make({}, photoFiles(), {wallpaperPhotosDir: testCase.photosDir, devSession: true, devRoot: "/w"});
         const before = t.store.writes.length;

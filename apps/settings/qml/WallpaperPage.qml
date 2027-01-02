@@ -792,10 +792,7 @@ SettingsPage {
                     id: previewDrop
                     anchors.fill: parent
                     keys: ["text/uri-list"]
-                    onDropped: drop => {
-                        if (drop.urls.length > 0)
-                            root.dropped(root.urlToPath(drop.urls[0]));
-                    }
+                    onDropped: drop => root.backend.dropFile(drop.urls, root)
                 }
 
                 DropRing {

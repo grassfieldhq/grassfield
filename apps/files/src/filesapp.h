@@ -1,10 +1,10 @@
 #pragma once
 
+#include "droppedfiles.h"
 #include "runmode.h"
 #include "shortcutstyle.h"
 
 #include <QCoreApplication>
-#include <QDBusPendingCallWatcher>
 #include <QFileSystemWatcher>
 #include <QHash>
 #include <QJSValue>
@@ -432,7 +432,7 @@ public:
     // the Dock read first: between two programs Qt asks the documents portal for the first one and, when the portal answers late,
     // hands over its key in place of the list (A4-48).
     Q_INVOKABLE QVariantMap dragData(const QList<QUrl> &urls) const;
-    // The items of the drop being delivered: read from the drag itself (readDrop), else `urls`, what Qt read, without what is no
+    // The items of the drop being delivered: read from the drag itself (m_drop), else `urls`, what Qt read, without what is no
     // address.
     Q_INVOKABLE QList<QUrl> droppedUrls(const QList<QUrl> &urls) const;
     // URL comparisons for QML: QML's url-to-string conversion is not canonical (a QUrl may print
@@ -1034,6 +1034,8 @@ private:
     void startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const QPointer<QObject> &target);
     // drop(), with the keys that were held when the person let go.
     void dropWith(const QList<QUrl> &given, const QUrl &destination, QObject *folder, Qt::KeyboardModifiers mods);
+    // The same, once the items are known.
+    void dropItems(const QList<QUrl> &urls, const QUrl &destination, QObject *folder, Qt::KeyboardModifiers mods);
     void startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::KeyboardModifiers mods, bool sameVolume, const QPointer<QObject> &target);
     QStringList beginStyleMoves(const QList<QUrl> &sources);
     void endStyleMoves(const QStringList &paths);
@@ -1055,15 +1057,8 @@ private:
     bool m_openWithOneClick = false;
     // Before m_places: Grassfield's KIO delegate is in place before the first job (the Trash listing) starts.
     void keepWindowSize(int width, int height);
-    void readDrop(const QMimeData *data);
-    // The items of the drop being delivered (readDrop), empty when Qt's own reading is to be trusted.
-    QList<QUrl> m_dropped;
-    // The documents portal's answer for the drop being delivered, while it is awaited (ST-F12), and the drops that go on with it.
-    QPointer<QDBusPendingCallWatcher> m_dropAnswer;
-    QList<std::function<void()>> m_dropsWaiting;
-    // Runs `go` with the items of the drop being delivered (droppedUrls): now, or once the portal has named them. Never waits.
-    void withDropped(const QList<QUrl> &given, std::function<void(const QList<QUrl> &)> go);
-    static QList<QUrl> portalItems(const QDBusPendingCall &call);
+    // Which files the drop being delivered names (apps/droppedfiles.h).
+    grassfield::apps::DroppedFiles m_drop{this};
     // The clipboard's picture or text as a new file of `destination`, its name ready to be typed over.
     void pasteContent(const QUrl &destination, QObject *folder);
     KioPrompts *m_prompts = nullptr;

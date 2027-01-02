@@ -25,6 +25,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMimeData>
+#include <QPointer>
 #include <QStandardPaths>
 #include <QTime>
 #include <QWindow>
@@ -77,6 +78,7 @@ TerminalApp::TerminalApp(const Launch &launch, QObject *parent)
 {
     connect(&m_settings, &TerminalSettings::changed, this, &TerminalApp::applySettings);
     applySettings();
+    m_dropped.follow(qGuiApp);
     connect(&m_announcer, &Announcer::paneAsked, this, &TerminalApp::paneAsked);
     connect(qGuiApp, &QGuiApplication::focusWindowChanged, this, &TerminalApp::focusWindowChanged);
 
@@ -426,6 +428,15 @@ QString TerminalApp::quoted(const QList<QUrl> &urls, Session *into) const
     for (const QUrl &url : urls)
         out << quotedPath(url.isLocalFile() ? url.toLocalFile() : url.toString(QUrl::FullyEncoded), shell);
     return out.join(QLatin1Char(' '));
+}
+
+void TerminalApp::dropFiles(const QList<QUrl> &urls, Session *into, QObject *pane)
+{
+    m_dropped.with(urls, [this, session = QPointer<Session>(into), target = QPointer<QObject>(pane)](const QList<QUrl> &files) {
+        // The pane or its program may have ended while the portal answered.
+        if (session && target)
+            QMetaObject::invokeMethod(target, "dropRead", Q_ARG(QString, quoted(files, session)));
+    });
 }
 
 QString TerminalApp::paste(Session *session, const QString &text, bool sure)
