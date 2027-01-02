@@ -35,6 +35,18 @@ Item {
     readonly property real innerX: root.stroke + root.inset
     readonly property real innerW: root.width - 2 * root.innerX
     readonly property real innerH: root.height - 2 * root.innerX
+    // Device pixels per logical pixel: each zone starts and ends on a device pixel, and the gap is one at least. At 20 px wide the gap is
+    // 0.77 px: two columns were one block (VQ-050).
+    property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
+    readonly property real drawnGap: PixelGrid.stroke(root.gap, root.pixelRatio)
+
+    // The edge of a zone at `twelfths` of a side `inner` long: the outline's side keeps the inset, a side shared with another zone half the
+    // gap. `starts`: the zone begins there.
+    function edge(twelfths: real, inner: real, starts: bool): real {
+        if (twelfths <= 0 || twelfths >= 12)
+            return PixelGrid.snap(root.innerX + inner * Math.max(0, Math.min(1, twelfths / 12)), root.pixelRatio);
+        return PixelGrid.snap(root.innerX + inner * twelfths / 12 - root.drawnGap / 2, root.pixelRatio) + (starts ? root.drawnGap : 0);
+    }
 
     implicitWidth: Tokens.tilingGlyphWidth
     implicitHeight: Math.round(root.width * Tokens.tilingGlyphHeight / Tokens.tilingGlyphWidth)
@@ -60,15 +72,14 @@ Item {
             required property var modelData
             required property int index
 
-            // A zone keeps half the gap on each side it shares with another zone; on the outline's side it keeps the inset.
-            readonly property real x0: root.innerW * zone.modelData[0] / 12 + (zone.modelData[0] > 0 ? root.gap / 2 : 0)
-            readonly property real x1: root.innerW * (zone.modelData[0] + zone.modelData[2]) / 12 - (zone.modelData[0] + zone.modelData[2] < 12 ? root.gap / 2 : 0)
-            readonly property real y0: root.innerH * zone.modelData[1] / 12 + (zone.modelData[1] > 0 ? root.gap / 2 : 0)
-            readonly property real y1: root.innerH * (zone.modelData[1] + zone.modelData[3]) / 12 - (zone.modelData[1] + zone.modelData[3] < 12 ? root.gap / 2 : 0)
+            readonly property real x0: root.edge(zone.modelData[0], root.innerW, true)
+            readonly property real x1: root.edge(zone.modelData[0] + zone.modelData[2], root.innerW, false)
+            readonly property real y0: root.edge(zone.modelData[1], root.innerH, true)
+            readonly property real y1: root.edge(zone.modelData[1] + zone.modelData[3], root.innerH, false)
             readonly property bool available: (root.disabledZones || []).indexOf(zone.index) < 0
 
-            x: root.innerX + zone.x0
-            y: root.innerX + zone.y0
+            x: zone.x0
+            y: zone.y0
             width: Math.max(0, zone.x1 - zone.x0)
             height: Math.max(0, zone.y1 - zone.y0)
             radius: Math.max(0, root.corner - root.innerX)

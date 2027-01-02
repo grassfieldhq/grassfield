@@ -400,6 +400,8 @@ The In Progress capsule's shape while it comes and goes (`docs/specs/menubar.md`
   labels sit in a box of whole device pixels on the grid).
 - **The plugin** rounds in device pixels as Hyprland does: its capsule edge is `max(1, round(scale))` (the apps' `stroke`), and its
   symbols are drawn at their whole device width (`glyphMask`). Its titlebar carries no line at its foot.
+- **Layout drawings** (`TileGlyph`): each zone starts and ends on a device pixel, and the gap between two zones is one at least; at a menu's
+  size two columns were one block (VQ-050, `tst_tileglyph.qml`).
 - **Checks**: `tests/ci/pixel_grid.py` (in `just check-literals`) fails on a screen's ratio read outside `PixelGrid.ratio` and on
   a local hairline, stroke or snap formula (`// pixel-ok: <reason>` for a picture decoded for a whole output);
   `tests/unit/tst_pixelgrid.qml` runs at 1, 1.25 and 2 (`scripts/dev/test.sh`) and walks Rectangle, Image, MultiEffect,
