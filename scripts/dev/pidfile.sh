@@ -143,6 +143,12 @@ dev_stop() { # <file> <name> [<allowed compositor pid>]
   rm -f "$1" "$1.start"
 }
 
+# dev_instance_of PID: "INSTANCE SOCKET" of that compositor as Hyprland lists it, nothing while it does not. While an instance starts, its
+# record is half written and hyprctl's answer is no JSON: that is "not yet", never a failure that ends the caller (set -e).
+dev_instance_of() {
+  hyprctl instances -j 2>/dev/null | jq -r --argjson p "$1" '.[] | select(.pid == $p) | "\(.instance) \(.wl_socket)"' 2>/dev/null || true
+}
+
 # Validates this tree's nested session before anything talks to it (input, screenshots, IPC): the recorded compositor
 # is live, runs this tree's dev config, and Hyprland lists it with the recorded instance and socket; never the owner's
 # instance or socket. Sets DEV_NESTED_PID, DEV_NESTED_SIG, DEV_NESTED_SOCK; prints the reason and fails otherwise.
@@ -159,7 +165,7 @@ dev_nested_target() { # <dev dir>
   main=$(cat "$dev/main.instance" 2>/dev/null || true)
   [[ -n $sig && -n $sock && $sig != "$main" && $sig != "${HYPRLAND_INSTANCE_SIGNATURE:-}" && $sock != "${WAYLAND_DISPLAY:-}" ]] \
     || { echo "nested: refusing the main instance or socket" >&2; return 1; }
-  line=$(hyprctl instances -j 2>/dev/null | jq -r --argjson p "$pid" '.[] | select(.pid == $p) | "\(.instance) \(.wl_socket)"')
+  line=$(dev_instance_of "$pid")
   [[ $line == "$sig $sock" ]] || { echo "nested: Hyprland does not list PID $pid as $sig on $sock" >&2; return 1; }
   [[ -S ${XDG_RUNTIME_DIR:?}/$sock ]] || { echo "nested: socket $sock is gone" >&2; return 1; }
   DEV_NESTED_PID=$pid DEV_NESTED_SIG=$sig DEV_NESTED_SOCK=$sock
