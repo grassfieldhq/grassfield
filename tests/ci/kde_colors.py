@@ -85,9 +85,9 @@ for title, name, dark, hc, groups in gen.schemes(tokens):
     title_bar = v(tokens["titlebar"]["backgroundDark" if dark else "backgroundLight"]).upper()
     link = v(color["accentDark" if dark else "accentLight"]["blue"]).upper()
     check(col["Colors:View"]["BackgroundNormal"] == view and col["Colors:Window"]["BackgroundNormal"] == window
-          and col["Colors:Tooltip"]["BackgroundNormal"] == view and col["Colors:Header"]["BackgroundNormal"] == title_bar
+          and col["Colors:Tooltip"]["BackgroundNormal"] == v(a["groupFill"]).upper() and col["Colors:Header"]["BackgroundNormal"] == title_bar
           and col["Colors:Header][Inactive"]["BackgroundNormal"] == title_bar,
-          f"{title}: grounds from the tokens (view and window windowBackground, header titlebar.background)")
+          f"{title}: grounds from the tokens (view and window windowBackground, tool tips groupFill, header titlebar.background)")
     check(col["Colors:Selection"]["BackgroundNormal"] == sel.upper()
           and all(col["Colors:Selection"][k] == sel_text.upper() for k in gen.FOREGROUNDS),
           f"{title}: the selection pair of Accent.js, every text role on it in the selection's text colour")
@@ -121,14 +121,16 @@ for title, name, dark, hc, groups in gen.schemes(tokens):
 
 # The plugin's palette agrees with the scheme (the roles both carry), through the generated header.
 header = (ROOT / "packaging" / "qt-platform-theme" / "src" / "QtPaletteTokens.hpp").read_text()
-light = re.search(r"kLight\{([^}]*)\}", header).group(1).split(", ")
-dark = re.search(r"kDark\{([^}]*)\}", header).group(1).split(", ")
-for appearance, row in (("light", light), ("dark", dark)):
+fields = re.findall(r"^    (?:uint32_t|double) (\w+);", re.search(r"struct Neutrals \{(.*?)\n\};", header, re.S).group(1), re.M)
+for appearance in ("light", "dark"):
+    row = re.search(rf"k{appearance.capitalize()}\{{([^}}]*)\}}", header).group(1).split(", ")
+    plugin = dict(zip(fields, row))
     g = gen.scheme(tokens, "multicolor", appearance == "dark", False)
-    stripe = float(row[16]) if len(row) == 17 else None
-    check(f"#{row[0][2:]}" == g["Colors:Window"]["BackgroundNormal"] and f"#{row[1][2:]}" == g["Colors:View"]["BackgroundNormal"]
-          and stripe == v(tokens["files"]["stripeOpacity"]),
+    check(len(row) == len(fields) and f"#{plugin['window'][2:]}" == g["Colors:Window"]["BackgroundNormal"]
+          and f"#{plugin['base'][2:]}" == g["Colors:View"]["BackgroundNormal"]
+          and float(plugin["stripeOpacity"]) == v(tokens["files"]["stripeOpacity"]),
           f"the plugin's {appearance} palette: window and view grounds as the scheme's, alternate rows at files.stripeOpacity")
+    check(f"#{plugin['card'][2:]}" == v(color[appearance]["groupFill"]).upper(), f"the plugin's {appearance} menus and tool tips are on groupFill, as the GTK themes' popovers")
 
 # The plugin looks the schemes up where the PKGBUILD installs them, under the generator's names.
 plugin = (ROOT / "packaging" / "qt-platform-theme" / "src" / "GrassfieldThemePlugin.cpp").read_text()

@@ -6,7 +6,8 @@
 //                             prints `created=1|0` (the theme was returned), `other=1|0` and, when created, the theme's own
 //                             `window=`, `text=` and `font=` (its palette and system font, not the application's), and the
 //                             palette's other roles (`base=`, `button=`, `highlight=`, `highlighted-text=`, `accent=`, `link=`,
-//                             `placeholder=`, `inactive-highlight=`), `theme-color-scheme=` and `menu-palette=1|0`
+//                             `placeholder=`, `inactive-highlight=`), `theme-color-scheme=`, the grounds of the menus and of the tool tips
+//                             (`menu=`, `tip=`, ADR-0129) and `class-palettes=`, how many other widget classes have a palette of their own
 //   qt-theme-probe --dialog   opens QFileDialog::getExistingDirectory() (the native dialog; the portal backend of the test answers the folder it shows) and prints `chosen=<path>`
 #include <QtCore/QByteArrayView>
 #include <QtCore/QDeadlineTimer>
@@ -97,7 +98,17 @@ int main(int argc, char **argv)
             }
             std::printf("theme-color-scheme=%d\n", static_cast<int>(theme->colorScheme()));
             std::printf("theme-contrast=%d\n", static_cast<int>(theme->contrastPreference()));
-            std::printf("menu-palette=%d\n", theme->palette(QPlatformTheme::MenuPalette) ? 1 : 0);
+            int others = 0;
+            for (int type = QPlatformTheme::SystemPalette + 1; type < QPlatformTheme::NPalettes; ++type) {
+                const QPalette *p = theme->palette(QPlatformTheme::Palette(type));
+                if (type == QPlatformTheme::MenuPalette && p != nullptr)
+                    std::printf("menu=%s\n", p->color(QPalette::Window).name().toUtf8().constData());
+                else if (type == QPlatformTheme::ToolTipPalette && p != nullptr)
+                    std::printf("tip=%s\n", p->color(QPalette::ToolTipBase).name().toUtf8().constData());
+                else if (p != nullptr)
+                    ++others;
+            }
+            std::printf("class-palettes=%d\n", others);
             if (const QFont *f = theme->font(QPlatformTheme::SystemFont)) {
                 std::printf("font=%s\n", f->family().toUtf8().constData());
             }

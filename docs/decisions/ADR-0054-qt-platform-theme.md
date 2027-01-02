@@ -221,3 +221,11 @@ it) and anything that writes the user's `kdeglobals` (it is shared with the Omar
   a Qt 5 theme: a Qt 5 app of the system keeps Qt 5's own look, and gets the portal's Open and Save panels only where Qt 5's own
   `xdgdesktopportal` theme is installed. The reference machine, with Omarchy 4.6, has no Qt 5 at all (`qt5-base` absent). A second
   plugin, for a toolkit its makers no longer support, is not worth its upkeep; revisit if an app Grassfield installs needs Qt 5.
+
+## Amendment · Date: 2027-01-02 · A widget style, and Text Size in a running app (ADR-0129)
+
+- **The shapes.** The theme names the widget style `grassfield` (`packaging/qt-platform-theme/style/`), Fusion behind it. ADR-0129 holds the decision, and what it says of KDE apps: a `kdeglobals` of one key, `widgetStyle`, in the session's `XDG_CONFIG_DIRS`. The `kdeglobals` rejected above was for
+  the colours, which change while an app runs; the style's name does not.
+- **Text Size reached the application's font and not its labels and buttons.** Qt Widgets asks the theme for the font of each widget class once, at the start, and keeps it. The theme now answers only the classes whose font is another one than the application's (a title bar, a fixed font); the others
+  take the application's, which is live.
+- **Menus and tool tips** are on `groupFill`, as the GTK themes' popovers. **Reduce Motion** (`reduced-motion`) is answered from Qt 6.12 on.

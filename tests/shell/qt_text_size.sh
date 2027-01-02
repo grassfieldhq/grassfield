@@ -19,7 +19,7 @@ pass() { echo "PASS: qt_text_size: $1"; }
 fail() { echo "FAIL: qt_text_size: $1"; fails=1; }
 cmake -S "$root/packaging/qt-platform-theme" -B "$tmp/b" >"$tmp/cmake.log" 2>&1 && cmake --build "$tmp/b" >>"$tmp/cmake.log" 2>&1 ||
   { tail -20 "$tmp/cmake.log"; fail "the plugin builds"; exit 1; }
-plugin=$(find "$tmp/b" -name '*.so' | head -n 1)
+plugin=$tmp/b/libgrassfield-qt-theme.so
 # shellcheck disable=SC2046  # pkg-config's flags are words
 g++ -std=c++20 -fPIC "$root/tests/fixtures/qt-text-size/probe.cpp" -o "$tmp/probe" $(pkg-config --cflags --libs Qt6Widgets) "${private[@]}" ||
   { fail "the probe builds"; exit 1; }
