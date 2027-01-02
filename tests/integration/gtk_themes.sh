@@ -114,7 +114,7 @@ render_variant() { # render_variant <theme> <scheme> <contrast> <png>
   kill "$app" 2>/dev/null; wait "$app" 2>/dev/null
 }
 variants=("Grassfield-blue-dark dark none" "Grassfield-multicolor-dark dark none" "Grassfield-orange-hc light more"
-  "Grassfield-graphite-hc-dark dark more" "Grassfield-purple light none")
+  "Grassfield-graphite-hc-dark dark more" "Grassfield-graphite-hc-dark light more" "Grassfield-purple light none")
 mkdir -p "$tmp/share/themes/NoVariant-dark/gtk-4.0"
 cp "$tmp/share/themes/Grassfield-blue-dark/gtk-4.0/gtk.css" "$tmp/share/themes/NoVariant-dark/gtk-4.0/gtk.css"
 
@@ -171,7 +171,7 @@ done
 # GTK 4 through its variant lookup, as the session runs it (no GTK_THEME): the theme named in GtkSettings after the interface's
 # colour scheme and contrast, as the Settings portal sets them; GTK 4.24 then loads gtk-dark.css, gtk-hc.css or gtk-hc-dark.css
 # and falls back to its own Default stylesheet when the file is missing (the blocking finding of the UI audit of 2026-12-09,
-# section 9). The control: the same theme copied without its variant files shows GTK's blue.
+# section 9). A dark theme with more contrast stays dark when GTK asks for gtk-hc.css, as GTK 4.20 to 4.22 do (ADR-0130). The control: the same theme copied without its variant files shows GTK's blue.
 if [[ " ${versions[*]} " == *" 4 "* ]]; then
   control_blue=$(count "$tmp/shots/variant-control.png" "${gtk_blue[@]}")
   desc="GTK 4 variants (control): a theme without gtk-dark.css falls back to GTK's own stylesheet in the dark scheme [$control_blue px of GTK's blue]"

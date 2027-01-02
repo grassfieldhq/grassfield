@@ -17,7 +17,8 @@ Variants. GTK 4 picks a file of the theme by the interface's colour scheme and c
 gtk-hc.css, gtk-hc-dark.css) and falls back to its own Default stylesheet when the file is missing; GTK 3 loads gtk-dark.css
 for an app that prefers the dark variant. Every theme ships each of them: gtk.css is the theme's own (its name says the
 appearance and contrast), and each variant file imports the gtk.css of the theme of the same accent whose name says what the
-variant asks (GTK 3 keeps the theme's contrast).
+variant asks (GTK 3 keeps the theme's contrast). A dark theme's gtk-hc.css stays dark: GTK 4.20 to 4.22, which Flatpak's runtimes
+keep for years, ask for it in the dark appearance too (ADR-0130).
 
 The libadwaita sheet (owner decision Q-26). libadwaita apps read no GTK theme; GTK 4 lays the user's
 $XDG_CONFIG_HOME/gtk-4.0/gtk.css over them (and over every other GTK 4 app). Grassfield-<accent>/gtk-4.0/libadwaita.css, one
@@ -2235,7 +2236,7 @@ def themes(tokens):
                     target = theme_name(name, want_dark, hc if want_hc is None else want_hc)
                     files[f"gtk-3.0/{filename}"] = variant_css(3, name, dark, hc, filename, target)
                 for filename, (want_dark, want_hc) in GTK4_VARIANTS.items():
-                    files[f"gtk-4.0/{filename}"] = variant_css(4, name, dark, hc, filename, theme_name(name, want_dark, want_hc))
+                    files[f"gtk-4.0/{filename}"] = variant_css(4, name, dark, hc, filename, theme_name(name, dark or want_dark, want_hc))
                 if not dark and not hc:
                     files["gtk-4.0/libadwaita.css"] = libadwaita_css(tokens, name)
                 out.append((theme_name(name, dark, hc), files))

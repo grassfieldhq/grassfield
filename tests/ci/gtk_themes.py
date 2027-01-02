@@ -100,6 +100,7 @@ published = re.findall(r'\{"([a-z]+)", 0x', header)
 expected = [f"Grassfield-{n}{hc}{dark}" for n in published for hc in ("", "-hc") for dark in ("", "-dark")]
 check(sorted(expected) == sorted(names), f"every theme the portal backend publishes exists, and only those [{len(published)} accents]")
 
+# A dark theme stays dark in each: GTK 4.20 to 4.22 ask for gtk-hc.css in the dark appearance too (ADR-0130).
 VARIANTS4 = {"gtk-dark.css": ("", "-dark"), "gtk-hc.css": ("-hc", ""), "gtk-hc-dark.css": ("-hc", "-dark")}
 
 
@@ -123,8 +124,8 @@ with tempfile.TemporaryDirectory() as out:
     bad_variant = []
     for name in names:
         accent = name.split("-")[1]
-        hc = "-hc" if "-hc" in name else ""
-        wants = [("4", f, f"Grassfield-{accent}{h}{d}") for f, (h, d) in VARIANTS4.items()] + [("3", "gtk-dark.css", f"Grassfield-{accent}{hc}-dark")]
+        hc, dark = "-hc" if "-hc" in name else "", "-dark" if name.endswith("-dark") else ""
+        wants = [("4", f, f"Grassfield-{accent}{h}{d or dark}") for f, (h, d) in VARIANTS4.items()] + [("3", "gtk-dark.css", f"Grassfield-{accent}{hc}-dark")]
         for version, filename, target in wants:
             text = (root / name / f"gtk-{version}.0" / filename).read_text()
             imports = re.findall(r'@import url\("([^"]+)"\)', text)

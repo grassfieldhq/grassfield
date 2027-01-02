@@ -1346,7 +1346,8 @@ apply to every app.
 - AP4a every theme ships the variant files GTK looks for: GTK 4.24 picks `gtk.css`, `gtk-dark.css`, `gtk-hc.css` or
   `gtk-hc-dark.css` by the interface's colour scheme and contrast and falls back to its own Default stylesheet when the file is
   missing; GTK 3 loads `gtk-dark.css` for an app that prefers dark. Each variant file imports the `gtk.css` of the theme of the
-  same accent that says what the variant asks for (GTK 3 keeps the theme's contrast). The title buttons of GTK 3 header bars and
+  same accent that says what the variant asks for (GTK 3 keeps the theme's contrast; a dark theme's `gtk-hc.css` stays dark, because GTK
+  4.20 to 4.22 ask for that one in the dark appearance too). The title buttons of GTK 3 header bars and
   GTK 4 window controls are the capsule (R-4.1.3): one 26 px group, the three symbols of the shared geometry
   (`window.capsuleGlyph*`, SVG files under `gtk-3.0/assets`, which GTK 3 needs: it reads no `data:` URL; `data:` URLs in GTK 4;
   1x and 2x) in the colour of each state, GTK's own icons hidden, Terre with a white symbol and the accent under the pointer, the
