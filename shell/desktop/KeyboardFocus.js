@@ -49,6 +49,12 @@ function interactivity(state) {
     return state.mode === "idle" ? "none" : "ondemand";
 }
 
+// What the surface asks the compositor for now, `before` being what it asked for: what is wanted, but nothing new while the button is down
+// (`pressing`). The keyboard would reach the desktop during the press, and a keyboard that changes surface ends the drag that had begun.
+function offered(before, wanted, pressing) {
+    return pressing ? before : wanted;
+}
+
 // The transient kicker surface is mapped.
 function kicking(state, policy) {
     return state.mode === "armed" && (policy !== true || state.forced === true);
@@ -87,6 +93,7 @@ function next(state, event, policy) {
             return state;
         return m === "held" || m === "armed" ? make("idle") : state;
     case "armTimeout":
+    case "drag": // the press has become a drag: who had the keyboard keeps it
         return m === "armed" ? make("idle") : state;
     case "letGo":
         return m === "menu" ? state : make("idle");

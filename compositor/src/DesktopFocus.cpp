@@ -359,9 +359,12 @@ namespace {
     }
 
     void onPress(const IPointer::SButtonEvent& e) {
-        if (e.state != WL_POINTER_BUTTON_STATE_PRESSED)
-            return;
         auto& s = st();
+        if (e.state != WL_POINTER_BUTTON_STATE_PRESSED) {
+            if (e.button == BTN_LEFT)
+                s.pending.onRelease(df::Clock::now());
+            return;
+        }
         s.pending.cancel(); // any press decides afresh
         s.openedHold.cancel(); // and a press on the desktop keeps the desktop's keys
         s.unlock.cancel();  // after an unlock too: the press is the user's choice

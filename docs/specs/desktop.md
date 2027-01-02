@@ -175,6 +175,11 @@ asking after 400 ms, just as the keyboard reached it on a slow computer (one dra
 (`desktopIcon.focusArmMs`), twice the plugin's own window. And a late grant could come after the drag had started: the plugin gives
 nothing while a drag and drop runs (`DesktopFocus.cpp`, `onDesktopCommit`).
 
+A third one was left (audit of file drags, 2027-01-02): the first drag from the desktop while an app was active. The shell asked for the keyboard at the
+press, the plugin gave it with the button still down, and the drag that came next failed. The shell now asks for nothing while the left button is down or
+an icon is dragged (`KeyboardFocus.offered`, `DesktopIcons.qml` `pressing`): a click gets the keyboard at its release, and a press that became a drag asks
+for nothing at all (event `drag`), so who had the keyboard keeps it.
+
 ## Compositor focus policy (capability `desktop-focus`, ADR-0012 amendment 2026-10-18)
 What the shell cannot do alone (review of 354cf71): Hyprland 0.56.2 ignores a click on the window it still counts as
 focused while the desktop holds the keyboard; it grants an OnDemand surface the keyboard only at the next pointer motion
@@ -209,12 +214,13 @@ macOS click-to-focus model instead. Contract (exact):
    - v2: the press target is what lies under the cursor when Hyprland's pointer focus is missing or stale (a click
      without pointer motion right after the menu closed, while the pointer rests on a window);
    - a left press on the desktop surface gives it the keyboard at once if it is `on_demand`, else on its first
-     `on_demand` commit within 1000 ms after the press (no pointer motion needed); v2: that pending grant is dropped when
+     `on_demand` commit within 1000 ms after the press, counted again from the release (the shell asks only then, however long
+     the button was held; no pointer motion needed); v2: that pending grant is dropped when
      anything else moves the keyboard first (a key binding or dispatch, a new window, a workspace switch);
    - presses on other Grassfield layers (Dock, menu bar, widgets, any `grassfield-*` namespace), on popups (the desktop's
      menu included: the grab decides) and anything while a keyboard grab, an Exclusive layer or the session lock is active
      change nothing.
-6. **Timing.** The grant happens on the shell's `on_demand` commit (one frame after the press). Keys typed before that
+6. **Timing.** The grant happens on the shell's `on_demand` commit (one frame after the release). Keys typed before that
    commit go to the previous holder; measured: keys sent right after the click (no motion) reached the desktop in 5/5
    rounds (`tests/compositor/desktop_focus.sh`, case 2).
 

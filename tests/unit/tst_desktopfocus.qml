@@ -187,6 +187,19 @@ TestCase {
         compare(run([press, granted, {type: "menuOpened"}, letGo]).mode, "menu", "a menu opened meanwhile keeps the keyboard");
     }
 
+    // The first drag from the desktop while an app is active: the desktop asked for the keyboard at the press, got it while the button was down, and
+    // the drag that had begun failed.
+    function test_nothingIsAskedForWhileTheButtonIsDown() {
+        compare(Focus.offered("none", "ondemand", true), "none", "pressed: not yet");
+        compare(Focus.offered("none", "ondemand", false), "ondemand", "released: now");
+        compare(Focus.offered("ondemand", "none", true), "ondemand", "nor given up under the press");
+        const drag = {type: "drag"};
+        compare(run([press, drag]).mode, "idle", "it became a drag: who had the keyboard keeps it");
+        compare(run([press, granted, drag]).mode, "held", "the desktop had it already");
+        compare(run([drag]).mode, "idle");
+        compare(run([{type: "menuOpened"}, drag]).mode, "menu");
+    }
+
     function test_pressWhileTheMenuIsOpenIsIgnored() {
         compare(run([{type: "menuOpened"}, press, {type: "armTimeout"}]).mode, "menu");
     }

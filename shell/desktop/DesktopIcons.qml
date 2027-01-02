@@ -54,6 +54,30 @@ Scope {
             // click with a perfectly still pointer right after the desktop menu closes, which left file keys acting on the
             // desktop (review of 9e76bd7). Until the plugin advertises v2 the shell keeps its safe mode (file keys off).
             readonly property bool policy: Capabilities.has("desktop-focus-v2")
+            // The left button is down on the desktop, or an icon is dragged: the press may become a drag, and a keyboard that changes surface
+            // then ends it (the first drag from the desktop while an app was active). What the surface asks for waits for the release.
+            readonly property bool pressing: leftPress.active || view.dragging
+            property string offered: "none"
+            function offer(): void {
+                win.offered = Focus.offered(win.offered, Focus.interactivity(win.kb), win.pressing);
+            }
+            onKbChanged: Qt.callLater(win.offer) // once the press is known as one
+            Connections {
+                target: view
+
+                function onDraggingChanged(): void {
+                    if (view.dragging)
+                        win.feed({
+                            type: "drag"
+                        });
+                }
+            }
+            onPressingChanged: {
+                Qt.callLater(win.offer);
+                // The wait for the keyboard starts at the release.
+                if (win.armed)
+                    armTimer.restart();
+            }
             // The transient kicker surface is mapped (two phases: mapped, unmapped).
             property bool kickOn: false
             // The surface has the keyboard (wl_keyboard enter): the window is active. activeFocus is not enough, forceActiveFocus sets it on an inactive window.
@@ -79,7 +103,7 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
             WlrLayershell.layer: WlrLayer.Background
-            WlrLayershell.keyboardFocus: Focus.interactivity(win.kb) === "ondemand" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: win.offered === "ondemand" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             WlrLayershell.namespace: "grassfield-desktop-icons"
 
             onHasKeysChanged: {
@@ -129,7 +153,7 @@ Scope {
             // Hyprland grants the keyboard to an OnDemand surface only at the next pointer motion (measured: ADR-0012,
             // spike). Mapping and unmapping a transparent 1x1 layer surface makes it re-run its pointer focus logic, so
             // the keyboard arrives without any motion. If it is not granted (the pointer is over a window), give up.
-            readonly property bool kicking: Focus.kicking(win.kb, win.policy)
+            readonly property bool kicking: Focus.kicking(win.kb, win.policy) && !win.pressing
             onKickingChanged: {
                 if (win.kicking) {
                     if (!kickTimer.running && !win.kickOn)
@@ -162,9 +186,12 @@ Scope {
             Timer {
                 id: armTimer
                 interval: Tokens.desktopIconFocusArmMs
-                onTriggered: win.feed({
-                    type: "armTimeout"
-                })
+                onTriggered: {
+                    if (!win.pressing)
+                        win.feed({
+                            type: "armTimeout"
+                        });
+                }
             }
 
             // After an outside dismissal of the menu: None for one beat (above), then ask again.
@@ -238,6 +265,7 @@ Scope {
                 // A left press on the desktop (an icon, empty space) asks for the keyboard. Passive: the icons and
                 // the rubber band keep their own handling.
                 PointHandler {
+                    id: leftPress
                     acceptedButtons: Qt.LeftButton
                     onActiveChanged: if (active)
                         win.feed({

@@ -13,7 +13,7 @@
 //     keyboard: Hyprland 0.56.2 refocuses on a click only when the clicked window is not its focused window, so the click
 //     did nothing and the window stayed without the keys (a click on a window makes it key);
 //   - a left press on the desktop surface gives it the keyboard at once when it is on_demand, or as soon as it commits
-//     on_demand after the press (the shell switches None -> OnDemand on that press), without any pointer motion; that
+//     on_demand after the press (the shell switches None -> OnDemand once the button is up), without any pointer motion; that
 //     pending grant is dropped when anything else moves the keyboard first (a key binding, a new window, a workspace
 //     switch, Hyprland's own refocus), so a late commit never takes the keyboard back;
 //   - the window's grant goes through Hyprland's own click focus only: when Hyprland refuses it (no_focus window rule, a
@@ -40,7 +40,7 @@ namespace gf::desktopfocus {
     inline constexpr std::string_view kDesktopNamespace = "grassfield-desktop-icons";
     // Every Grassfield shell layer surface starts with this.
     inline constexpr std::string_view kShellNamespacePrefix = "grassfield-";
-    // How long after a press on a not yet on_demand desktop its on_demand commit still gets the keyboard.
+    // How long after a press on a not yet on_demand desktop, and after its release, its on_demand commit still gets the keyboard.
     inline constexpr std::chrono::milliseconds kGrantWindow{1000};
 
     // What a surface is for the policy.
@@ -231,6 +231,10 @@ namespace gf::desktopfocus {
       public:
         void arm(uint64_t surface, TimePoint now);
         void cancel();
+
+        // The button of the press that armed it is up. The shell asks for the keyboard only then (a keyboard that changes surface under a
+        // press ends the drag it may become), however long the button was held: kGrantWindow starts here.
+        void onRelease(TimePoint now);
 
         // A commit of `surface` with `interactivity` at `now`: true when the keyboard must be given to it now (the grant
         // is consumed). A commit of another surface, or one still without on_demand, keeps the grant waiting; an

@@ -206,6 +206,25 @@ TEST(DesktopFocusGrant, ExpiresAfterTheGrantWindow) {
     EXPECT_FALSE(g.surface().has_value()) << "an expired grant is dropped";
 }
 
+// The shell asks for the keyboard when the button is up: a long press (a rubber band) still gets it.
+TEST(DesktopFocusGrant, TheReleaseStartsTheWaitAgain) {
+    using namespace std::chrono_literals;
+    CPendingGrant g;
+    const auto    t0 = Clock::now();
+    g.onRelease(t0);
+    EXPECT_FALSE(g.armed(t0)) << "a release arms nothing";
+    g.arm(7, t0);
+    g.onRelease(t0 + 5s);
+    EXPECT_TRUE(g.onCommit(7, Interactivity::OnDemand, t0 + 5s + 30ms));
+    g.arm(7, t0);
+    EXPECT_EQ(g.onFocusEvent(FocusEvent::WindowOpened, std::nullopt, t0 + 100ms), GrantUpdate::Cancelled);
+    g.onRelease(t0 + 200ms);
+    EXPECT_FALSE(g.onCommit(7, Interactivity::OnDemand, t0 + 210ms)) << "a window opened under the press: the release brings nothing back";
+    g.arm(7, t0);
+    g.onRelease(t0 + 200ms);
+    EXPECT_FALSE(g.onCommit(7, Interactivity::OnDemand, t0 + 200ms + kGrantWindow + 1ms));
+}
+
 TEST(DesktopFocusGrant, CancelAndRearm) {
     CPendingGrant g;
     const auto    t0 = Clock::now();

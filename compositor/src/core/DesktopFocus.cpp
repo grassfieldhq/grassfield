@@ -111,6 +111,11 @@ namespace gf::desktopfocus {
         m_deadline = now + kGrantWindow;
     }
 
+    void CPendingGrant::onRelease(TimePoint now) {
+        if (m_surface)
+            m_deadline = now + kGrantWindow;
+    }
+
     void CPendingGrant::cancel() {
         m_surface.reset();
     }

@@ -489,7 +489,8 @@ rendering DBusMenu menus (that is `grassfield-menu-bridge` and the shell, step B
   lock and Exclusive layers); a refusal leaves the keyboard where it is and is logged once (request log budget). The
   surface focus is never forced (R13 review of 5706cbd: the former `rawSurfaceFocus` fallback could bypass such rules).
   (b) A left press on such a desktop surface gives it the keyboard at once when its committed interactivity is
-  `on_demand`, else on its first `on_demand` commit within 1000 ms (`CLayerShellResource` commit listener per desktop
+  `on_demand`, else on its first `on_demand` commit within 1000 ms, counted again from the button's release
+  (`CPendingGrant::onRelease`: the shell asks for nothing while the button is down) (`CLayerShellResource` commit listener per desktop
   surface). The waiting grant is dropped by any later press and by any other focus change first: a keyboard focus change
   (`input.keyboard.focus`), a window activation (`window.active`, any reason), a window mapping (`window.open`), a
   workspace switch (`workspace.active`) (R13 review of 5706cbd: a late commit must not take the keyboard from what a key
