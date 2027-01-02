@@ -70,7 +70,7 @@ Singleton {
     // A crossfade between two artworks starts (ADR-0040 section 2, gate A2): when the tone in effect, the current one until
     // `switchAt` of the fade and the incoming artwork's after, would fall under 4.5:1 somewhere in the blend, the band is on
     // for the fade (endArtFade puts it back). Each artwork's top: a gradient from `top` towards `next`, the strip reaching
-    // `reach` of the way; the hills' pictures (ADR-0129) from their strip's darkest grey to its lightest, with the incoming one's
+    // `reach` of the way; the hills' pictures (ADR-0131) from their strip's darkest grey to its lightest, with the incoming one's
     // statistics in `toStrip`, by which reportStrip will take its tone. True when the band is on.
     function reportArtFade(output: string, fromTop: color, fromNext: color, fromReach: real, toTop: color, toNext: color, toReach: real, switchAt: real, toStrip: var): bool {
         const from = {top: rgbOf(fromTop), next: rgbOf(fromNext), reach: fromReach};

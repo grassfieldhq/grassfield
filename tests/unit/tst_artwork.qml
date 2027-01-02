@@ -6,7 +6,7 @@ import "../../shell/dock/Indicators.js" as Indicators
 
 // The Grassfield artworks (ADR-0040 step 2, ID-1): every palette from the `artwork.*` tokens, the default unchanged (the dark
 // Evening is the picture the lock and the screen saver keep until step 4a), the seeded geometry the same at every start, and
-// the component built for each artwork and variant. Since ADR-0129 the Grassfield hills show as pictures (tst_hills.qml); their drawing,
+// the component built for each artwork and variant. Since ADR-0131 the Grassfield hills show as pictures (tst_hills.qml); their drawing,
 // which stands in where a picture is not read (`pictured: false`), is held here.
 TestCase {
     id: testCase

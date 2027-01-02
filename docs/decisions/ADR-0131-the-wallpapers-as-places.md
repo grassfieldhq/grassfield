@@ -1,6 +1,6 @@
-# ADR-0129: The Grassfield wallpapers as real places
+# ADR-0131: The Grassfield wallpapers as real places
 
-Status: Accepted for the Grassfield hills (owner, 2027-01-02, Q-196: by default everywhere, in 1.0.0-rc26); the other three artworks wait (section "Decision", 6) · Date: 2027-01-02 · Decider: owner ·
+Status: Accepted for the Grassfield hills (owner, 2027-01-02, Q-197: by default everywhere, in 1.0.0-rc26); the other three artworks wait (section "Decision", 6) · Date: 2027-01-02 · Decider: owner ·
 Related: ADR-0016 (wallpapers), ADR-0040 (ID-1, IQ-W1, IQ-W3, steps 2, 4a and 9), ADR-0075 (the Mist follows the hour), ADR-0006 (gates), ADR-0109 (D1c)
 
 ## Context
@@ -38,7 +38,7 @@ Ways looked at for the Grassfield hills:
 5. **The rules of motion do not change**: still on the desktop, moving on the lock screen and in the saver, never every frame, still with Reduce Motion, on battery and with the displays off.
 6. **The other three follow**, in this order: Meadow, Ridgeline, Field Rows. Not before the 1.0 (Q-163): nobody asked for them in rc26.
 
-## How it is in the session (Q-196)
+## How it is in the session (Q-197)
 
 - **A still, and layers for the movement.** What a screen shows at rest is one picture (`ui/Grassfield/Ui/hills/<hour>-<set>.webp`, 2560 x 1440; 640 x 360 for a tile), cut at the sky and never at the land. The
   layers (the hour's four, and the distance and the grain they share) are read only while the picture moves or rests where the lock left it: on the lock with "Moving clouds", and in the "Clouds" saver.
@@ -57,9 +57,9 @@ Ways looked at for the Grassfield hills:
 - **The bar's tone and the Mist.** From the measure above. Gate A2 holds on the eight pictures without the frosted band on 16:9, 16:10 and upright screens, clouds anywhere; a 21:9 or 32:9 screen cuts the sky down to the
   clouds and gets the band in some hours, as it does over a photograph. The dark Day and Evening were developed darker for that.
 - **Weight.** 6.0 MB in the repository and in the package, beside the code that reads them.
-- **P1, P3, P5 and the battery.** Not measured on the reference machine: the owner chose to release the candidate first (Q-196). Each screen holds its picture, 8 to 15 MB in the shell and as much in the lock's process.
+- **P1, P3, P5 and the battery.** Not measured on the reference machine: the owner chose to release the candidate first (Q-197). Each screen holds its picture, 8 to 15 MB in the shell and as much in the lock's process.
 - **Gate D1b.** A realistic landscape is also what other systems show by default. The picture has to read as the Grassfields (rounded grass hills, gallery forests, mist in the valleys), and the recognition test is run with it.
-- **No new feature before the 1.0 (Q-163).** The owner made the exception (Q-196).
+- **No new feature before the 1.0 (Q-163).** The owner made the exception (Q-197).
 
 ## Verified, and not
 

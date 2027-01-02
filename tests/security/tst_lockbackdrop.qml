@@ -216,7 +216,7 @@ TestCase {
         compare(block(v, "onMotionPlaysChanged: {").replace(/\s+/g, " "), "onMotionPlaysChanged: { if (root.motionPlays) Qt.callLater(() => { root.motionTaken = true; }); }");
         compare(block(v, "onMotionStartChanged: {").replace(/\s+/g, " "), "onMotionStartChanged: { if (root.frozenMoving && !root.motionTaken) lockArt.motionMs = root.motionStart; }");
         const art = block(v, "GrassfieldArtwork {");
-        // The hills' pictures (ADR-0129): read only for an output that shows them, or whose own still failed; never for one whose still is
+        // The hills' pictures (ADR-0131): read only for an output that shows them, or whose own still failed; never for one whose still is
         // about to come. They are read ahead by the component the lock draws, for the whole output and hidden; nothing waits for them.
         verify(/pictured: root\.backdrop !== null && \(root\.backdrop\.kind === "art" \|\| still\.status === Image\.Error\)/.test(art), art);
         const ahead = block(source("shell/security/lock/LockStill.qml"), "GrassfieldHills {");

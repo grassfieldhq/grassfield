@@ -290,7 +290,7 @@ Item {
             visible: root.backdrop !== null && root.backdrop.kind !== "color" && still.status !== Image.Ready
             artwork: root.backdrop !== null ? root.backdrop.artwork : ""
             variant: root.backdrop !== null ? root.backdrop.variant : ""
-            // The hills' pictures (ADR-0129) are read only where they show: never while the output's own still is about to.
+            // The hills' pictures (ADR-0131) are read only where they show: never while the output's own still is about to.
             pictured: root.backdrop !== null && (root.backdrop.kind === "art" || still.status === Image.Error)
             moving: root.frozenMoving
             playing: root.motionPlays

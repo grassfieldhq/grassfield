@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "Hills.js" as Hills
 
-// The Grassfield hills as pictures (ADR-0129; docs/specs/desktop.md "The hills"): eight stills rendered once by branding/wallpapers,
+// The Grassfield hills as pictures (ADR-0131; docs/specs/desktop.md "The hills"): eight stills rendered once by branding/wallpapers,
 // one per hour and appearance, and the layers of each hour for where they move. GrassfieldArtwork draws its own hills in their place
 // when a file cannot be read (`failed`). It covers the item, its foot on the item's: what an output cuts is sky.
 //

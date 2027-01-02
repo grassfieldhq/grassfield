@@ -1,6 +1,6 @@
 # The Grassfield hills, as a real place
 
-The sources of the Grassfield hills' pictures (ADR-0129). Nothing here runs in the session or in the package's build: what ships is what
+The sources of the Grassfield hills' pictures (ADR-0131). Nothing here runs in the session or in the package's build: what ships is what
 `ship.py` writes into `ui/Grassfield/Ui/hills/`, and the shader `ui/Grassfield/Ui/shaders/hills.frag`.
 
 | File | What it makes |

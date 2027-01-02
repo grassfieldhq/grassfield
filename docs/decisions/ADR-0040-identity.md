@@ -262,7 +262,7 @@ and IQ-B3 here changes the palette only, not which controls read it.
   nothing enters the strip under the menu bar and the bar's tone and gate A2 stay those of the still picture; under the
   hills) that drift across the sky (`wallpaper.movingCloudMs` 240 s for a cloud of speed 1) and a glow that softens by
   `wallpaper.movingLightDepth` over `wallpaper.movingLightMs` (90 s); colours `artwork.cloudLight` and `cloudDark` at
-  `wallpaper.movingCloudOpacityLight` 0.5 and `Dark` 0.14. It advances by `wallpaper.movingFrameMs` (100 ms; 50 since ADR-0129, whose pictures replace the drawn hills) steps of a
+  `wallpaper.movingCloudOpacityLight` 0.5 and `Dark` 0.14. It advances by `wallpaper.movingFrameMs` (100 ms; 50 since ADR-0131, whose pictures replace the drawn hills) steps of a
   Timer, never every frame, only while `playing`; paused, it holds where it is. The desktop gives each slot the video's
   pause policy (`WallpaperConfig.playbackState`: locked, full screen, Reduce Motion, the Reduced profile, on battery unless
   "Play on battery power", idle), only while the slot is on screen; the idle monitor runs for it too. The screen saver's

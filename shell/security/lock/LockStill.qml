@@ -158,7 +158,7 @@ Item {
         }
     }
 
-    // The hills' picture (ADR-0129), decoded ahead as the still below is, for an output that shows the Grassfield artwork: the package's
+    // The hills' picture (ADR-0131), decoded ahead as the still below is, for an output that shows the Grassfield artwork: the package's
     // own file, one of sixteen fixed names and never a path from the record, by the component and at the size the lock draws it with (the
     // pixmap cache key). No decision waits for it: without it the lock reads the file as it shows. Never drawn here.
     GrassfieldHills {

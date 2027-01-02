@@ -8,7 +8,7 @@ import "Hills.js" as Hills
 // The Grassfield artworks (ADR-0040 step 2, ID-1), drawn procedurally from the `artwork.*` tokens: Grassfield (sky, sun,
 // layered hills) in four phases of the day and two sets, Meadow (grass blades close up), Field Rows (a field seen from
 // above) and Ridgeline (one quiet hill line), each in a light and a dark variant (Artwork.js). Crisp at any size; nothing is
-// decoded, but for the Grassfield hills: since ADR-0129 they are pictures (GrassfieldHills.qml), and the drawing stands in for them
+// decoded, but for the Grassfield hills: since ADR-0131 they are pictures (GrassfieldHills.qml), and the drawing stands in for them
 // only where `pictured` is off or a file cannot be read. Without parameters it draws the Grassfield evening of the dark set, the picture
 // the login screen and the screen saver keep. Drawn by the desktop wallpaper, the lock screen, the Settings tiles and previews.
 Item {
@@ -68,7 +68,7 @@ Item {
         onTriggered: root.motionMs += interval
     }
 
-    // The hills as pictures (ADR-0129).
+    // The hills as pictures (ADR-0131).
     GrassfieldHills {
         id: hills
         anchors.fill: parent

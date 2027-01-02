@@ -1027,7 +1027,7 @@ Scope {
                 // The backdrop of the adaptive glass (ADR-0024 G-3): the luminance range of what is on screen, when known.
                 const slot = desc === win.pendingDesc && win.incoming !== null ? win.incoming : (desc === win.underDesc && win.under !== null ? win.under : win.shown);
                 // (Under the dev image override the probe canvas reports the range once it has read the image.)
-                // The hills are pictures (ADR-0129): what was measured of them, never the drawing's palette.
+                // The hills are pictures (ADR-0131): what was measured of them, never the drawing's palette.
                 const seen = desc && desc.kind === "art" ? win.seenIn(slot) : null;
                 if (VisualFixtures.wallpaperFile === "")
                     Backdrop.reportWallpaper(win.modelData.name, seen !== null ? seen.range : Backdrop.rangeOf(desc, slot.art));

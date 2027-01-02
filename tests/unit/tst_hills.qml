@@ -6,7 +6,7 @@ import "../../ui/Grassfield/Ui/Hills.js" as HillsLogic
 import "../../shell/services/BarToneLogic.js" as BarToneLogic
 import "../../shell/dock/Indicators.js" as Indicators
 
-// The Grassfield hills as pictures (ADR-0129): every file there and read, what was measured of them (HillsSeen.js) true of the pixels,
+// The Grassfield hills as pictures (ADR-0131): every file there and read, what was measured of them (HillsSeen.js) true of the pixels,
 // the menu bar's text and the Dock's line readable on all eight, and the moving layers the same picture at their start.
 TestCase {
     id: testCase

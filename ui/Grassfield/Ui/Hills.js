@@ -2,7 +2,7 @@
 .import "GlassTint.js" as GlassTint
 .import "HillsSeen.js" as Seen
 
-// The Grassfield hills as pictures (ADR-0129, GrassfieldHills.qml): where the picture stands on an output, which file it takes, and how
+// The Grassfield hills as pictures (ADR-0131, GrassfieldHills.qml): where the picture stands on an output, which file it takes, and how
 // light it is there, from what branding/wallpapers/ship.py measured once (HillsSeen.js). Pure: tests/unit/tst_hills.qml.
 
 // The pictures' own sizes (hills/): a whole screen, and a tile. The large one is decoded at the smallest of SIZES that holds the output.

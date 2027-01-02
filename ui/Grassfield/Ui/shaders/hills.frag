@@ -1,5 +1,5 @@
 #version 440
-// The Grassfield hills, put together and moved (ADR-0129; GrassfieldHills.qml, docs/specs/desktop.md "The hills"). The layers of hills/
+// The Grassfield hills, put together and moved (ADR-0131; GrassfieldHills.qml, docs/specs/desktop.md "The hills"). The layers of hills/
 // were rendered once (branding/wallpapers): land, sky, clouds, mist, and the distance of every pixel. Three things move, each by that
 // distance: the clouds slide, the mist flows between the hills, the near grass bends. Kept to texture reads: no ray is traced here.
 // At time 0 it is the still picture. Build: scripts/dev/build-shaders.sh (qsb) -> hills.frag.qsb.

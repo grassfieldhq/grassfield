@@ -2358,7 +2358,7 @@ Display only: nothing below can lock, unlock, delay engaging the lock or keep it
   when `Lock.qml`'s `avatarPreload` (the shell's PNG copy of at most 256 x 256, same options) has decoded it, else the
   initials. Once the lock shows nothing on it changes but the clock, which `SleepInhibitor.afterResume` refreshes
   (`Lock.resumed`, T-14), and the moving artwork's clouds (below).
-- **The hills' pictures** (ADR-0129, owner decision Q-196; R12). The Grassfield artwork the lock and the login screen draw shows pictures of the package (`ui/Grassfield/Ui/hills/`, WebP and PNG, root's files, by fixed names:
+- **The hills' pictures** (ADR-0131, owner decision Q-197; R12). The Grassfield artwork the lock and the login screen draw shows pictures of the package (`ui/Grassfield/Ui/hills/`, WebP and PNG, root's files, by fixed names:
   the record's variant passes `WallpaperConfig.lockBackdropOf` (`ART_VARIANT`), and only the eight names of `HillsSeen.js` give a file, `Hills.known`; `LockView` and the login screen take the hour through `Artwork.parse`, which reads
   anything else as the default). `LockStill` reads the output's own ahead, aside and hidden, once its backdrop is known to be the artwork, with the component and the size `LockView` draws it with; no decision waits for it and it decides
   nothing. Without it, `LockView` reads the file as it shows, which holds the security process's interface thread for one decode (69 to 109 ms in the review's measures, 262 ms cold on a loaded machine; at most 2560 x 1440, once for each
