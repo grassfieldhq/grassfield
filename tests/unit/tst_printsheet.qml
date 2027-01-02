@@ -184,7 +184,7 @@ TestCase {
         return test.find(sheet.contentItem, it => it.text === text && it.primary !== undefined);
     }
 
-    // The sheet's row (PrintRow) that holds `item`.
+    // The sheet's row (PanelRow) that holds `item`.
     function rowOf(item: var): var {
         for (let p = item; p; p = p.parent) {
             if (p.subtitle !== undefined && p.title !== undefined && p.control !== undefined)
@@ -193,7 +193,7 @@ TestCase {
         return null;
     }
 
-    // The sheet's group (PrintGroup) that holds `item`.
+    // The sheet's group (PanelGroup) that holds `item`.
     function groupOf(item: var): var {
         for (let p = item; p; p = p.parent) {
             if (p.caption !== undefined && p.rows !== undefined)

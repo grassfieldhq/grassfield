@@ -14100,28 +14100,8 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>dossier sans titre</translation>
     </message>
     <message>
-        <source>Save As:</source>
-        <translation>Enregistrer sous&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Save As</source>
-        <translation>Enregistrer sous</translation>
-    </message>
-    <message>
         <source>Show Less</source>
         <translation>Afficher moins</translation>
-    </message>
-    <message>
-        <source>Show More</source>
-        <translation>Afficher plus</translation>
-    </message>
-    <message>
-        <source>Where:</source>
-        <translation>Emplacement&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Where</source>
-        <translation>Emplacement</translation>
     </message>
     <message>
         <source>Location: %1</source>
@@ -14132,20 +14112,24 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Afficher toutes les apps</translation>
     </message>
     <message>
-        <source>Show:</source>
-        <translation>Afficher&#xa0;:</translation>
-    </message>
-    <message>
-        <source>Format:</source>
-        <translation>Format&#xa0;:</translation>
-    </message>
-    <message>
         <source>Show</source>
         <translation>Afficher</translation>
     </message>
     <message>
         <source>Format</source>
         <translation>Format</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>Browse…</source>
+        <translation>Parcourir…</translation>
     </message>
     <message>
         <source>New Folder</source>

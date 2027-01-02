@@ -416,6 +416,10 @@ real frontend on a private bus: A-FC1, A-FC4, A-FC6, A-FC7).
   lose its content); SaveFiles asks about every name that exists in the folder in one alert. Left out, written as known
   limitations: the Tags field (the panel would have to tag a file the application has not written yet) and "Hide extension"
   (a Linux file has no hidden-extension attribute, and Files shows every extension).
+  *Amended in January 2027 (VQ-082; R-0.4, ADR-0068):* the compact panel was the macOS sheet word for word ("Save As:", "Where:", a chevron in
+  a square), and so was the title over it (4b-14), small, grey and centred. What is saved is now one group of rows, as in the print sheet (D-7) and in
+  Settings; "Browse…" and "Show Less" in the footer open the panel up and close it; the title is the print sheet's. The habits stay: compact
+  first, what the application's last panel was left with, the keys.
 - **4b-7. New Folder.** In the panels whose answer is a folder or the place of a new file (Save, a folder Open panel,
   SaveFiles), and not in a file Open panel (macOS offers it only where the application allows it). macOS's sheet: "Name of new
   folder:" with "untitled folder", Create; the panel then opens the new folder.

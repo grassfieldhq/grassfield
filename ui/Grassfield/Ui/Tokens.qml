@@ -2566,11 +2566,9 @@ QtObject {
     readonly property int filesPanelMinWidth: 560
     // estimate: the smallest expanded panel that keeps a few rows of the browser [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelMinHeight: 340
-    // estimate: the compact Save panel's width (Save As and Where) [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
+    // the compact Save panel: a group of rows (name, format, folder) with the sheet's padding on both sides, each row's title beside a field of files.panelFieldWidth with room for French (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelCompactWidth: 520
-    // the Save panel's right-aligned labels (Save As, Where) take a column as wide as the widest of them, never wider than this (French runs about 30 % longer); past it a label ends in an ellipsis and its field keeps its accessible name (R-8.5) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 1. Open and Save panels]
-    readonly property int filesPanelLabelMaxWidth: 160
-    // estimate: the Save As field and the Where pop-up of the Save panel [ref: docs/specs/system-dialogs.md § 1. Open and Save panels]
+    // the controls at the end of the Save panel's rows (name, format, folder): one width, so that they line up, wide enough for a file name of some forty characters [ref: docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § 1. Open and Save panels]
     readonly property int filesPanelFieldWidth: 300
     // Grassfield's print sheet without a preview: the column of its title and grouped rows (Printer, Copies and pages, Layout, Paper, Output) with the sheet's padding on both sides, wide enough for a row's title beside a field of files.printFieldWidth; the column grows when the footer's buttons need more (French, R-8.5) (Q-35, UI audit 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintSheetWidth: 480
@@ -2580,9 +2578,9 @@ QtObject {
     readonly property int filesPrintPreviewWidth: 300
     // the page area of the print sheet's preview: a portrait A4 or US Letter page fills its height inside files.printPreviewWidth less the sheet's padding (Q-32) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintPreviewHeight: 360
-    // a row of the print sheet's groups is a Settings row: the sheet's settings read as Settings' groups do, a 24 control with its margin (Q-35, UI audit 10.4: grouped rows instead of a right-aligned label form) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
+    // a row of the print sheet's and the Save panel's groups is a Settings row: the sheet's settings read as Settings' groups do, a 24 control with its margin (Q-35, UI audit 10.4: grouped rows instead of a right-aligned label form) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintRowHeight: settingsRowHeight
-    // a print sheet row's title, control and hairline inside its group, the inset of a Settings row (Q-35, UI audit 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
+    // a print sheet or Save panel row's title, control and hairline inside its group, the inset of a Settings row (Q-35, UI audit 10.4) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintRowInset: settingsRowInset
     // the height the print sheet leaves on its screen: the menu bar (24) and 36 above and below it, so that on the smallest supported screen (1366 x 768, docs/design-system.md section 3) the whole sheet shows and its groups scroll under its title instead (Q-35) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/system-dialogs.md § 7. Print sheet; docs/testing/ui-audit-2026-12-09.md]
     readonly property int filesPrintScreenRoom: 96

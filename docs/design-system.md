@@ -729,7 +729,9 @@ from the toolbar, Return and Esc; UI audit of 2026-12-12, K7); the shell's float
 are the sheet shape of `shell/overlay/Dialog.qml`, the same corner and footer. Alerts: radius 26, never a heading role; title
 13/600; buttons full width. The symbol, 48 in a frame 64 high (`AlertSymbol`), starts on the line of the title and the text: its drawing, not
 its box (`panel.alertSymbolInset`, VQ-059); an app's tile does the same. Every alert is `AlertFrame` with `AlertButtons`, the shell's confirmations and notices included
-(`Dialog.qml` draws them since K7). Popovers sprout from their anchor (section 8, Q-54): Now Playing from its bar item, the
+(`Dialog.qml` draws them since K7). A form in a sheet is groups of rows, as in Settings: the title at the row's leading edge, its control at the
+trailing edge, no label set to the right and none ending in a colon (the print sheet; the Save panel since January 2027, VQ-082:
+`PanelGroup`, `PanelRow`). Popovers sprout from their anchor (section 8, Q-54): Now Playing from its bar item, the
 tiling popover from the zoom light. **A destructive button is never the default** (docs/specs/system-dialogs.md section 3): it is drawn with the
 destructive label, Cancel is the filled default and takes Return and Esc, with no exception (Files' copy and move conflict asks
 with Keep Both as its default since 2026-12-24: ADR-0035 Q18, amended). `Sheet` and the shell's confirmation apply it by themselves; a
@@ -1569,7 +1571,7 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   (`tst_menubaroverflow`, new); the battery glyph is filled to its level with distinct low and critical shapes, one wording
   and one duration in `BatteryLogic` (now in Grassfield.Ui; `battery.lowPercent`, `battery.criticalPercent`); about 65 count
   strings use `%n` plurals with the English singular kept as its own string (`docs/specs/i18n.md`); whole-sentence patterns
-  for the Dock; measured label columns (`files.panelLabelWidth` 96 retired for `files.panelLabelMaxWidth`); SegmentedControl
+  for the Dock; measured label columns (`files.panelLabelWidth` 96 retired for a measured column, itself retired with the right-aligned labels: VQ-082); SegmentedControl
   elides with a tooltip; Store, Settings and Capture open no taller than the screen minus `placement.reservedHeight`; French
   typography (no plain space before `: ; ! ? »`) checked by `check-i18n` part (g), 99 entries corrected.
 - Edge states (audit 10.6): `StateMessage` (new, section 12.20) in the Feed, Quick Settings, the Apps panel, the Weather
@@ -1896,8 +1898,8 @@ fades, third-party window grounds taken from the group fill) and lists the rows 
 although marked fixed (its D2). Its remediation plan is its section 7.
 
 The visual audit of 2027-01-01 (`docs/testing/ui-audit-2027-01.md`) looks at most surfaces again, for the first time on a real
-Hyprland session too (a virtual machine: shapes, windows and the real blur, never speed). Its 80 findings are corrected, each
-named in its row by its number (VQ-001 to VQ-080); its table gives, surface by surface, what was seen and what was not.
+Hyprland session too (a virtual machine: shapes, windows and the real blur, never speed). Its 81 findings are corrected, each
+named in its row by its number (VQ-001 to VQ-081); its table gives, surface by surface, what was seen and what was not.
 
 | Surface | Status | Gaps (`docs/testing/ui-audit-2026-12-09.md`) |
 |---|---|---|
