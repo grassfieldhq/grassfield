@@ -181,9 +181,11 @@ hl.window_rule({ name = "gf-glance", match = { class = "^org\\.grassfield\\.Prev
 -- by that fade has a threshold between its shadow outside its shape (0.22 at most) and its clearest Mist (0.29: the panel class in Light
 -- Mist with Transparency at its end); the two prompts one between their shadow over their veil (0.48) and their Mist over it (0.51).
 -- The first rule is for the others: those that the compositor never fades (the no_anim rules below), and those that fade by
--- themselves before they go (the Overview, the Plateaus) or stay (the widgets, whose clear style is clearer than any shadow).
-hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|notification-center|apps|widgets|layouts|stages|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
-hl.layer_rule({ name = "gf-fading-blur", match = { namespace = "^grassfield-(switcher|banners|osd|widgets-menu|layout-strip)$" }, blur = true, ignore_alpha = 0.27 })
+-- themselves before they go (the Overview) or stay (the widgets, whose clear style is clearer than any shadow). The Plateaus are in the
+-- second: they have no BackgroundEffect, so this rule blurs them while they are shown, and at 0.01 the hover's veil (0.12) over a group's
+-- live window blurred the window one was pointing at (VQ-046).
+hl.layer_rule({ name = "gf-shell-blur", match = { namespace = "^grassfield-(menubar|dock|overlay|overview|search|notification-center|apps|widgets|layouts|capture|capture-countdown|capture-thumbnail|miniature|miniature-part)$" }, blur = true, ignore_alpha = 0.01 })
+hl.layer_rule({ name = "gf-fading-blur", match = { namespace = "^grassfield-(switcher|banners|osd|widgets-menu|layout-strip|stages)$" }, blur = true, ignore_alpha = 0.27 })
 hl.layer_rule({ name = "gf-prompts-blur", match = { namespace = "^grassfield-(polkit|secret)$" }, blur = true, ignore_alpha = 0.5 })
 -- The desktop's context menu is an xdg popup of the icons layer; Hyprland 0.56.2 left it unblurred with
 -- BackgroundEffect alone. Only its popups blur (never the icons layer itself), limited to the menu's own pixels: the threshold of the

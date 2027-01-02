@@ -192,6 +192,9 @@ TestCase {
             "switcher": [base, panel],
             "osd": [base, panel],
             "layout-strip": [base, panel],
+            // The Plateaus: the hover's veil over a group's live window (VQ-046: the window under the pointer was blurred), under the Mist
+            // of the plates.
+            "stages": [Tokens.materialHoverOpacity, panel],
             "widgets-menu": [menu, clearest(Tokens.mistClassMenuLight, Tokens.mistClassMenuDark)],
             "banners": [banner, clearest(Tokens.mistClassNotificationLight, Tokens.mistClassNotificationDark)],
             "polkit": [over(Tokens.shadowOpacity, alert), over(Tokens.shadowOpacity, panel)],
@@ -207,7 +210,7 @@ TestCase {
         }
         for (const name in limits)
             verify(seen[name] > limits[name][0] && seen[name] < limits[name][1], name + ": " + seen[name] + " between " + limits[name].map(v => v.toFixed(3)).join(" and "));
-        for (const name of ["menubar", "dock", "overlay", "overview", "search", "notification-center", "apps", "widgets", "stages", "layouts"])
+        for (const name of ["menubar", "dock", "overlay", "overview", "search", "notification-center", "apps", "widgets", "layouts"])
             compare(seen[name], 0.01, name + " keeps its blur");
     }
 
