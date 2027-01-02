@@ -609,14 +609,21 @@ step_display_off() {
   [[ -n $off ]] && pass "display-off: dark again without input after the resume" || fail "display-off: still lit 8 s after the resume: $st"
   # A sleep that starts before the wake is due (review of c94e3195): a resume, then at once the before-sleep path: the displays
   # stay dark past IdleModel.RESUME_WAKE_MS; the next resume lights them.
-  local began gap
-  began=$(date +%s%3N)
-  echo "idle devSleep after -> $(ipc idle devSleep after); idle devSleep before -> $(ipc idle devSleep before)"
-  gap=$(($(date +%s%3N) - began))
-  sleep 2.5
+  # The second request leaves half a second after the first one, without waiting for its answer: on a slow computer an answer alone takes
+  # longer than the wake. Both must have been taken: without the resume the displays would stay dark for nothing.
+  local first resumed slept
+  : >"$work/resumed.txt"
+  ipc idle devSleep after >"$work/resumed.txt" & first=$!
+  sleep 0.5
+  slept=$(ipc idle devSleep before)
+  wait "$first"
+  resumed=$(<"$work/resumed.txt")
+  echo "idle devSleep after -> $resumed; idle devSleep before, half a second later -> $slept"
+  [[ $resumed == ok && $slept == ok ]] || fail "display-off: the resume ('$resumed') or the sleep ('$slept') was not taken: the next check proves nothing"
+  sleep $((3 * slow))
   st=$(ipc idle status)
   [[ $(jq -r '.displayOff' <<<"$st" 2>/dev/null) == true ]] && pass "display-off: a sleep that starts before the wake keeps the displays dark" \
-    || fail "display-off: lit by the previous resume although a sleep had started (both calls took $gap ms; over 1500, the wake may have been due before the sleep began, as the security log's times tell): $st"
+    || fail "display-off: lit by the previous resume although a sleep had started (the security log's times say whether it had, within 1.5 s): $st"
   echo "idle devSleep after -> $(ipc idle devSleep after)"
   off=""
   for _ in $(seq 1 16); do
@@ -665,6 +672,7 @@ displays_off_again() {
 # due, on battery as on the power adapter (integrator decision 2026-11-04). The session stays locked either way.
 step_auto_sleep() {
   local before after
+  echo "idle devDisplayOff 4 -> $(ipc idle devDisplayOff 4)" # display-off's, when this step runs without it
   echo "idle devAutoSleep 2 -> $(ipc idle devAutoSleep 2)"
   set_prevent_sleep false || { fail "auto-sleep: the dev config could not be written"; return; }
   for _ in $(seq 1 20); do [[ $(idle_field '.sleepPrevented') == false ]] && break; sleep 0.25; done
