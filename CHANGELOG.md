@@ -4,6 +4,20 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
+## Unreleased
+
+Dragging files from one app to another was gone through from end to end, and what failed is corrected.
+
+- **A hidden Dock comes out for a file.** Hold a file at the Dock's edge and the Dock comes, stays while you are over it, and lets you go through an app to drop the file in its window (`docs/specs/dock.md`).
+- **The first drag from the desktop works** when another app was in front. It used to fail, and the second one worked.
+- **Files go into more apps.** Apps that only copy, as most GNOME apps do, refused what came from Files, the desktop and the Dock's stacks. They take it now. Another file manager copies what you drag into it, where it used to move it.
+- **Terminal and Settings read the files of other apps.** Terminal could paste a number in place of the file's path, and Settings took no wallpaper from them.
+- **A slow app no longer holds the Dock**, the menu bar or José while you drag from it, and a file let go early is no longer lost. When nothing can be read, a notice says so.
+- **What you drag stays where you took it.** Its picture hung beside the pointer and hid what was next to it.
+- **A file goes where you let it go.** A file let go at the very moment it entered a window was taken as let go in the window's middle, and a hand that stopped on a tile of the Dock got no answer.
+- **In the Dock**: resting on a minimized window or on an app without an entry brings its window back; more than 32 files at once open in an app that takes them; a hand that trembles no longer holds the window back; a web address is refused
+  instead of accepted for nothing; and the no-entry mark no longer shows on an open app before its window has come forward.
+
 ## 1.0.0-rc26 (release candidate, 2027-01-02)
 
 The hills of Grassfield as a real place, and the apps that are not Grassfield's in its shapes, both asked for by the owner (Q-196, Q-197: exceptions to "no new feature before the 1.0").
