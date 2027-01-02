@@ -42,7 +42,7 @@ Ways looked at for the Grassfield hills:
 
 - **A still, and layers for the movement.** What a screen shows at rest is one picture (`ui/Grassfield/Ui/hills/<hour>-<set>.webp`, 2560 x 1440; 640 x 360 for a tile), cut at the sky and never at the land. The
   layers (the hour's four, and the distance and the grain they share) are read only while the picture moves or rests where the lock left it: on the lock with "Moving clouds", and in the "Clouds" saver.
-- **Read at once, not aside.** A screen's first frame has its hills. The lock reads its own ahead, as it does a photograph (`LockStill.qml`).
+- **Read at once, not aside.** A screen's first frame has its hills. The lock reads its own ahead, as it does a photograph (`LockStill.qml`); a surface that comes while that read runs shows its ground until it ends.
 - **Measured once.** `ship.py` writes the luminance of each picture beside it (`HillsSeen.js`), the clouds taken at 48 places of their way round; the desktop, the menu bar and the Mist read that, as they read a
   photograph's statistics. `tests/unit/tst_hills.qml` holds the numbers to the pixels.
 - **The drawing stays** for a file that cannot be read, for a slot that is not on screen, and for the other uses of its hills (empty states, José's panel).
@@ -52,7 +52,8 @@ Ways looked at for the Grassfield hills:
 ## What the integration had to settle
 
 - **Security (R12).** The lock and the login screen draw `GrassfieldArtwork`, so they now decode the package's WebP and PNG files and run one more shader. `tests/security/lock_palette.py` allows the new types for that one
-  file. The record of the review is in `docs/release/1.0.0-rc26-notes.md`.
+  file. The review, by an agent that wrote none of it, found no way to the lock or to a file of somebody's choosing; its record is in
+  `docs/release/1.0.0-rc26-notes.md`.
 - **The bar's tone and the Mist.** From the measure above. Gate A2 holds on the eight pictures without the frosted band on 16:9, 16:10 and upright screens, clouds anywhere; a 21:9 or 32:9 screen cuts the sky down to the
   clouds and gets the band in some hours, as it does over a photograph. The dark Day and Evening were developed darker for that.
 - **Weight.** 6.0 MB in the repository and in the package, beside the code that reads them.

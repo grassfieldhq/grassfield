@@ -109,7 +109,7 @@ ALLOWED_TYPES = {
                                               "RadialGradient", "Rectangle", "Repeater", "Shape", "ShapePath", "Timer"},
     # ADR-0129: the hills' pictures, the package's own files, and the shader that moves them; no colour of their own. Part and
     # MovingHills are its own inline components (an Image, an Item).
-    "ui/Grassfield/Ui/GrassfieldHills.qml": {"Behavior", "Image", "Item", "Loader", "MovingHills", "NumberAnimation", "Part", "ShaderEffect"},
+    "ui/Grassfield/Ui/GrassfieldHills.qml": {"Image", "Item", "Loader", "MovingHills", "NumberAnimation", "Part", "ShaderEffect"},
     "shell/services/WallClock.qml": {"QtObject", "Timer"},
     # Lot 6 (ADR-0068): the clock in the heading face and the Mist's grain, both palette-free (their host gives the colour).
     "ui/Grassfield/Ui/ClockText.qml": {"FontMetrics", "Item", "Text"},

@@ -178,6 +178,33 @@ TestCase {
         compare(names, ["land", "sky", "clouds", "mist", "depth", "grain"]);
     }
 
+    // The lock and the login screen draw this file: whatever it reads is the package's own, by a name written here or by one of the eight.
+    function test_everySourceIsThePackages() {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../ui/Grassfield/Ui/GrassfieldHills.qml"), false);
+        xhr.send();
+        const sources = xhr.responseText.match(/^\s*(source|fragmentShader|vertexShader): .*$/gm).map(l => l.trim());
+        compare(sources, [
+            'source: root.active && root.width > 0 && root.height > 0 && Hills.known(root.variant) ? Qt.resolvedUrl(root.file.name) : ""',
+            'source: Qt.resolvedUrl("hills/" + part)',
+            'fragmentShader: Qt.resolvedUrl("shaders/hills.frag.qsb")'
+        ]);
+        compare(xhr.responseText.match(/^\s*part: .*$/gm).map(l => l.trim()), ['part: hills.hour + "-land.webp"', 'part: hills.hour + "-sky.webp"', 'part: hills.hour + "-clouds.webp"', 'part: hills.hour + "-mist.webp"', 'part: "depth.png"', 'part: "noise.png"']);
+        for (const v of variants())
+            verify(/^hills\/[a-z]+-(light|dark)(-small)?\.webp$/.test(HillsLogic.file(v, 1920).name), v);
+    }
+
+    // Without shaders the picture stays: its layers would show nothing (the security review of 2027-01-02).
+    function test_withoutShadersThePictureStays() {
+        if (GraphicsInfo.api !== GraphicsInfo.Software)
+            skip("this renderer has shaders");
+        const item = createTemporaryObject(hillsComponent, testCase, {variant: "day.light", width: 320, height: 180, moving: true, playing: true});
+        wait(300);
+        verify(!item.movingNow);
+        compare(findChild(item, "layers").item, null);
+        compare(findChild(item, "still").opacity, 1);
+    }
+
     // The layers take over from the still picture without a jump, then move; a host that does not move reads none of them.
     function test_theLayersStartAsTheStillPicture() {
         const still = createTemporaryObject(hillsComponent, testCase, {variant: "evening.light", width: 480, height: 270});
