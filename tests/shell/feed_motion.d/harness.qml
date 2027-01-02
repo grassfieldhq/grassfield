@@ -11,6 +11,7 @@ import qs.services
 //   - a card of a group that opens fades in at its place; one that its group folds away (Show Less) fades there, and does not go out to
 //     the right as a cleared one;
 //   - cards cleared together each leave from where they were, also when a new one arrives meanwhile;
+//   - a timer that goes takes its line away, and the cards, the widgets and the button under them come up together (VQ-070);
 //   - below the last card the list takes no pointer: a click there closes the Feed.
 // Prints "feed-motion: PASS" or the failures.
 ShellRoot {
@@ -71,7 +72,7 @@ ShellRoot {
     }
 
     function watch(): void {
-        root.seen = {exit: -1, leaving: 0, faded: 0, glided: 0, cut: 0, astray: 0, changed: 0, came: false, after: 0};
+        root.seen = {exit: -1, leaving: 0, faded: 0, glided: 0, cut: 0, astray: 0, changed: 0, came: false, after: 0, lifted: 0, parted: 0};
     }
 
     function shiftOf(area: var): real {
@@ -98,6 +99,13 @@ ShellRoot {
             const end = area.y + area.height + root.shiftOf(area) - root.list.contentY;
             if (Math.abs(root.shiftOf(area)) > 0.5)
                 root.seen.glided++;
+            if (Math.abs(root.shiftOf(root.list)) > 0.5)
+                root.seen.lifted++;
+            // The button stays as far under the widgets as it is at rest.
+            const button = root.list.editTarget.parent;
+            const gap = button.y + root.shiftOf(button) - root.list.y - root.shiftOf(root.list) - end;
+            if (Math.abs(gap - Tokens.spacingLg) > 1)
+                root.seen.parted++;
             if (end > root.list.height + 0.5)
                 root.seen.cut++;
             for (const c of root.list.contentItem.children) {
@@ -183,6 +191,16 @@ ShellRoot {
                 root.check("and as it was, its group still open (" + root.seen.changed + " frames changed)", root.seen.changed === 0);
                 root.check("also once another card came (" + root.seen.after + " frames)", root.seen.after > 2);
                 root.check("and are gone at the end", root.cards() === 1);
+                Countdowns.add({kind: "timer", ms: 600000, label: ""});
+                break;
+            case 8:
+                root.watch();
+                Countdowns.remove(Countdowns.items[0].id);
+                break;
+            case 9:
+                root.check("a timer that goes lets the cards glide up (" + root.seen.lifted + " frames)", root.seen.lifted > 2);
+                root.check("the button with the widgets (" + root.seen.parted + " frames apart)", root.seen.parted === 0);
+                root.check("each to its place", root.shiftOf(root.list) === 0);
                 root.finish();
                 return;
             }

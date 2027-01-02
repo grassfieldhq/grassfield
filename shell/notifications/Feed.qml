@@ -524,7 +524,34 @@ Variants {
                     y: day.y + (day.visible ? day.height + Tokens.notificationBannerGap : 0)
                     width: parent.width
                     backdropRect: Qt.rect(panelItem.restRect.x, panelItem.restRect.y + countdowns.y, panelItem.width, countdowns.height)
+                    transform: Translate {
+                        y: countdownsGlide.value
+                    }
                     Component.onCompleted: hostItem.addSurface(countdowns.plate, false, Tokens.radiusBanner, null)
+                }
+
+                PlaceGlide {
+                    id: countdownsGlide
+                    at: countdowns.y
+                    moves: panelItem.glide && !list.still
+                    duration: list.moveDuration
+                    onValueChanged: list.bumpTick()
+                }
+
+                PlaceGlide {
+                    id: listGlide
+                    at: list.y
+                    moves: panelItem.glide && !list.still
+                    duration: list.moveDuration
+                    onValueChanged: list.bumpTick()
+                }
+
+                PlaceGlide {
+                    id: footerGlide
+                    at: widgetsFooter.y
+                    moves: panelItem.glide && !list.still
+                    duration: list.moveDuration
+                    onValueChanged: list.bumpTick()
                 }
 
                 NotificationList {
@@ -557,6 +584,9 @@ Variants {
                         }
                     }
                     footer: widgetsArea
+                    transform: Translate {
+                        y: listGlide.value
+                    }
                     onCountChanged: pruneSurfaces.restart()
                 }
 
@@ -567,25 +597,20 @@ Variants {
                     Column {
                         id: area
 
-                        // The widgets glide with the cards above them, as a card does (NotificationList): they jumped to their place while
-                        // the cards were on their way, and the button under them went over them (VQ-066).
-                        property real lastY: NaN
-
                         width: list.width
                         leftPadding: panelItem.gutter
                         topPadding: Widgets.center.length > 0 ? Tokens.spacingMd : 0
-                        onYChanged: {
-                            if (panelItem.glide && !list.still && !isNaN(area.lastY))
-                                areaGlide.displace(area.lastY - area.y);
-                            area.lastY = area.y;
-                            list.bumpTick();
-                        }
+                        onYChanged: list.bumpTick()
+                        // The widgets glide with the cards above them: they jumped to their place while the cards were on their way, and the
+                        // button under them went over them (VQ-066).
                         transform: Translate {
                             y: areaGlide.value
                         }
 
-                        Glide {
+                        PlaceGlide {
                             id: areaGlide
+                            at: area.y
+                            moves: panelItem.glide && !list.still
                             duration: list.moveDuration
                             onValueChanged: list.bumpTick()
                         }
@@ -639,15 +664,9 @@ Variants {
                     spacing: Tokens.spacingSm
                     onYChanged: list.bumpTick()
 
-                    // Glides with the cards when the list shrinks or grows (not during the first layout); jumps with them
-                    // under Reduce Motion (NotificationList.still).
-                    Behavior on y {
-                        enabled: panelItem.glide && !Appearance.reduceMotion
-                        NumberAnimation {
-                            duration: Appearance.duration(Tokens.motionNormal)
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Appearance.curve
-                        }
+                    // Glides with the cards and the widgets when the column shrinks or grows.
+                    transform: Translate {
+                        y: footerGlide.value
                     }
 
                     Pill {
