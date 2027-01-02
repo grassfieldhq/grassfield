@@ -9,7 +9,7 @@ that stylesheet draws its accent: selected rows and text, checked boxes, radios 
 bars, sliders and level bars, focused fields, selected tabs, menu items under the pointer, and links; then the vegetal grounds,
 the widgets drawn from the tokens (fields, buttons, tabs, menus and popovers, header bars; not in -hc), the shapes of the
 controls (controls_css: switch, check box, radio button, slider, progress and level bars, scroll bar, tooltip, as the apps'
-components of the same names draw them; not in -hc), the keyboard focus
+components of the same names draw them, with their stronger edges in -hc), the keyboard focus
 ring (R-8.3) and the title buttons of client-side header bars, drawn as the capsule of the compositor plugin and the apps
 (cahier des charges R-4.1; GTK 3 header bars and GTK 4 window controls).
 
@@ -29,7 +29,8 @@ user's file to it (packaging/bin/grassfield-portal-config, apps/portal-settings)
 The Settings portal backend names the theme of the current appearance, accent and contrast in org.gnome.desktop.interface
 gtk-theme (apps/portal-settings/src/portalvalues.h); GTK 3 apps read it with GTK_USE_PORTAL=1, GTK 4 apps with
 GDK_DEBUG=portals. Increase Contrast keeps the colours below (the shell's contrastBoost does not change the accent either):
-GTK's high-contrast stylesheet draws the stronger borders and separators.
+GTK's high-contrast stylesheet draws the stronger borders and separators of fields, buttons and frames, and the shapes of the controls
+take the tokens' Increase Contrast values.
 
 Colours (the same rules as the shell, Accent.js):
   accent      thin marks without text (sliders, progress, tab underline): the appearance's accent
@@ -792,31 +793,37 @@ OSD = ".osd"
 ROW = "row:selected:not(:backdrop)"
 
 
-def control_colours(tokens, p):
+def control_colours(tokens, p, hc=False):
     """The colours of the controls' shapes in a theme (docs/design-system.md section 12.7; Toggle, CheckBox, RadioButton, Slider,
-    ProgressBar, ScrollBar and Tooltip of Grassfield.Ui), as CSS values."""
+    ProgressBar, ScrollBar and Tooltip of Grassfield.Ui), as CSS values. Increase Contrast (`hc`) strengthens the edges, the line's track
+    and the scroll bar, and outlines what is on and every knob, as those components do."""
     dark = p["dark"]
     control, material = tokens["control"], tokens["material"]
     appearance = tokens["color"]["dark" if dark else "light"]
     fill, edge, over, shadow = (value(appearance[k]) for k in ("fill", "materialBorder", "hover", "shadow"))
-    off_edge = with_alpha(edge, value(control["offEdgeOpacity"]))
+
+    def level(token):
+        return token["increaseContrast"] if hc else value(token)
+
+    off_edge = with_alpha(edge, level(control["offEdgeOpacity"]))
+    on_line = with_alpha(edge, level(material["borderOpacity"])) if hc else None
     # White on the fill under control.knobMinContrast: the knob is outlined in the fill's text colour (Accent.js knobOutlined).
     on_edge = p["selectionText"] if knob_outlined(tokens, p["knob"], p["selection"]) else None
     return {"offTrack": with_alpha(fill, value(material["fillOpacity"]) if dark else value(control["toggleOffTrackOpacity"])),
             "offFill": with_alpha(fill, value(material["fillOpacity" if dark else "fillOpacityLight"])),
-            "offEdge": off_edge, "knobOffEdge": None if dark else off_edge, "knobOnEdge": on_edge,
+            "offEdge": off_edge, "knobOffEdge": None if dark and not hc else off_edge, "knobOnEdge": on_edge or on_line, "onLine": on_line,
             "hover": with_alpha(over, value(material["hoverOpacity"])), "pressed": with_alpha(over, value(control["pressedOpacity"])),
             "on": p["selection"], "mark": p["selectionText"],
             "onDisabled": with_alpha(p["selection"], value(material["disabledOpacity"])),
-            "offEdgeDisabled": with_alpha(edge, round(value(control["offEdgeOpacity"]) * value(material["disabledOpacity"]), 3)),
+            "offEdgeDisabled": with_alpha(edge, round(level(control["offEdgeOpacity"]) * value(material["disabledOpacity"]), 3)),
             "knob": p["knob"], "knobPressed": value(appearance["knobPressed"]),
             "knobShadow": with_alpha(shadow, value(control["knobShadowOpacity"])),
-            "knobLine": with_alpha(shadow, value(material["borderOpacity"])),
-            "line": p["accentLine"], "track": with_alpha(p["accentLine"], value(tokens["horizon"]["trackOpacity"])),
+            "knobLine": with_alpha(shadow, level(material["borderOpacity"])), "knobHover": with_alpha(shadow, value(material["borderOpacity"])),
+            "line": p["accentLine"], "track": with_alpha(p["accentLine"], level(tokens["horizon"]["trackOpacity"])),
             "stop": with_alpha(p["ink"], value(control["sliderStopOpacity"])),
-            "thumb": with_alpha(p["ink"], value(control["scrollbarThumbOpacity"])),
+            "thumb": with_alpha(p["ink"], value(control["scrollbarPressedOpacity" if hc else "scrollbarThumbOpacity"])),
             "thumbPressed": with_alpha(p["ink"], value(control["scrollbarPressedOpacity"])),
-            "tip": p["groundCard"], "tipText": p["ink"], "tipEdge": p["separator"]}
+            "tip": p["groundCard"], "tipText": p["ink"], "tipEdge": mix(p["groundCard"], p["ink"], level(material["borderOpacity"])) if hc else p["separator"]}
 
 
 def check_boxes(version, state="", nodes=("check", "radio"), where="", in_cells=True):
@@ -854,13 +861,13 @@ def sheet_colours(tokens):
     shadow = value(tokens["color"]["light"]["shadow"])
     return {"offTrack": ink(value(control["toggleOffTrackOpacity"])), "offFill": ink(value(material["fillOpacityLight"])),
             "offEdge": ink("var(--grassfield-off-edge)"), "knobOffEdge": "@grassfield_knob_off_edge",
-            "knobOnEdge": "var(--grassfield-knob-on-edge, @grassfield_knob_on_edge)", "onLine": "var(--grassfield-on-line, transparent)",
+            "knobOnEdge": "var(--grassfield-knob-on-edge, @grassfield_knob_on_edge)", "onLine": "var(--grassfield-on-line, var(--grassfield-on-more, transparent))",
             "hover": ink(value(material["hoverOpacity"])), "pressed": ink(value(control["pressedOpacity"])),
             "hoverOn": ink(value(material["hoverOpacity"]), "@window_fg_color"), "pressedOn": ink(value(control["pressedOpacity"]), "@window_fg_color"),
             "on": None, "around": " color: inherit;",
             "knob": value(tokens["color"]["light"]["knob"]), "knobPressed": value(tokens["color"]["light"]["knobPressed"]),
             "knobShadow": with_alpha(shadow, value(control["knobShadowOpacity"])),
-            "knobLine": with_alpha(shadow, value(material["borderOpacity"])),
+            "knobLine": ink("var(--grassfield-edge)", shadow), "knobHover": with_alpha(shadow, value(material["borderOpacity"])),
             "line": None, "track": f"color-mix(in srgb, {line} var(--grassfield-track), transparent)",
             "stop": ink(value(control["sliderStopOpacity"])),
             "thumb": ink("var(--grassfield-thumb)"), "thumbPressed": ink(value(control["scrollbarPressedOpacity"])),
@@ -875,8 +882,7 @@ def controls_css(version, tokens, c, mark):
     """The shapes of Grassfield.Ui's controls on GTK's nodes (docs/design-system.md sections 12.7 and 12.22): the switch, the check
     box and the radio button, the slider, the progress and level bars (the horizon line), the scroll bar and the tooltip. `version`
     is 3 or 4 (`c` from control_colours) or "sheet" (sheet_colours: a colour that is None is left to the toolkit); mark(name) is the
-    image of a check box's mark. Not in the -hc themes, where GTK's high-contrast widgets stay; the sheet lies over GTK 4's too, with its
-    own Increase Contrast values.
+    image of a check box's mark.
 
     GTK gives a switch's knob half of the inside of its track: the knob (control.toggleKnobWidth) is wider than that half, so it goes
     past it by `past` on both sides, and the track's padding takes that back; `half` is that half. A switch drawn under density.minHit answers in the room
@@ -907,11 +913,14 @@ def controls_css(version, tokens, c, mark):
 
     def in_bar(bars, height):
         """The room above and under a switch in a bar, whose widgets are all as high as the bar."""
-        return f"{', '.join(f'{b} {switch}' for b in bars)} {{ margin-top: {(height - hit) // 2}px; margin-bottom: {(height - hit) // 2}px; }}"
+        around = f"{(height - hit) // 2}px"
+        if version == "sheet" and height == GTK_BAR_HEIGHT:
+            around = f"calc({around} - {ADW_BAR_PADDING})"
+        return f"{', '.join(f'{b} {switch}' for b in bars)} {{ margin-top: {around}; margin-bottom: {around}; }}"
 
-    def knob(edge):
-        """A knob's shadows: its edge inside, when it has one, and its soft shadow."""
-        drawn = f"inset 0 0 0 {line}px {edge}, " if edge else ""
+    def knob(*edges):
+        """A knob's shadows: its edges inside, the first one over the others, and its soft shadow."""
+        drawn = "".join(f"inset 0 0 0 {line}px {edge}, " for edge in edges if edge)
         return f"box-shadow: {drawn}0 {get('knobShadowOffsetY')}px {get('knobShadowBlur')}px {c['knobShadow']};"
 
     def paint(colour):
@@ -922,7 +931,7 @@ def controls_css(version, tokens, c, mark):
     every = functools.partial(check_boxes, version)
     scale, progress, level = f"scale{OWN}:not(.color)", f"progressbar{OWN}:not(.osd)", f"levelbar{OWN}"
     scroll, tip = f"scrollbar{OWN}", f"tooltip{OWN}"
-    on_edge = f"inset 0 0 0 {line}px {c['onLine']}" if "onLine" in c else "none"
+    on_edge = f"inset 0 0 0 {line}px {c['onLine']}" if c["onLine"] else "none"
     around = c.get("around", "")
     out = f"""
 /* The shapes of the controls (docs/design-system.md sections 12.7 and 12.22; Grassfield.Ui) */
@@ -939,7 +948,7 @@ def controls_css(version, tokens, c, mark):
 {switch} slider {{
   min-width: {kw}px; min-height: {kh}px; margin: 0 -{num(past)}px; border-radius: {kh // 2}px; {flat}{paint(c['knob'])} {knob(c['knobOffEdge'])}
 }}
-{switch}:checked slider {{ {knob(c['knobOnEdge'])} }}
+{switch}:checked slider {{ {knob(c['knobOnEdge'], c['onLine'] if version == 'sheet' else None)} }}
 {switch} image {{ {unseen} }}
 {every()} {{
   min-width: {box - 2 * line}px; min-height: {box - 2 * line}px; padding: 0; border: {line}px solid {c['offEdge']}; background-clip: padding-box;
@@ -950,7 +959,7 @@ def controls_css(version, tokens, c, mark):
 {every(nodes=('radio',))} {{ border-radius: {box // 2}px; }}
 {every(':hover')} {{ background-image: image({c['hover']}); }}
 {every(':active')} {{ background-image: image({c['pressed']}); }}
-{every(':checked')}, {every(':indeterminate')} {{{paint(c['on'])} background-clip: border-box; border-color: {c['on'] or c['onLine']}; }}
+{every(':checked')}, {every(':indeterminate')} {{{paint(c['on'])} background-clip: border-box; border-color: {c['onLine'] or c['on']}; }}
 {every(':checked', ('check',))} {{ -gtk-icon-source: {mark('checkmark')}; }}
 {every(':indeterminate')} {{ -gtk-icon-source: {mark('minus')}; }}
 {every(':checked', ('radio',))} {{ -gtk-icon-source: {mark('dot')}; }}
@@ -965,7 +974,7 @@ def controls_css(version, tokens, c, mark):
 }}
 {scale}.horizontal slider {{ min-width: {sw}px; min-height: {sh}px; margin: -{(sh - thin) // 2}px 0; }}
 {scale}.vertical slider {{ min-width: {sh}px; min-height: {sw}px; margin: 0 -{(sh - thin) // 2}px; }}
-{scale}:hover slider {{ background-image: image({c['knobLine']}); }}
+{scale}:hover slider {{ background-image: image({c['knobHover']}); }}
 {scale} slider:active {{ background-image: none; background-color: {c['knobPressed']}; }}
 {scale} marks indicator {{ min-width: {stop}px; min-height: {stop}px; border-radius: {num(stop / 2)}px;{paint(c['stop'])}{" color: transparent;" if version == 3 else ""} }}
 {progress} trough, {progress} progress {{ border-radius: {num(thin / 2)}px; {flat} box-shadow: none; }}
@@ -1031,6 +1040,11 @@ checkbutton{OWN} {{ border-spacing: {get('checkBoxGap')}px; }}
 SCALE_ROOM = 3
 
 
+# libadwaita pads its header bar above and under what is in it, where GTK 4's Default gives those margins to each widget: what the sheet
+# takes off the margins it gives the capsule and the switches. A GTK 4 theme tells the sheet there is no such padding (sheet_hints_css).
+ADW_BAR_PADDING = f"var(--grassfield-bar-padding, {(GTK_BAR_HEIGHT - GTK_BUTTON_HEIGHT) // 2}px)"
+
+
 def sheet_hints_css(tokens, p):
     """What a GTK 4 theme tells the libadwaita sheet, which lies over every GTK 4 application (user priority): the marks and the knob's
     edge that go with this theme's own fill. An application of libadwaita does not read the theme, and the sheet falls back on those of
@@ -1039,7 +1053,7 @@ def sheet_hints_css(tokens, p):
     edge = p["selectionText"] if knob_outlined(tokens, p["knob"], p["selection"]) else "transparent"
     return f"""
 /* For the sheet over the applications of GTK 4 (libadwaita.css): what goes with this theme's fill */
-:root {{{marks} --grassfield-knob-on-edge: {edge}; }}
+:root {{{marks} --grassfield-knob-on-edge: {edge}; --grassfield-bar-padding: 0px; }}
 {ROW}, {cells(':selected:not(:backdrop)')} {{ --grassfield-on-line: {p['selectionText']}; --grassfield-cell-ink: {p['selectionText']}; }}
 """
 
@@ -1052,18 +1066,19 @@ def line_css(places):
                    for where, line, track in places for group, colour in ((fills, line), (tracks, track)) if colour)
 
 
-def lines_elsewhere_css(tokens, p, over):
+def lines_elsewhere_css(tokens, p, over, hc):
     """The line on a selected row, in its text colour, and over a picture (`over`: the dark appearance's palette)."""
-    return line_css([(f"{ROW} ", p["selectionText"], with_alpha(p["selectionText"], value(tokens["horizon"]["trackOpacity"]))),
+    track = tokens["horizon"]["trackOpacity"]["increaseContrast" if hc else "value"]
+    return line_css([(f"{ROW} ", p["selectionText"], with_alpha(p["selectionText"], track)),
                      (f"{OSD} ", over["ink"], with_alpha(over["ink"], value(tokens["material"]["disabledOpacity"])))])
 
 
-def theme_controls_css(version, tokens, p, over):
+def theme_controls_css(version, tokens, p, over, hc):
     """controls_css for a theme, then what the line and what is off look like on a selected row and over a picture (`over`: the dark
     appearance's palette)."""
-    c, o = control_colours(tokens, p), control_colours(tokens, over)
+    c, o = control_colours(tokens, p, hc), control_colours(tokens, over, hc)
     out = controls_css(version, tokens, c, lambda name: mark_image(3, tokens, name, c["mark"]) if version == 3 else f"var(--grassfield-{name})")
-    out += line_css([("", c["line"], None)]) + lines_elsewhere_css(tokens, p, over)
+    out += line_css([("", c["line"], None)]) + lines_elsewhere_css(tokens, p, over, hc)
     row, line, edge = ROW, p["selectionText"], value(tokens["control"]["borderWidth"])
     if version != 3:
         out += f"{KNOB_FOCUS} {{ outline-color: {p['focusRing']}; }}\n"
@@ -1100,27 +1115,12 @@ headerbar, .titlebar:not(headerbar), headerbar:backdrop, .titlebar:not(headerbar
 """
 
 
-def gtk3_hc_rows_css(p):
-    """GTK 3's own high-contrast controls on a selected row, where that stylesheet draws their edges in its blue: the edges and the filled
-    part of a line in the row's text colour, the rest of the line clear."""
-    out = ""
-    for state, text in ((":not(:backdrop)", p["selectionText"]), (":backdrop", p["ink"])):
-        row = f"row:selected{state} "
-        line = [f"progressbar{OWN}" + " {}", f"scale{OWN}" + " {}"]
-        edges = [f"switch{OWN}", f"switch{OWN} slider", f"scale{OWN} slider"] + [n.format(part) for n in line for part in ("trough", "fill")]
-        filled = [line[0].format("progress"), line[1].format("highlight")]
-        out += f"{', '.join(row + n for n in edges + filled)} {{ border-color: {text}; }}\n"
-        out += f"{', '.join(row + n.format(part) for n in line for part in ('trough', 'fill'))} {{ background-color: transparent; background-image: none; }}\n"
-        out += f"{', '.join(row + n for n in filled)} {{ background-color: {text}; background-image: none; }}\n"
-    return out
-
-
 def gtk3_css(name, dark, hc, p, tokens):
     line, s, st, link = p["accentLine"], p["selection"], p["selectionText"], p["link"]
     hl, hlt, sb, w = p["highlight"], p["highlightText"], p["selectionBorder"], p["tabIndicator"]
     # Increase Contrast keeps the Grassfield grounds (UI audit of 2026-12-12, A2: the -hc themes fell back to HighContrast's greys,
     # while the Grassfield apps keep their grounds and strengthen their edges); GTK's high-contrast drawing of the widgets stays.
-    plain = gtk3_grounds(p) + (gtk3_hc_rows_css(p) if hc else widgets_css(3, p) + theme_controls_css(3, tokens, p, palette(tokens, name, True)))
+    plain = gtk3_grounds(p) + ("" if hc else widgets_css(3, p)) + theme_controls_css(3, tokens, p, palette(tokens, name, True), hc)
     # A window that is not active selects in the inactive selection colour (R-4.1.8), with Increase Contrast too, as the apps do.
     inactive, inactive_text = p["inactiveSelection"], p["ink"]
     return header(name, dark, hc, 3) + f"""@import url("{GTK3_IMPORT[dark, hc]}");
@@ -1244,7 +1244,7 @@ def gtk4_css(name, dark, hc, p, tokens):
     # Increase Contrast keeps the grounds (A2), and a window that is not active selects in inactiveSelection (R-4.1.8; UI audit of
     # 2026-12-12, A3: GTK 4 kept the accent in a window in the background, GTK 3, Qt and the Grassfield apps did not).
     over = palette(tokens, name, True)
-    plain = gtk4_grounds(p) + sheet_hints_css(tokens, p) + (lines_elsewhere_css(tokens, p, over) if hc else widgets_css(4, p) + theme_controls_css(4, tokens, p, over))
+    plain = gtk4_grounds(p) + sheet_hints_css(tokens, p) + ("" if hc else widgets_css(4, p)) + theme_controls_css(4, tokens, p, over, hc)
     inactive, inactive_text = p["inactiveSelection"], p["ink"]
     return header(name, dark, hc, 4) + f"""@import url("{GTK4_IMPORT[dark, hc]}");
 {plain}{capsule_css(4, hc, p, tokens)}
@@ -1400,7 +1400,7 @@ def sheet_controls_css(tokens, light, dark):
         return (f"--grassfield-off-edge: {percent(control['offEdgeOpacity'][name])}; --grassfield-track: {percent(track[name])}; "
                 f"--grassfield-edge: {percent(material['borderOpacity'][name])}; --grassfield-thumb: {percent(value(control[thumb]))};")
 
-    more = "--grassfield-on-line: color-mix(in srgb, @window_fg_color var(--grassfield-edge), transparent);"
+    more = "--grassfield-on-more: color-mix(in srgb, @window_fg_color var(--grassfield-edge), transparent);"
     return (f":root {{ {levels('value', 'scrollbarThumbOpacity')} }}\n"
             f"@media (prefers-contrast: more) {{ :root {{ {levels('increaseContrast', 'scrollbarPressedOpacity')} {more} }} }}"
             f"{controls_css('sheet', tokens, sheet_colours(tokens), image(light['accentText']))}"
@@ -1455,10 +1455,6 @@ def libadwaita_css(tokens, name):
             f"{', '.join(SOFT_MARKS)} {{ background: var(--grassfield-line); }}\n"
             f"/* A window that fills the display has square corners (libadwaita's own rule, which the line above would outweigh) */\n"
             f"window.maximized, window.fullscreen {{ --window-radius: 0px; }}\n"
-            f"/* libadwaita's header bar takes GTK's metrics (its content {GTK_BAR_HEIGHT} px high, no padding above and below), so\n"
-            f"   that the capsule keeps its height in libadwaita and in plain GTK 4 apps alike */\n"
-            f"headerbar:not(.default-decoration) {{ min-height: {GTK_BAR_HEIGHT}px; }}\n"
-            f"headerbar:not(.default-decoration) > windowhandle > box {{ padding-top: 0; padding-bottom: 0; }}\n"
             f"button:not(.pill):not(.circular), entry, spinbutton, dropdown > button, splitbutton > button, "
             f"menubutton > button:not(.pill):not(.circular) {{ border-radius: {p['radiusControl']}px; }}\n"
             f"selection, text > selection:focus-within, label > selection {{ color: @accent_fg_color; background-color: @accent_bg_color; }}\n"
@@ -1477,7 +1473,7 @@ def libadwaita_css(tokens, name):
             f"{FOCUSED} {{ outline-style: solid; outline-width: {p['focusWidth']}px; outline-offset: {p['focusGap']}px; }}\n"
             f"/* Capsule (window.* tokens; cahier des charges R-4.1) */\n"
             f"windowcontrols {{ min-height: {h - 2 * pad}px; padding: {pad}px; border-spacing: {gap}px; border-radius: {radius}px; "
-            f"margin-top: {margin}px; margin-bottom: {margin}px; }}\n"
+            f"margin-top: calc({margin}px - {ADW_BAR_PADDING}); margin-bottom: calc({margin}px - {ADW_BAR_PADDING}); }}\n"
             f"windowcontrols:backdrop {{ background-color: transparent; }}\n"
             f"windowcontrols.start {{ margin-left: {inset - GTK_BAR_PADDING}px; }}\n"
             f"windowcontrols.end {{ margin-right: {inset - GTK_BAR_PADDING}px; }}\n"

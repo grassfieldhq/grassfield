@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """One of each control whose shape the Grassfield themes draw, alone on the window's ground, for tests/integration/gtk_controls.sh: a
-switch on and off, a check box on and off, a radio button on, a slider, a progress bar and a scroll bar. It prints where each one is
+switch on and off, a check box on and off, a radio button on, a slider, a progress bar and a scroll bar, then, in GTK 4, a header bar with
+a button and the title buttons. It prints where each one is
 (`AT name x y width height`, in the window), then READY, then `SWITCHED on|off` each time the first switch changes, and quits after
 argv[2] seconds.
 
-    gtk-controls.py 3|4|adw SECONDS        (GTK 4: GF_SPECIMEN_THEME, GF_SPECIMEN_DARK=1; libadwaita: GF_SPECIMEN_DARK=1)
+    gtk-controls.py 3|4|adw SECONDS        (GTK 4: GF_SPECIMEN_THEME, GF_SPECIMEN_DARK=1, GF_SPECIMEN_CONTRAST=1; libadwaita:
+                                            GF_SPECIMEN_DARK=1, and its own ADW_DEBUG_HIGH_CONTRAST=1)
 """
 import os
 import sys
@@ -58,6 +60,8 @@ window.set_default_size(300, 520)
 if TOOLKIT == "4":
     settings = Gtk.Settings.get_default()
     settings.set_property("gtk-interface-color-scheme", Gtk.InterfaceColorScheme.DARK if DARK else Gtk.InterfaceColorScheme.LIGHT)
+    if os.environ.get("GF_SPECIMEN_CONTRAST") == "1":
+        settings.set_property("gtk-interface-contrast", Gtk.InterfaceContrast.MORE)
     settings.set_property("gtk-theme-name", os.environ["GF_SPECIMEN_THEME"])
 column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
 for side in ("top", "bottom", "start", "end"):
@@ -69,6 +73,18 @@ for name, widget in controls():
         widget.set_size_request(-1, 120)
     column.append(widget) if FOUR else column.pack_start(widget, False, False, 0)
     placed.append((name, widget))
+if FOUR:
+    bar, in_bar = Gtk.HeaderBar(), Gtk.Button(label="A button")
+    bar.pack_start(in_bar)
+    column.append(bar)
+    placed.append(("bar-button", in_bar))
+    nodes = [bar]
+    for node in nodes:
+        child = node.get_first_child()
+        while child:
+            nodes.append(child)
+            child = child.get_next_sibling()
+    placed += [("capsule", node) for node in nodes if node.get_css_name() == "windowcontrols" and not node.has_css_class("empty")][:1]
 placed[0][1].connect("notify::active", lambda switch, _: print("SWITCHED", "on" if switch.get_active() else "off", flush=True))
 window.set_child(column) if FOUR else window.add(column)
 

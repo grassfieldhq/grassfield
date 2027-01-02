@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # The shapes of the controls, rendered (docs/design-system.md sections 12.7 and 12.22; ui/tools/gen-gtk-themes.py controls_css):
 # tests/fixtures/gtk-controls.py in GTK 3 and GTK 4 with a Grassfield theme, and in libadwaita with the sheet as the user's
-# gtk-4.0/gtk.css, light and dark, on a scratch Xvfb display each.
+# gtk-4.0/gtk.css, light, dark and with Increase Contrast, on a scratch Xvfb display each.
 #  * the switch, its knob, the check box, the radio button, the slider's knob, the horizon line of the slider and of the progress bar and
 #    the scroll bar have the sizes of ui/tokens/tokens.json, to the pixel;
+#  * with Increase Contrast the same shapes have the stronger edges and track (control.offEdgeOpacity, horizon.trackOpacity);
+#  * in a header bar of GTK 4 and of libadwaita a button keeps its height and the capsule its own (window.capsuleHeight);
 #  * a switch answers a click in the room around its track (density.minHit, R-5.4.3), not outside it;
 #  * the toolkit reports no error in the stylesheet.
 # The control: without Grassfield's rules, GTK's own switch has another size.
@@ -29,7 +31,7 @@ wait_until() { local n=$(($1 * 10)); shift; while ((n-- > 0)); do "$@" && return
 mkdir -p "$tmp/share/themes"
 python3 -I "$root/ui/tools/gen-gtk-themes.py" "$tmp/share/themes" >/dev/null || { echo "FAIL: the themes are generated"; exit 1; }
 
-run() { # run <toolkit> <light|dark> <own|stock>: PASS and FAIL lines
+run() { # run <toolkit> <light|dark|contrast> <own|stock>: PASS and FAIL lines
   local tk=$1 scheme=$2 dir=$tmp/$1-$2-$3 theme=Grassfield-multicolor app xvfb display env
   mkdir -p "$dir/config/gtk-4.0" "$dir/run"
   chmod 700 "$dir/run"
@@ -41,6 +43,7 @@ run() { # run <toolkit> <light|dark> <own|stock>: PASS and FAIL lines
   env=(PATH="$PATH" HOME="$dir" XDG_CONFIG_HOME="$dir/config" XDG_RUNTIME_DIR="$dir/run" XDG_DATA_DIRS="$tmp/share:/usr/share" DISPLAY="$display"
     GDK_BACKEND=x11 GSK_RENDERER=cairo GTK_A11Y=none NO_AT_BRIDGE=1 GSETTINGS_BACKEND=memory DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent)
   [[ $scheme == dark ]] && { theme+=-dark; env+=(GF_SPECIMEN_DARK=1); }
+  [[ $scheme == contrast ]] && { theme+=-hc; env+=(GF_SPECIMEN_CONTRAST=1 ADW_DEBUG_HIGH_CONTRAST=1); }
   [[ $3 == stock ]] && theme=Default
   case $tk in
     3) [[ $3 == own ]] && env+=(GTK_THEME="$theme") ;;
@@ -82,11 +85,11 @@ clicks() { # clicks <name> <log> <display>: the first switch answers at both end
 }
 
 for tk in "${toolkits[@]}"; do
-  for scheme in light dark; do run "$tk" "$scheme" own >"$tmp/$tk-$scheme.out" 2>/dev/null & done
+  for scheme in light dark contrast; do run "$tk" "$scheme" own >"$tmp/$tk-$scheme.out" 2>/dev/null & done
 done
 run "${toolkits[0]}" light stock >"$tmp/stock.out" 2>/dev/null &
 wait
-cat "$tmp"/*-light.out "$tmp"/*-dark.out
+cat "$tmp"/*-light.out "$tmp"/*-dark.out "$tmp"/*-contrast.out
 if grep -q 'FAIL: .*a switch that is off' "$tmp/stock.out"; then echo "PASS: the measure tells GTK's own switch from Grassfield's"
 else echo "FAIL: the measure tells GTK's own switch from Grassfield's [$(grep 'switch that is off' "$tmp/stock.out")]"; fi
-! grep -q '^FAIL' "$tmp"/*-light.out "$tmp"/*-dark.out && grep -q 'FAIL: .*a switch that is off' "$tmp/stock.out"
+! grep -q '^FAIL' "$tmp"/*-light.out "$tmp"/*-dark.out "$tmp"/*-contrast.out && grep -q 'FAIL: .*a switch that is off' "$tmp/stock.out"

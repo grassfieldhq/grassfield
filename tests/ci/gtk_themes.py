@@ -162,13 +162,13 @@ with tempfile.TemporaryDirectory() as out:
             text = (pathlib.Path(out) / name / path).read_text()
             if not all(p[k] in text for k in ("groundWindow", "groundView", "groundCard", "groundTitlebar", "ink")):
                 missing.append(f"{name} {path}")
-            # Increase Contrast keeps the grounds and GTK's own high-contrast widgets: no token widget rules in -hc.
+            # Increase Contrast keeps the grounds and GTK's own high-contrast fields, buttons and menus: no token widget rules in -hc.
             if hc_theme and "/* Widgets from the tokens" in text:
                 hc_grounds.append(f"{name} {path}")
     # Owner decision Q-48 and the UI audit of 2026-12-12 (C4, A2): every theme, -hc included, lays the Grassfield grounds: the
     # window and views on windowBackground, cards and popovers on groupFill.
     check(not missing, f"every theme lays the warm grounds and text from the tokens, -hc included {missing}")
-    check(not hc_grounds, f"the -hc themes keep GTK's high-contrast widgets {hc_grounds}")
+    check(not hc_grounds, f"the -hc themes keep GTK's high-contrast fields, buttons and menus {hc_grounds}")
     windows = [n for n in names if gen.palette(tokens, n.split("-")[1], n.endswith("-dark"))["groundWindow"]
                != gen.palette(tokens, n.split("-")[1], n.endswith("-dark"))["window"]]
     check(not windows, f"the window ground is the Grassfield apps' windowBackground (Q-48) {windows}")
@@ -418,19 +418,19 @@ def over(ground, colour):
     return gen.mix(ground, "#%02X%02X%02X" % (int(r), int(g), int(b)), a)
 
 
-for accent in gen.accent_names(tokens):
-    for dark in (False, True):
-        p = gen.palette(tokens, accent, dark)
-        c = gen.control_colours(tokens, p)
-        for ground in (p["groundWindow"], p["groundCard"], p["groundTitlebar"]):
-            low_shape += [f"{accent} dark={dark} {what} {ratio:.2f}" for what, ratio in
-                          (("edge of what is off", gen.contrast(over(ground, c["offEdge"]), ground)), ("line", gen.contrast(c["line"], ground))) if ratio < 3]
-        # A knob that holds less on its fill is outlined in the mark's colour (control.knobMinContrast).
-        for where, fill, outline in (("theme", p["selection"], c["knobOnEdge"]), ("sheet", p["accent"], gen.sheet_knob(tokens, p)["knobOnEdge"])):
-            if max(gen.contrast(p["knob"], fill), gen.contrast(outline, fill) if outline else 0) < 3:
-                low_shape.append(f"{accent} dark={dark} {where} knob")
-        low_shape += [f"{accent} dark={dark} mark" for mark, fill in ((c["mark"], p["selection"]), (p["accentText"], p["accent"])) if gen.contrast(mark, fill) < 3]
-check(not low_shape, f"the edge of what is off, the line, the knob and the marks hold 3:1 in every accent and appearance (A2) {low_shape[:3]}")
+for accent, dark, hc in ((accent, dark, hc) for accent in gen.accent_names(tokens) for dark in (False, True) for hc in (False, True)):
+    p = gen.palette(tokens, accent, dark)
+    c, case = gen.control_colours(tokens, p, hc), f"{accent} dark={dark} hc={hc}"
+    for ground in (p["groundWindow"], p["groundCard"], p["groundTitlebar"]):
+        low_shape += [f"{case} {what} {ratio:.2f}" for what, ratio in
+                      (("edge of what is off", gen.contrast(over(ground, c["offEdge"]), ground)), ("line", gen.contrast(c["line"], ground))) if ratio < 3]
+    # A knob that holds less on its fill is outlined in the mark's colour (control.knobMinContrast); Increase Contrast outlines every knob.
+    for where, fill, outline in (("theme", p["selection"], c["knobOnEdge"]), ("sheet", p["accent"], gen.sheet_knob(tokens, p)["knobOnEdge"])):
+        seen = [p["knob"]] + ([over(fill, outline) if outline.startswith("rgba") else outline] if outline else [])
+        if max(gen.contrast(colour, fill) for colour in seen) < 3 or (hc and where == "theme" and len(seen) == 1):
+            low_shape.append(f"{case} {where} knob")
+    low_shape += [f"{case} mark" for mark, fill in ((c["mark"], p["selection"]), (p["accentText"], p["accent"])) if gen.contrast(mark, fill) < 3]
+check(not low_shape, f"the edge of what is off, the line, the knob and the marks hold 3:1 in every accent and appearance, with Increase Contrast too (A2) {low_shape[:3]}")
 
 # Each stylesheet holds only what its GTK version reads (GTK 3.24.52 printed 70 parse errors in every GTK 3 and Qt process for
 # border-spacing and -gtk-icon-size); GTK 3 reads no data: URL (measured: the image is dropped without a word), so its symbols
@@ -480,8 +480,7 @@ with tempfile.TemporaryDirectory() as out:
                      p["buttonBg"], p["buttonHover"]]
             widgets += [f"{name} gtk{v} {n}" for n in needs if n not in text]
     check(not widgets, f"fields, buttons, menus and their rows take the tokens in every theme but -hc {widgets[:3]}")
-    # The shapes: in every theme but -hc, where GTK's high-contrast widgets stay, and in the sheet, with its Increase Contrast values. No
-    # other rule of ours gives a size to those nodes, so a shape has one place.
+    # The shapes: in every theme and in the sheet, each with its Increase Contrast values (the edge of what is off, the line's track).
     shapes, title = [], "/* The shapes of the controls"
     room = (gen.value(tokens["density"]["minHit"]) - size["toggleHeight"]) / 2
     needs = [f"border: {gen.num(room)}px solid transparent", f"min-width: {size['toggleKnobWidth']}px; min-height: {size['toggleKnobHeight']}px",
@@ -491,10 +490,12 @@ with tempfile.TemporaryDirectory() as out:
         for v in (3, 4):
             text = (root / name / f"gtk-{v}.0" / "gtk.css").read_text()
             drawn = text.partition(title)[2]
-            if "-hc" in name:
-                shapes += [f"{name} gtk{v} draws shapes"] if drawn else []
-            else:
-                shapes += [f"{name} gtk{v} {n}" for n in needs if n not in drawn]
+            shapes += [f"{name} gtk{v} {n}" for n in needs if n not in drawn]
+            p = gen.palette(tokens, name.removeprefix("Grassfield-").removesuffix("-dark").removesuffix("-hc"), name.endswith("-dark"))
+            level = "increaseContrast" if "-hc" in name else "value"
+            edge = gen.with_alpha("#FFFFFF" if p["dark"] else "#000000", tokens["control"]["offEdgeOpacity"][level])
+            track = gen.with_alpha(p["accentLine"], tokens["horizon"]["trackOpacity"][level])
+            shapes += [f"{name} gtk{v} {what}" for what, n in (("edge", f"px {edge};"), ("track", f"background-color: {track};")) if n not in drawn]
     for sheet in root.glob("Grassfield-*/gtk-4.0/libadwaita.css"):
         text = sheet.read_text()
         shapes += [f"{sheet.parent.parent.name} sheet {n}" for n in needs if n not in text.partition(title)[2]]
@@ -502,7 +503,13 @@ with tempfile.TemporaryDirectory() as out:
         for variable, token in (("off-edge", tokens["control"]["offEdgeOpacity"]), ("track", tokens["horizon"]["trackOpacity"]), ("edge", tokens["material"]["borderOpacity"])):
             if not more or f"--grassfield-{variable}: {gen.percent(token['increaseContrast'])};" not in more.group(1):
                 shapes.append(f"{sheet.parent.parent.name} sheet: {variable} with Increase Contrast")
-    check(not shapes, f"the controls take their shapes from the tokens in GTK 3, GTK 4 and the libadwaita sheet, not in -hc {shapes[:3]}")
+    check(not shapes, f"the controls take their shapes from the tokens in GTK 3, GTK 4 and the libadwaita sheet, -hc included {shapes[:3]}")
+    # libadwaita pads its header bar, GTK 4's Default gives the widgets in it their margins: the sheet leaves both as they are (a button
+    # stretched over the whole bar once), and the theme says which of them the capsule is in.
+    bars = [n for n in names if "--grassfield-bar-padding: 0px;" not in (root / n / "gtk-4.0" / "gtk.css").read_text()]
+    bars += [s.parent.parent.name for s in root.glob("Grassfield-*/gtk-4.0/libadwaita.css")
+             if "windowhandle" in s.read_text() or f"- {gen.ADW_BAR_PADDING})" not in s.read_text()]
+    check(not bars, f"the sheet leaves a header bar its own metrics, and fits the capsule to them {bars[:3]}")
     # Where GTK's own selector outranked the theme's, its blue came back: a selected row under the pointer, a selection that has the focus,
     # the edges of GTK 3's high-contrast controls on a selected row. And the progress of a field filled it, over its text.
     blue = []

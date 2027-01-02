@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Measure the controls of tests/fixtures/gtk-controls.py in a screenshot, for tests/integration/gtk_controls.sh.
 
-    gtk_controls_measure.py GENERATOR 3|4|adw light|dark SHOT.ppm LOG     PASS/FAIL lines; exit 1 on a FAIL
+    gtk_controls_measure.py GENERATOR 3|4|adw light|dark|contrast SHOT.ppm LOG     PASS/FAIL lines; exit 1 on a FAIL
+
+`contrast` is the light appearance with Increase Contrast.
 
 Every size comes from ui/tokens/tokens.json. A shape is the box round the pixels it covers by more than half: those that are further from
 the window's ground than half of its own colour is (a round end is never whole in its last column)."""
@@ -14,6 +16,7 @@ gen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gen)
 tokens = gen.load()
 control = {name: gen.value(token) for name, token in tokens["control"].items()}
+more = scheme == "contrast"
 palette = gen.palette(tokens, "multicolor", scheme == "dark")
 # libadwaita fills what is on with its accent, the themes with the selection.
 fill, line, ground, knob = (bytes.fromhex(palette[k].lstrip("#")) for k in ("accent" if toolkit == "adw" else "selection", "accentLine", "groundWindow", "knob"))
@@ -63,7 +66,8 @@ def check(name, got, want):
 
 
 ink = bytes.fromhex(palette["ink"].lstrip("#"))
-edge, thumb = tint(ink, control["offEdgeOpacity"]), tint(ink, control["scrollbarThumbOpacity"])
+edge = tint(ink, tokens["control"]["offEdgeOpacity"]["increaseContrast"] if more else control["offEdgeOpacity"])
+thumb = tint(ink, control["scrollbarPressedOpacity" if more else "scrollbarThumbOpacity"])
 track = control["toggleWidth"], control["toggleHeight"]
 check("a switch that is on", box("switch-on", covered(fill)), track)
 check("a switch that is off, its edge", box("switch-off", covered(edge)), track)
@@ -76,5 +80,14 @@ if scheme == "dark":  # white stands out of the ground there, and only there
     check("a slider's knob", box("slider", like(knob, 60)), (control["sliderKnobWidth"], control["sliderKnob"]))
 for name, what in (("slider", "a slider's line"), ("progress", "a progress bar's line")):
     check(what + ", its thickness", (1, box(name, like(line, 3))[1]), (1, thin))
+if more:  # the line's track is stronger, and what is on has an edge darker than its fill
+    track_ink = tint(line, tokens["horizon"]["trackOpacity"]["increaseContrast"])
+    check("the rest of a slider's line, its thickness", (1, box("slider", like(track_ink, 3))[1]), (1, thin))
+    edge_on = bytes(round(a * (1 - part) + b * part) for part in [tokens["material"]["borderOpacity"]["increaseContrast"]]
+                    for a, b in zip(fill, bytes(3)))
+    check("the edge of a check box that is on", box("check-on", like(edge_on, 24)), square)
+if toolkit != "3":
+    check("a button in a header bar, its height", (1, places["bar-button"][3]), (1, gen.GTK_BUTTON_HEIGHT))
+    check("the capsule in a header bar, its height", (1, places["capsule"][3]), (1, palette["capsuleHeight"]))
 check("a scroll bar's thickness", (box("scroll", covered(thumb))[0], 1), (control["scrollbarWidth"], 1))
 sys.exit(failed)

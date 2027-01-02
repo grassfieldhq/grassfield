@@ -6,8 +6,9 @@ Format: one section per version, newest first.
 
 ## Unreleased
 
-- **The controls of GTK apps have Grassfield's shapes.** Switches, check boxes, radio buttons, sliders, progress bars, scroll bars and tooltips are drawn in apps made with GTK 3, GTK 4 and libadwaita as they are in Grassfield's own, in every accent, in light and in
-  dark. A selected row no longer turns blue under the pointer, and the progress shown in a text field no longer hides its text. Apps installed as Flatpak keep their own shapes, and so do GTK 3 apps with Increase Contrast (`docs/specs/system-dialogs.md` AP4).
+- **The controls of GTK apps have Grassfield's shapes.** Switches, check boxes, radio buttons, sliders, progress bars, scroll bars and tooltips are drawn in apps made with GTK 3, GTK 4 and libadwaita as they are in Grassfield's own, in every accent, in light, in
+  dark and with Increase Contrast. A selected row no longer turns blue under the pointer, and the progress shown in a text field no longer hides its text. In the
+  header bar of libadwaita apps, buttons and fields have their own height again: they filled the whole bar. Apps installed as Flatpak keep their own shapes (`docs/specs/system-dialogs.md` AP4).
 
 ## 1.0.0-rc25 (release candidate, 2027-01-01)
 
