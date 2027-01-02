@@ -226,13 +226,13 @@ The scenarios (`tests/visual/scenarios/`) and the surfaces of section 16.3 they 
 `audit-menus` (menu bar and menus); `dock`; `titlebar` (window chrome); `controlcenter`, `controlcenter-detail`,
 `controlcenter-reopen` (Quick Settings); `notificationcenter` (the Feed and banners); `overview`, `overview-desktops`,
 `plateaus` (Overview and Plateaus); `search`, `apps` (Search and Apps); `settings`; `files`; `lock` (lock and login, R12);
-`audit-interact`; `panels` (the other menus, panels and dialogs, but those that need what the session does not have: volume, network, world clock, José, emoji, a
-Dock tile's menu, power, shortcuts, help, sets of windows, wireless display, phone as a camera, About an app, Stop an App, the choice
+`audit-interact`; `panels` (the other menus, panels and dialogs, but those that need what the session does not have: volume, network, José, emoji, a
+Dock tile's menu, power, shortcuts, help, sets of windows, wireless display, About an app, Stop an App, the choice
 of a place); `switcher`; `desktop` (widgets, the capture toolbar); `covers` (Layout Editor, screen saver, the end of a session); `safe-mode`
 (R12); `windows` (Memos, Messages, Phone, Passwords, Store, Terminal, Viewer, Capture's editor, About Grassfield); `portal` (open, save, choose an
 app, authorize, print, and a passkey's question). `settings-pages.sh` takes the other pages of Settings, for a person. Without a scenario, and why:
 what moves (the OSD, the pointer's marks, the dim before sleep: their flows and frame captures), what changes at each run (Activity, System
-Stats, What's New), what another program must ask for (the password prompts, a share, an agent), other people's apps, and boot and login, which
+Stats, the world clock, the code of a phone as a camera, What's New), what another program must ask for (the password prompts, a share, an agent), other people's apps, and boot and login, which
 are outside the session (`docs/testing/vm-bench.md`).
 
 ## A2 contrast
