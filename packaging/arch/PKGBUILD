@@ -624,13 +624,15 @@ package_grassfield-desktop() {
     -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
   _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
   # (helper-failed: the unit that tells when one of the helpers stopped for good, stability audit ST-L09)
-  for unit in crash-watch battery-watch migrate-notify automount helper-failed server-documents secrets-handover portal-settings portal file-manager file-manager-name shell-failed security pacman-watch login-language shell-watchdog; do
+  for unit in crash-watch battery-watch migrate-notify automount helper-failed server-documents secrets-handover portal-settings portal file-manager file-manager-name shell-failed security pacman-watch login-language flatpak-look flatpak-look-session shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done
   # ADR-0041 step 2b (U31): the path unit that starts grassfield-pacman-watch.service when pacman's local database changes.
   install -Dm644 "$root/packaging/systemd/grassfield-pacman-watch.path" "$pkgdir/usr/lib/systemd/user/grassfield-pacman-watch.path"
   # The login screen speaks the language chosen in Settings: the path unit that starts grassfield-login-language.service when it changes.
   install -Dm644 "$root/packaging/systemd/grassfield-login-language.path" "$pkgdir/usr/lib/systemd/user/grassfield-login-language.path"
+  # ADR-0130: the path unit that starts grassfield-flatpak-look.service when a Flatpak application comes or goes, or the accent changes.
+  install -Dm644 "$root/packaging/systemd/grassfield-flatpak-look.path" "$pkgdir/usr/lib/systemd/user/grassfield-flatpak-look.path"
   # ADR-0041 step 6a (SQ-5 A): the timer that starts the shell's liveness probe, grassfield-shell-watchdog.service, every 30 s.
   install -Dm644 "$root/packaging/systemd/grassfield-shell-watchdog.timer" "$pkgdir/usr/lib/systemd/user/grassfield-shell-watchdog.timer"
   # ADR-0104: the hourly backup's timer and its two units, whose names give their progress to Settings (ADR-0052 D2).
@@ -702,6 +704,19 @@ package_grassfield-desktop() {
   # The GTK themes: /usr/share/themes/Grassfield-<accent>[-hc][-dark] (named by the portal backend for GTK 3 and GTK 4).
   install -dm755 "$pkgdir/usr/share/themes"
   cp -r --no-preserve=ownership "$srcdir/gtk-themes/." "$pkgdir/usr/share/themes/"
+  # The same themes in the sandboxes of Flatpak (ADR-0130): extensions of its system installation that are links to them, which flatpak
+  # shows, read-only, in every runtime that has the extension point org.gtk.Gtk3theme. One for each theme's GTK 3 part, which GTK 3
+  # applications find by themselves, and one for the GTK 4 parts of all of them, which grassfield-flatpak-look (packaging/bin) leads
+  # each GTK 4 application to. That one is a folder of its own, of hard links, so that no sandbox sees the computer's other themes.
+  local theme ext="$pkgdir/var/lib/flatpak/extension"
+  install -dm755 "$pkgdir/usr/share/grassfield/flatpak-themes" "$ext/org.gtk.Gtk3theme.Grassfield/x86_64"
+  ln -s /usr/share/grassfield/flatpak-themes "$ext/org.gtk.Gtk3theme.Grassfield/x86_64/3.22"
+  for theme in "$srcdir"/gtk-themes/Grassfield-*/; do
+    theme=$(basename "$theme")
+    install -dm755 "$pkgdir/usr/share/grassfield/flatpak-themes/$theme" "$ext/org.gtk.Gtk3theme.$theme/x86_64"
+    cp -rl "$pkgdir/usr/share/themes/$theme/gtk-4.0" "$pkgdir/usr/share/grassfield/flatpak-themes/$theme/"
+    ln -s "/usr/share/themes/$theme/gtk-3.0" "$ext/org.gtk.Gtk3theme.$theme/x86_64/3.22"
+  done
   # The editors' styles, where GtkSourceView looks for them; chosen in the Grassfield session only (dconf/grassfield.d/50-text-editor.conf).
   install -Dm644 -t "$pkgdir/usr/share/gtksourceview-5/styles/" "$srcdir"/source-styles/*.xml
   # The KDE colour schemes: /usr/share/grassfield/color-schemes, outside KDE's own color-schemes directory (no scheme list of

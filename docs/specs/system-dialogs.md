@@ -1343,6 +1343,33 @@ apply to every app.
   replaced), and the backend points that one at the accent's sheet (AP1c). Outside the session the link dangles and GTK skips it
   without a word: the Omarchy session is left as it is. Never `GTK_THEME`. GTK reads the user's stylesheet once per process: a
   running libadwaita app takes a new accent when it restarts; the appearance follows at once.
+- AP4c (owner decision Q-196, ADR-0130) the same look in the GTK apps of Flatpak, whichever installation they are in, without a
+  permission more and without a Flatpak override: what an app may do, and what the Store says of it, stay its author's.
+  - GTK 3: the package has one unmaintained extension of Flatpak's system installation for each theme,
+    `/var/lib/flatpak/extension/org.gtk.Gtk3theme.<theme>/x86_64/3.22`, a link to `/usr/share/themes/<theme>/gtk-3.0`. Flatpak shows
+    it, read-only, in every app whose runtime has the extension point `org.gtk.Gtk3theme` (GNOME's, KDE's and freedesktop's all
+    do); the app finds there the theme the portal names, and follows it live. In every session, Omarchy's too, where nothing names it.
+  - GTK 4 and libadwaita read a theme and the user's stylesheet in the app's own folder only. One more extension,
+    `org.gtk.Gtk3theme.Grassfield`, shows the themes' `gtk-4.0` folders (`/usr/share/grassfield/flatpak-themes`), and
+    `grassfield-flatpak-look` (`packaging/bin`, no privilege, runs no program) leads each app to them: links
+    `~/.var/app/<id>/data/themes/Grassfield-*`, a file `~/.var/app/<id>/config/gtk-4.0/gtk.css` of one `@import`, and the link it goes
+    through, `$XDG_RUNTIME_DIR/app/<id>/grassfield-gtk4`, to the folder of the current accent (each sandbox sees that folder of its own).
+  - From GTK 4.20 on (GNOME runtimes 49 and later), the app's own GTK or its runtime's. The sheet keeps its dark and its Increase Contrast
+    colours in `@media` blocks, which GTK reads since 4.20 (`var()` and `color-mix()` since 4.16): before, its light colours would stay
+    in the dark appearance. An app on an older GTK 4 gets neither the sheet nor the themes: it keeps the toolkit's look and follows light and
+    dark. GTK 3 apps have the whole look on every runtime.
+  - For the length of the session: `grassfield-flatpak-look-session.service` places it at the start and takes it away at the end, so
+    the Omarchy session finds the apps as they were. `grassfield-flatpak-look.path` starts the program again when Flatpak installs, updates or removes
+    an app, when an app gets its data folder, and when the accent changes. A running app takes a new accent when it restarts; the appearance follows at once.
+  - What is the person's is kept: a `gtk.css` that is not word for word ours (also an empty one, which leaves that app its own look), a
+    theme folder that is a link, every Flatpak override, and the theme or stylesheet these overrides bring. Our `gtk.css` deleted by the person is not put back.
+    `/usr/lib/grassfield/grassfield-flatpak-look off` takes everything away and keeps it away (`~/.config/grassfield/flatpak-look.off`); `on` brings it back.
+  - The package's removal stops the units of the open sessions first, which takes it away. An app that is uninstalled loses our files; its data stays.
+  - Out of reach: Qt and KDE apps keep their runtime's style (Breeze), light or dark as they start, without Grassfield's palette, accent or colour
+    schemes: the session's platform theme and style are programs built against the system's Qt. Some of KDE's apps mix the two appearances when it
+    changes while they are open, until they restart, with or without Grassfield. An app started before the program has run for it has its own look until it
+    restarts: opened in the same second as it is installed, or the first start after it changed its name. After a power cut our files stay until the end of the next Grassfield session; in an Omarchy session
+    before that, a GTK 4 app looks as it did and prints one line on its standard error (the import finds nothing).
 - AP5 a change of appearance, accent, contrast or motion in Settings or Quick Settings reaches running GTK 3 (with the
   variable), GTK 4 (with `GDK_DEBUG=portals`), libadwaita, Qt (`gtk3` theme), Chromium, Electron and Firefox within 1 s; the
   side of the window controls and Text Size reach GTK 3, GTK 4, libadwaita and the browsers through GTK the same way.
@@ -1388,6 +1415,15 @@ apply to every app.
   follows a change live (no Breeze at any palette change), the -hc scheme with Increase Contrast; a user's chosen scheme stays
   and their `kdeglobals` is unchanged, none is written; Hyprland first gives KDE's own colours; missing schemes warn
   (`tests/integration/qt_platform_theme.sh` K, KWrite and KCalc captured in light and dark with `GRASSFIELD_CAPTURE_DIR`).
+- A-AP3c (L0) Flatpak apps: the PKGBUILD's 37 extensions; the files of AP4c for an app of each installation, and none for an app whose GTK 4 is
+  older than 4.20, outside the Grassfield session, or without Flatpak; a second start changes nothing, not an inode; another accent changes the runtime
+  directory alone; the end of the session leaves the home folder as it was, also after a power cut; the person's `gtk.css`, themes and overrides are kept, and a
+  deleted `gtk.css` stays deleted; `off` and `on`; the package's removal asks the open sessions first; links planted by an app lead nowhere; nothing is missed
+  while the program runs (`tests/shell/flatpak_look.sh`). In a real sandbox, offline (SKIP without flatpak or user namespaces): the themes where GTK 3
+  looks, the sheet where the `@import` leads, the themes where GTK 4 looks, all read-only; no permission more; the app still starts with the person's overrides
+  of `xdg-data/themes` and `xdg-config/gtk-4.0` (`tests/integration/flatpak_look.sh`). By hand, 2027-01-02, on a headless Sway with the real
+  frontend and backend: Meld (GTK 3), Volume Control (GTK 4) and Calculator (libadwaita) from Flathub, in light and in dark, with and without Increase
+  Contrast, and one window of each control on the GNOME runtimes 46 to 51 (ADR-0130).
 - A-AP4 (L0) crash: the backend killed, the next read through the real frontend activates it again and returns Grassfield's
   values, and the new process signals the next change; with a frontend that never answers, the backend still starts (no GUI,
   no wait) (scenarios 3, 5); a backend whose activation fails when the frontend starts is left out by that frontend for good
