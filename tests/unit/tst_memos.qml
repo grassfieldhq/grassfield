@@ -305,9 +305,13 @@ TestCase {
         keyClick(Qt.Key_Backspace, Qt.ControlModifier | Qt.ShiftModifier);
         verify(alert.visible);
         compare(t.manager.deleted, []);
-        // Escape cancels and keeps the memo; the text has the keyboard again.
+        // It comes in, and goes, without a cut (R-7.2); it has the keyboard from the first frame.
+        verify(alert.opacity < 1 && alert.activeFocus, "it fades in: " + alert.opacity);
+        tryCompare(alert, "opacity", 1, 1000);
+        // Escape cancels and keeps the memo; the text has the keyboard again at once.
         keyClick(Qt.Key_Escape);
-        verify(!alert.visible);
+        verify(!alert.enabled && t.win.editor.activeFocus, "the text has the keyboard while it fades");
+        tryVerify(() => !alert.visible, 1000, "it fades out");
         compare(t.manager.deleted, []);
         verify(t.win.editor.activeFocus, "back to the text");
         // Asked again; Delete, the default, sends the text to the Trash first (ADR-0051 D-5, amended on
@@ -346,7 +350,7 @@ TestCase {
         compare(t.win.plainText(), "milk", "nothing goes into the memo behind it");
         compare(t.backend.formatter.calls.length, 0);
         keyClick(Qt.Key_Escape);
-        verify(!alert.visible);
+        tryVerify(() => !alert.visible, 1000, "it fades out");
         verify(t.win.editor.activeFocus);
         keyClick(Qt.Key_X);
         compare(t.win.plainText().length, 5, "the text again");
@@ -387,7 +391,7 @@ TestCase {
         verify(find(alert, "memoDeleteDetail").text.indexOf("can’t be recovered") >= 0);
         verify(del.destructive && !del.primary, "it loses the text now: never the default");
         keyClick(Qt.Key_Return);
-        verify(!alert.visible);
+        tryVerify(() => !alert.visible, 1000, "it fades out");
         compare(t.manager.deleted, []);
         t.win.requestDelete();
         verify(!t.win.trashFailed, "asked afresh");
@@ -782,7 +786,7 @@ TestCase {
         verify(waitForPolish(front, 2000));
         mouseClick(find(front.contentItem, "memoCancelQuit"));
         compare(m.main.quitAlertWindow, null);
-        verify(!alert.visible);
+        tryVerify(() => !alert.visible, 1000, "it fades out");
         compare(m.backend.quits, 0);
         // Again; then the backend's retry passes: Quit goes on by itself.
         m.main.requestQuit();
