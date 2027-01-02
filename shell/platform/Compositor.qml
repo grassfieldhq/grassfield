@@ -470,11 +470,20 @@ Singleton {
     // window fades in place, as every new window without a visible source does. Sent before the launch, so the plugin knows
     // the tile when the window maps.
     function announceLaunch(key: string, entry: var): void {
-        if (!Capabilities.has("sprout") || Settings.reduceMotion || !entry)
+        if (!entry)
             return;
         const owner = root.dockOwners[root.dockScreenName] || root.dockOwners[root.focusedScreenName];
-        const rect = owner ? owner.appTileRect(key) : null;
-        dispatchRequest(Minimized.sproutCall(entry.id, entry.startupClass, rect));
+        root.announceFrom(entry.id, entry.startupClass, owner ? owner.appTileRect(key) : null);
+    }
+
+    // The same from any icon the person just opened (`rect`, in layout coordinates): a folder of the desktop, whose window in Files
+    // grows from it.
+    function announceFrom(id: string, startupClass: string, rect: var): void {
+        if (!Capabilities.has("sprout") || Settings.reduceMotion)
+            return;
+        const call = Minimized.sproutCall(id, startupClass, rect);
+        if (call !== "")
+            dispatchRequest(call);
     }
 
     // Where the windows go when they close, by Dock (Minimized.homesText): the plugin is told once per change, however many Docks and

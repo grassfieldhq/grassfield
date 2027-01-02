@@ -1543,8 +1543,11 @@ take no origin, so the plugin draws it:
   the verb is registered and the listeners are up (`tests/ci/gfc_parity.py` holds both sides).
 
 A window that does not come from a tile (a keyboard launch, a second window, a dialog), and an app whose window class is none
-of the ids, has no visible source: it fades in at its size (`windowsIn` `popin 100%` on the fade's curve, `config/hypr/grassfield/looknfeel.lua`). The desktop's folders open in Files, a window: the same verb would let the desktop
-announce the icon it opened from.
+of the ids, has no visible source: it fades in at its size (`windowsIn` `popin 100%` on the fade's curve, `config/hypr/grassfield/looknfeel.lua`).
+
+**From the desktop** (VQ-089): a folder, a drive and the "N more" tile open in Files, a window: the desktop announces the icon with the same verb
+(`IconsView.announce`, `Compositor.announceFrom`, with Files' id) just before it opens it, the first one when several are opened together. With
+another app for the folders nothing matches, and its window fades in.
 
 Not verified: the look on a real output at 1x and 1.25; Hyprland 0.56 (built against 0.57 headers only).
 
