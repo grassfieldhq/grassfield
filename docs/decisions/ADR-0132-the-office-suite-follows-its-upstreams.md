@@ -1,6 +1,6 @@
 # ADR-0132: The office suite follows its upstream projects
 
-Status: Accepted (asked by the owner, Q-199; the plan accepted on 2027-01-02) · Date: 2027-01-02 · Decider: owner (the suite, the names, the layout, what is removed, the threshold); the lead, by delegation, for the way · Related: Q-163, Q-69, ADR-0055
+Status: Accepted (asked by the owner, Q-199; the plan accepted on 2027-01-02, Grassfield PDF added the same day, Q-200) · Date: 2027-01-02 · Decider: owner (the suite, the names, the layout, what is removed, the threshold); the lead, by delegation, for the way · Related: Q-163, Q-69, ADR-0055
 (bundled apps, the model), ADR-0033 (the signed channel), ADR-0094 and ADR-0123 (José), ADR-0085 (Glance and LibreOffice), `docs/release/suite-plan.md`
 
 Security review: wanted before the first package is published (D-7). Nothing in `grassfield` changes with this decision.
@@ -26,6 +26,9 @@ Grassfield Writer, Grassfield Tables and Grassfield Presenter start from WordCra
 - **D-7 Following upstream.** Their `main` is merged into ours, never rebased. A pin in the signed channel moves only after the review of its diff by an agent other than the author (ADR-0055 D-5) and after the fidelity trial has passed again. The first pin is reviewed
   whole for what reads files from elsewhere, opens a socket or starts a program.
 - **D-8 Optional, and after the 1.0.** `grassfield-desktop` does not depend on them. Nothing of them enters the product before the 1.0 (Q-163), and only if the fidelity trial passes: no content lost after saving, and at least 27 documents of 30 shown as well as with LibreOffice.
+- **D-9 Grassfield PDF** (Q-200) follows D-1 to D-8, from PdfCraft: package `grassfield-pdf`, application id `org.grassfield.Pdf`, after Writer. Viewer stays the application that opens a PDF and offers Edit when this one is installed. Three differences.
+  Its form is Grassfield's, not Acrobat's (R-0.4; the exception of Q-199 is not for it). Its trial has 30 real PDF files, with forms, signatures and scans, compared with Viewer. Its security review is its own, before the first package: a PDF comes from
+  strangers and can hold scripts, which stay off until then; a redacted passage must be gone from the file, and a signature accepted by another program.
 
 ## Considered
 
