@@ -142,10 +142,8 @@ FocusScope {
             width: Tokens.panelAlertIconFrame
             height: Tokens.panelAlertIconFrame
 
-            Icon {
+            AlertSymbol {
                 objectName: "safeModeSymbol"
-                anchors.centerIn: parent
-                size: Tokens.panelAlertIconGlyph
                 name: "exclamationmark-triangle"
                 // The text colour, as the polkit sheet's lock: the security modules read no accent glass (gate A2's rule).
                 color: Appearance.colors.text

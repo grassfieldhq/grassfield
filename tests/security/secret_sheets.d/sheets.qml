@@ -144,6 +144,8 @@ Item {
             compare(named("secretCaller_title").text, "Authentication required", "the caller's title, in the caller's block");
             compare(named("secretCaller_message").text, "Unlock the login keyring");
             compare(named("secretGlyph").name, "key");
+            // VQ-059: its drawing begins where the title does.
+            verify(Math.abs(named("secretGlyph").mapToItem(sheet(), Tokens.panelAlertSymbolInset, 0).x - named("secretTitle").mapToItem(sheet(), 0, 0).x) < 0.01);
             verify(find(sheet(), i => i.name === "lock" || i.name === "lock-fill" || i.name === "shield") === null, "no lock or shield glyph");
             compare(named("secretOk").text, "OK", "Grassfield's label, not the caller's (Allow)");
             tryVerify(() => named("secretField").activeFocus);

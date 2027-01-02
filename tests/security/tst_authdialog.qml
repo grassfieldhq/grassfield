@@ -643,6 +643,8 @@ TestCase {
         verify(!icon.visible, "no action icon without a source");
         compare(lock.name, "lock");
         compare(lock.size, Tokens.panelAlertIconGlyph);
+        // VQ-059: its drawing begins where the title does.
+        compare(lock.mapToItem(dialog, Tokens.panelAlertSymbolInset, 0).x, findNamed(dialog, "polkitTitle").mapToItem(dialog, 0, 0).x);
         dialog.appIconSource = Qt.resolvedUrl("../../branding/icons/symbolic/lock.svg");
         tryCompare(icon, "status", Image.Ready);
         verify(icon.visible);

@@ -238,7 +238,10 @@ FocusScope {
             Image {
                 id: appIcon
                 objectName: "secretAppIcon"
-                anchors.fill: parent
+                // Its tile, not its picture, begins where the text does, as in the shell's alerts (VQ-059).
+                x: -width * Tokens.iconModeSysPlateInset
+                width: parent.width
+                height: parent.height
                 source: root.appIconSource
                 sourceSize: Qt.size(Tokens.panelAlertIconFrame * 2, Tokens.panelAlertIconFrame * 2)
                 fillMode: Image.PreserveAspectFit
@@ -247,12 +250,10 @@ FocusScope {
                 Accessible.ignored: true
             }
 
-            Icon {
+            AlertSymbol {
                 objectName: "secretGlyph"
-                anchors.centerIn: parent
                 visible: !appIcon.visible
                 name: root.model.glyph
-                size: Tokens.panelAlertIconGlyph
                 // The text colour, as the authorization sheet's glyph: legible on the Mist at every transparency (gate A2).
                 color: Appearance.colors.text
             }

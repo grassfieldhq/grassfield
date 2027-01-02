@@ -91,11 +91,9 @@ FocusScope {
                 width: Tokens.panelAlertIconFrame
                 height: Tokens.panelAlertIconFrame
 
-                Icon {
+                AlertSymbol {
                     objectName: "polkitLock"
-                    anchors.centerIn: parent
                     name: "lock"
-                    size: Tokens.panelAlertIconGlyph
                     // The text colour: the security modules read no accent glass (gate A2's rule).
                     color: Appearance.colors.text
                 }
