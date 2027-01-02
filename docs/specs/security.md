@@ -2461,6 +2461,13 @@ goes through the security review (R12), visual ones included.
   them and is not the password's first letter: Space, Return and the arrows go nowhere; a letter stays in the field, so a password can
   be typed blind, and leaves it when nothing follows within `lock.wakeLetterMs`. The filter only ever takes keys away; it submits
   nothing (`LockView.takesWakeKey`, `PasswordField.keyFilter`).
+- **Several displays** (visual audit of January 2027, VQ-060). Each display's lock surface has its own field, and the compositor gives the
+  keyboard to the surface under the pointer. What is typed follows the keyboard: when it comes to another display's view, the text leaves
+  the field it was in and goes into that one, in one step, and one field alone holds it (`LockTyping.qml`, one for all the surfaces, which
+  keeps the view and never the text; `PasswordField.moveTo`). Before, Return acted on an empty field, or sent the end of a password alone,
+  a refused attempt. A field that takes no key gets nothing and nothing is lost; the letter that woke the displays keeps its rule on the
+  display it goes to; a display unplugged takes what it held with it. It submits nothing and changes no state of the lock
+  (`tests/security/lock_displays.sh`; seen on Hyprland 0.57.2 with two displays: half the password on each, one Return, unlocked).
 - **Too many wrong passwords** (A1-03). After ten refusals in a row Omarchy's PAM stack (pam_faillock, `deny=10 unlock_time=120`)
   refuses the right password too. After a refusal the lock reads that account's own tally (`/run/faillock/<account>`, read-only) and the
   two numbers of the PAM file: locked out, the message is "Too many wrong passwords. Try again in 2 minutes.", which counts down and

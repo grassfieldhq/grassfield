@@ -115,6 +115,22 @@ FocusScope {
             input.insert(input.cursorPosition, letter);
     }
 
+    // What is typed goes on in another field of the same question (the lock's, on the display the keyboard went to): taken out here, then
+    // put there, so that one field alone holds it. A field that takes no key gets nothing, and what is typed stays here.
+    function moveTo(field: var): void {
+        if (root.empty || field === root || !field.enabled || field.busy)
+            return;
+        const secret = input.text;
+        input.clear();
+        field.receive(secret);
+    }
+
+    // The other end of moveTo(): at the caret, which an empty field has at its start.
+    function receive(text: string): void {
+        if (root.enabled && !root.busy)
+            input.insert(input.cursorPosition, text);
+    }
+
     function submit(): void {
         if (!root.enabled || root.busy)
             return;

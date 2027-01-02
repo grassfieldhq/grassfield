@@ -430,6 +430,9 @@ Properties added to a public type (not machine-checked: the block above tracks t
   `matchPages(list, query)`, `typoWord(word, typed)`, `asksForAction(query)`. Used by Settings' sidebar and the shell's Search.
   Test: `tests/unit/tst_searchindex.qml`.
 
+- 2027-01-02 `PasswordField.moveTo(field)` and `PasswordField.receive(text)`: what is typed goes on in another field of the same question (the
+  lock's on another display, VQ-060), in one step; nothing moves to a field that takes no key. Nothing else calls them. Test:
+  `tests/security/lock_displays.sh`.
 - 2026-12-25 `ActivationKeys.handReturn(control, event, otherwise)`: a check box, a radio button and a switch give Return and Enter to
   the nearest ancestor that has `handleKey(key: int, autoRepeat: bool): bool` (`Sheet` had it already; a dialog of its own adds
   one). `CheckBox`, `RadioButton` and `Switch` take the two keys and do nothing with them outside a sheet; `Toggle` still flips on

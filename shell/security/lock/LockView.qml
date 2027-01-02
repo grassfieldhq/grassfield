@@ -154,6 +154,31 @@ Item {
         field.forceActiveFocus();
     }
 
+    // ---- One password, whatever the display (LockTyping) ----
+    // Lock.qml's LockTyping, one for every lock surface; null: a view on its own.
+    property var typing: null
+    readonly property PasswordField passwordField: field
+    readonly property bool keyboardHere: root.Window.active
+    onKeyboardHereChanged: root.tellKeyboard()
+
+    function tellKeyboard(): void {
+        if (root.keyboardHere && root.typing !== null)
+            root.typing.keyboardIn(root);
+    }
+
+    // The keyboard went to another display's view: what was typed goes with it, and so does the wait of a letter that woke the displays.
+    function handTyped(view: var): void {
+        const woke = wakeLetter.running;
+        wakeLetter.stop();
+        field.moveTo(view.passwordField);
+        if (woke)
+            view.awaitAfterWake();
+    }
+
+    function awaitAfterWake(): void {
+        wakeLetter.restart();
+    }
+
     // The content (the Mist, the date and clock, the account column) fades in once the surface shows and out while
     // releasing (lock.fadeInMs, lock.fadeOutMs; Reduce Motion caps them). The wallpaper does not fade (P-4). Display only:
     // the field takes input from the first frame whatever this opacity is (opacity stops no input), and nothing waits for
@@ -241,6 +266,7 @@ Item {
     Component.onCompleted: {
         // Focus first, then the content's fade-in: no display statement ever comes before them (opus review of f66cf08e).
         focusField();
+        root.tellKeyboard();
         root.shown = true;
         root.frozenDim = root.startDim;
         root.frozenName = root.userName;

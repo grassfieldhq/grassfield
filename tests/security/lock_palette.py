@@ -79,7 +79,7 @@ FIELD_FRAME = "ui/Grassfield/Ui/FieldFrame.qml"
 # Lock.qml's one run-time creation (rule 4), followed into the closure.
 ALLOWED_CREATE = {LOCK: ('Qt.createComponent(Qt.resolvedUrl("LockStills.qml"))', "shell/security/lock/LockStills.qml")}
 ALLOWED_TYPES = {
-    LOCK: {"Connections", "Faillock", "FileView", "Instantiator", "IpcHandler", "Item", "LockAvatar", "LockController", "LockLayout", "LockPublisher",
+    LOCK: {"Connections", "Faillock", "FileView", "Instantiator", "IpcHandler", "Item", "LockAvatar", "LockController", "LockLayout", "LockPublisher", "LockTyping",
            "LockSwitchUser", "LockView",
            "LockViewLoader", "PamContext", "PersistentProperties", "Singleton", "Timer", "WlSessionLock", "WlSessionLockSurface"},
     VIEW: {"AccountPicture", "Column", "GrassfieldArtwork", "Image", "Item", "LockClock", "LockMessage", "LockMist", "MouseArea", "MultiEffect",
@@ -97,6 +97,8 @@ ALLOWED_TYPES = {
     # Draw nothing: pam_faillock's count (two files read), the keyboard layout in use and "Change User" (fixed commands; ADR-0096).
     "shell/security/Faillock.qml": {"FileView", "QtObject"},
     "shell/security/lock/LockLayout.qml": {"Connections", "FileView", "Process", "Scope", "StdioCollector"},
+    # Which view the keyboard is in (VQ-060): draws nothing, holds no text.
+    "shell/security/lock/LockTyping.qml": {"QtObject"},
     "shell/security/lock/LockSwitchUser.qml": {"FileView", "Process", "RealTimer", "Scope"},
     "shell/security/lock/LockPublisher.qml": {"FileView", "RealTimer", "Scope", "Timer"},
     # The beat's real-time timer (ADR-0065): draws nothing.

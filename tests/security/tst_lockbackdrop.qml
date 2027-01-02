@@ -232,7 +232,7 @@ TestCase {
         // Counter-review of 7db57a7d (MINOR): no handler can be added unnoticed, in the view or on its instance in Lock.qml
         // (a handler there could submit a password, end the release or unlock).
         const handlers = text => (text.match(/^\s*((?:\w+\.)?on[A-Z]\w*)\s*:/gm) || []).map(h => h.trim().replace(/\s*:$/, "")).sort();
-        compare(handlers(v), ["Accessible.onPressAction", "Accessible.onPressAction", "Component.onCompleted", "Keys.onPressed", "onClicked", "onClicked", "onDisplaysOffChanged", "onEdited", "onEnabledChanged",
+        compare(handlers(v), ["Accessible.onPressAction", "Accessible.onPressAction", "Component.onCompleted", "Keys.onPressed", "onClicked", "onClicked", "onDisplaysOffChanged", "onEdited", "onEnabledChanged", "onKeyboardHereChanged",
             "onMotionPlaysChanged", "onMotionStartChanged", "onOfferedBackdropChanged", "onPressed", "onReleasingChanged", "onResumesChanged", "onSubmitted",
             "onTriggered", "onTriggered"]);
         // Lock.qml: the setting through the stills, frozen by the view; where they rest is the lock's own map (ADR-0041 S2),
