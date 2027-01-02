@@ -319,8 +319,9 @@ fi
 probe=$root/.dev/build/kde-style-probe
 mkdir -p "$tmp/session"
 cp "$root/packaging/xdg-config/kdeglobals" "$tmp/session/"
-fallback=fusion
-[[ -e $plugins/styles/breeze6.so ]] && fallback=breeze
+# What KDE applies when nothing names a style is Breeze. On a computer without it, the style Qt has found stays: ours, or Fusion where ours is missing.
+unnamed=grassfield fallback=fusion
+[[ -e $plugins/styles/breeze6.so ]] && unnamed=breeze fallback=breeze
 # What a GTK or a Qt process keeps for itself whatever the style.
 held() { grep -vE '/(dconf|fontconfig|QtProject|qtshadercache)' "$1"; }
 kde() { # kde <what> <wanted> <script before it> [NAME=value...]
@@ -340,7 +341,7 @@ kde "the session's configuration names ours" grassfield :
 said=$(grep -E '^(PAGES|SIDE|THIN)' "$tmp/K-$count/log" | tr '\n' ' ')
 check "what KDE leaves to the style: the pages of its settings in the regular weight and whole in their list, a thin line for Dolphin's status text [$said]" \
   test "$said" = "PAGES regular SIDE 0 THIN 1 "
-kde "without it KDE takes its own, the reason of the file" "$fallback" : XDG_CONFIG_DIRS=/etc/xdg
+kde "without it KDE takes its own where it is installed, the reason of the file" "$unnamed" : XDG_CONFIG_DIRS=/etc/xdg
 # shellcheck disable=SC2016
 kde "the user's own kdeglobals wins" fusion 'printf "[KDE]\nwidgetStyle=Fusion\n" >"$dir/home/.config/kdeglobals"'
 # shellcheck disable=SC2016
