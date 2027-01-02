@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The windows of the apps that no other scenario opens, each alone over the desktop, as they are the first time: no phone, no
+# The windows of the apps that no other scenario opens, each alone over the desktop, as they are the first time: Connect off, no
 # catalogue, no password kept. Captures: window-NAME. Not here: Activity, whose figures change at each run.
 source "$(dirname "$0")/../lib.sh"
 source "$(dirname "$0")/../a11y-lib.sh"
@@ -18,8 +18,8 @@ while IFS='|' read -r name class role text program; do
   vs_kill_clients
 done <<LIST
 memos|org.grassfield.Memos|button|Close|grassfield-memos
-messages|org.grassfield.Messages|label|No phone is connected|grassfield-messages
-phone|org.grassfield.Phone|label|No phone is connected|grassfield-phone
+messages|org.grassfield.Messages|button|Connect Settings…|grassfield-messages
+phone|org.grassfield.Phone|button|Connect Settings…|grassfield-phone
 passwords|org.grassfield.Passwords|label|No passwords yet|grassfield-passwords
 store|org.grassfield.Store|button|Close|grassfield-store
 terminal|org.grassfield.Terminal|button|Close|grassfield-terminal

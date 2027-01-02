@@ -54,7 +54,8 @@ vs_ipc menubar close >/dev/null
 vs_ipc menubar panel forcequit "$VS_OUTPUT"
 vs_must "the apps to stop" vs_popup_is forcequit
 vs_capture panel-forcequit
-vs_point "$shell" 'list item' "$(vs_name Files)" click
+files_row=$(vs_name Files)
+vs_point "$shell" 'list item' "${files_row%\$}" click # (its row can say more after its name)
 vs_point "$shell" button "$(vs_name Stop)" click
 vs_must "the question" vs_popup_is confirm
 vs_capture panel-confirm

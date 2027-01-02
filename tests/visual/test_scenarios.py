@@ -28,6 +28,11 @@ def code(path):
 
 
 class Scenarios(unittest.TestCase):
+    def test_every_scenario_can_be_run(self):
+        for path in SCENARIOS:
+            with self.subTest(scenario=os.path.basename(path)):
+                self.assertTrue(os.access(path, os.X_OK), "run.sh starts it as a program: chmod +x")
+
     def test_no_point_read_on_a_capture(self):
         for path in SCENARIOS:
             for line in code(path):

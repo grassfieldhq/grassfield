@@ -10,7 +10,7 @@ can_edit() { [[ $(vs_ipc layouts edit | tr -d '"[:space:]') == ok ]]; }
 vs_must "the compositor plugin, which takes the person's layouts" can_edit
 vs_must "the Layout Editor" a11y_find "$shell" '.*' "$(vs_name 'Layout Editor')" --wait 0
 VS_SETTLE=2 vs_capture layout-editor
-vs_point "$shell" button "$(vs_name Done)" click
+vs_point "$shell" button "$(vs_name Cancel)" click
 vs_park
 vs_ipc saver devShow
 saver() { vs_ipc saver status | jq -e '.shown'; }
