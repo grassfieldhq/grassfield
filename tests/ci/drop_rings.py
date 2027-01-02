@@ -8,7 +8,8 @@ A QML file that declares a DropArea declares a DropRing too (Grassfield.Ui: the 
 horizon line's colour, fading on motion.fast; its refused form with the no-entry mark). A DropArea that is not a target the ring
 can wear says why on the line just above it, `// drop-ring-exempt: <reason>` (an insertion point whose open slot is the sign, a
 whole window, the bare desktop whose folders wear the ring). A file whose every DropArea is exempt needs no DropRing; one with an
-unexempt DropArea and no DropRing fails. Exempt paths (ALLOWED), each for its reason: the security process and the login screens
+unexempt DropArea and no DropRing fails. What a drop area declares is not named as an id of its file: written alone, the name is
+the id (a tile's `windows` was the Dock's, so its refusal mark never showed). Exempt paths (ALLOWED), each for its reason: the security process and the login screens
 (R12: they change only with the security review).
 """
 import os
@@ -24,10 +25,37 @@ ALLOWED = {
 }
 DROP_AREA = re.compile(r"^\s*DropArea\s*\{", re.M)
 DROP_RING = re.compile(r"\bDropRing\s*\{")
+PROPERTY = re.compile(r"^\s*(?:readonly\s+|required\s+|default\s+)*property\s+[\w.<>]+\s+(\w+)", re.M)
+ID = re.compile(r"^\s*(?:[\w.]+\s*\{\s*)?id:\s*(\w+)", re.M)
 EXEMPT = re.compile(r"//\s*drop-ring-exempt:\s*(?P<reason>\S.{9,})")
 
 
+def block_end(src, start):
+    """Past the brace that closes the one at or after `start` (comments and strings are not told apart: an area holds none with a lone brace)."""
+    depth = 0
+    for i in range(src.index("{", start), len(src)):
+        depth += {"{": 1, "}": -1}.get(src[i], 0)
+        if depth == 0:
+            return i + 1
+    return len(src)
+
+
+def shadowed(src, rel):
+    ids = set(ID.findall(src))
+    out = []
+    for m in DROP_AREA.finditer(src):
+        for p in PROPERTY.finditer(src, m.start(), block_end(src, m.start())):
+            if p.group(1) in ids:
+                line = src.count("\n", 0, p.start(1)) + 1
+                out.append(f"{rel}:{line}: a DropArea's property `{p.group(1)}` has the name of an id of its file, which wins: give it another name")
+    return out
+
+
 def problems_in(src, rel):
+    return ring_problems(src, rel) + shadowed(src, rel)
+
+
+def ring_problems(src, rel):
     lines = src.splitlines()
     unexempt = []
     for m in DROP_AREA.finditer(src):
@@ -69,6 +97,10 @@ SAMPLES = {
     "an exemption two lines up": ("Item {\n    // drop-ring-exempt: an insertion point, the open slot is the sign\n    // another comment\n    DropArea {}\n}\n", 1),
     "one exempt, one target with the ring": ("Item {\n    // drop-ring-exempt: the whole window is the target here\n    DropArea {}\n"
                                              "    DropArea { id: t\n        DropRing { active: t.containsDrag }\n    }\n}\n", 0),
+    "a property with the name of an id": ("Item {\n    Variants { id: windows }\n    DropArea {\n        id: t\n        readonly property var windows: []\n"
+                                         "        DropRing { refused: windows.length === 0 }\n    }\n}\n", 1),
+    "the same name outside the area": ("Item {\n    property var paths: []\n    DropArea {\n        id: t\n        property var files: []\n"
+                                       "        DropRing {}\n    }\n    Item { id: paths }\n}\n", 0),
     "a DropArea in a comment": ("Item {\n    // a DropArea { would go here\n}\n", 0),
 }
 

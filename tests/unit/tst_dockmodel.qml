@@ -410,6 +410,23 @@ TestCase {
         verify(!DockModel.acceptsFiles(files, [dir], data, DockModel.parseResolved([dir], "")));
     }
 
+    // A drop of any number of files is looked up whole, batch after batch (the ones past 32 used to be of no known type).
+    function test_everyDroppedPathIsLookedUp() {
+        const data = DockModel.parseMimeData(mimeText);
+        const named = Array.from({length: 300}, (_, i) => "/home/u/" + i + ".txt");
+        const bare = Array.from({length: 40}, (_, i) => "/home/u/run" + i);
+        const first = DockModel.typeBatch(bare.concat(named, named), data);
+        compare(first.named, 256);
+        compare(first.paths.length, 256 + 32);
+        verify(first.paths.slice(0, 256).every(p => p.endsWith(".txt")), "the ones whose name tells come first");
+        const second = DockModel.typeBatch(first.rest, data);
+        compare([second.named, second.paths.length, second.rest.length], [44, 52, 0]);
+        compare(new Set(first.paths.concat(second.paths)).size, 340, "each of them once");
+        compare(DockModel.typeBatch(bare, null), {paths: bare, named: 40, rest: []}, "folders only: no file is opened");
+        compare(DockModel.typeBatch(named.slice(0, 2), DockModel.parseMimeData("")).named, 0, "no names known yet: each is looked at");
+        compare(DockModel.typeBatch([], data).paths, []);
+    }
+
     // An unpinned running app that quits joins the recents section: its tile glides there (no jump), the others close the gap.
     function test_layoutTransitionFollowsTheKeys() {
         const lk = id => entries[id];

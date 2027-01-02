@@ -72,6 +72,22 @@ TestCase {
         verify(mark.Accessible.name !== "");
     }
 
+    // A ring that goes keeps what it said: a refusal that turned green as it faded looked like a welcome (audit of file drags, 2027-01-02).
+    function test_aRefusalFadesAsARefusal() {
+        ring.refused = true;
+        const r = find(ring, "dropRing");
+        tryCompare(r, "opacity", 1);
+        ring.refused = false;
+        verify(Qt.colorEqual(r.border.color, Appearance.windowSecondary));
+        tryVerify(() => !r.visible);
+        ring.active = true;
+        verify(Qt.colorEqual(r.border.color, Appearance.colors.accentLine), "the next drag is welcome");
+        ring.refused = true;
+        verify(Qt.colorEqual(r.border.color, Appearance.windowSecondary));
+        ring.refused = false;
+        verify(Qt.colorEqual(r.border.color, Appearance.colors.accentLine), "still over it: what it says now");
+    }
+
     // The Dock's tiles use it (no accent fill any more): the ring where the drop lands, the refusal where the app cannot open
     // what is dragged; the refused drag stays in the area with no action, so the mark shows and the source gets a cancel.
     function test_theDockUsesIt() {

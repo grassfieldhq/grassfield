@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../shell/desktop/IconsLogic.js" as Logic
+import "../../shell/lib/drag/DraggedFiles.js" as Dragged
 import "../../shell/desktop/DesktopSurfaces.js" as Surfaces
 import "../../ui/Grassfield/Ui/DisplayName.js" as DisplayName
 import "../../shell/services/DesktopHolders.js" as Holders
@@ -333,21 +334,7 @@ TestCase {
         const text = Logic.uriList(paths);
         verify(text.indexOf("a%20b.txt") > 0);
         verify(text.endsWith("\r\n"));
-        compare(Logic.parseUriList(text), paths);
-    }
-
-    // The list of a drag comes from our own format first: under text/uri-list Qt may give the key of the documents portal (A4-48).
-    function test_aDragsPathsComeFromOurOwnFormatFirst() {
-        const drag = (formats, data) => ({formats: formats, getDataAsString: f => data[f] ?? ""});
-        const own = {"text/uri-list": "nYi5gqEvrae0UWWy7n_ubg", [Logic.FILES_LIST]: "file:///home/u/a.txt\r\n"};
-        compare(Logic.draggedPaths(drag(["text/uri-list", Logic.FILES_LIST], own)), ["/home/u/a.txt"]);
-        compare(Logic.draggedPaths(drag(["text/uri-list"], {"text/uri-list": "file:///b"})), ["/b"], "another app's drag");
-        compare(Logic.draggedPaths(drag(["text/uri-list"], own)), [], "a key is no path");
-    }
-
-    function test_parseUriListFilters() {
-        const text = "# comment\r\nfile:///a/b\r\nhttp://example.com/x\r\nfile://localhost/c/d\r\nfile://remote/e\r\nrelative\r\nfile:///bad%ZZ\r\n\r\n";
-        compare(Logic.parseUriList(text), ["/a/b", "/c/d"]);
+        compare(Dragged.parseUriList(text), paths);
     }
 
     function test_parseClipboardProbe() {

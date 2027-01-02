@@ -200,7 +200,7 @@ stands as a small drop (its symbol and its time or percent), which leaves the la
   is about (the sound, the battery), else Quick Settings'.
 - **The next event** (`shell/notifications/Day.qml`, `DayLogic.near`): an item with the minutes left, from the minutes chosen for the reminder (`day.meetings`; 0: never) to
   its start; one that has an address to join it stays `agenda.joinMs` more. Join, or Your Day. No moment: the reminder's notification said it.
-- **Files held** (`shell/services/HeldFiles.qml`): files dragged over the bar (José's symbol excepted: what is dropped there is hers) or its capsule are told "Drop Here to Keep" by a capsule that wears the drop ring (`DropRing`); dropped, they are an item with their number,
+- **Files held** (`shell/services/HeldFiles.qml`): files dragged over the bar (José's symbol excepted: what is dropped there is hers) or its capsule are told "Drop Here to Keep" by a capsule that wears the drop ring (`DropRing`), read as the Dock reads them (`docs/specs/dock.md` "Files held over the Dock"); dropped, they are an item with their number,
   whose large capsule shows them (`HeldFilesRow.qml`, `ongoing.fileSize`), sends them to the first device there that takes files, or puts them down. A drag from one
   of them takes them all, to a folder or an app, and they are held no more; the capsule stays while it lasts, and let go on the bar they are held as before. A click,
   or Return on it from the keyboard, opens a file. The capsule stays while they are being sent, and says why when they do not leave. 64 at most; what cannot be held

@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
 import "CaptureThumbs.js" as Thumbs
+import "../lib/drag/DraggedFiles.js" as Dragged
 
 // One floating thumbnail card (CaptureThumbnails owns the stack; spec docs/specs/capture-suite.md § 3.2): a layer surface of its
 // own on the display the capture came from, sized to the card with room around it for the glass's shadow, mapped only while the
@@ -489,9 +490,7 @@ PanelWindow {
                     if (swipe.active && swipe.intent === "out" && win.card !== null) {
                         out.dragImage = result.url;
                         out.Drag.hotSpot = Qt.point(picture.width / 2, picture.height / 2);
-                        out.Drag.mimeData = {
-                            "text/uri-list": Thumbs.uriList(win.card.path)
-                        };
+                        out.Drag.mimeData = Dragged.offer(Thumbs.uriList(win.card.path));
                         out.Drag.active = true;
                     }
                 });

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import qs.platform
 import qs.jose
 import qs.lib
+import qs.lib.drag
 import qs.notifications
 import qs.osd
 import qs.platform.shortcuts
@@ -14,7 +15,6 @@ import Quickshell.Wayland
 import Quickshell.Services.UPower
 import Grassfield.Ui
 import "BarHide.js" as BarHide
-import "../desktop/IconsLogic.js" as Icons
 import "../dock/AutoHide.js" as AutoHide
 import "StatusLogic.js" as Logic
 import "ClockFormat.js" as ClockFormat
@@ -671,16 +671,28 @@ Scope {
                 }
             }
             function holdFiles(drop: var): void {
-                const paths = Icons.draggedPaths(drop);
-                const refusal = HeldFiles.dragging ? "" : HeldFiles.refusal(paths);
-                const taken = !HeldFiles.dragging && HeldFiles.hold(paths); // put back where they were: held as before
-                drop.accept(taken ? Qt.CopyAction : Qt.IgnoreAction);
-                if (taken) {
-                    Qt.callLater(win.showHeld);
-                } else if (refusal !== "") {
-                    root.dropBar = null;
-                    Osd.showNotice(refusal, "download");
+                // Put back where they were: held as before.
+                if (HeldFiles.dragging) {
+                    drop.accept(Qt.IgnoreAction);
+                    return;
                 }
+                drop.accept(Qt.CopyAction);
+                drops.drop(drop, (paths, elsewhere) => {
+                    const unread = paths.length === 0 && !elsewhere;
+                    const refusal = unread ? "" : HeldFiles.refusal(paths);
+                    if (!unread && HeldFiles.hold(paths)) {
+                        Qt.callLater(win.showHeld);
+                        return;
+                    }
+                    root.dropBar = null;
+                    if (unread)
+                        Failures.report("dropUnread", "", "a drop on the menu bar named no file");
+                    else
+                        Osd.showNotice(refusal, "download");
+                });
+            }
+            readonly property DragReader drops: DragReader {
+                portal: PortalFiles.ask
             }
             function showHeld(): void {
                 if (HeldFiles.entry !== "" && win.openOngoingId !== HeldFiles.entry)

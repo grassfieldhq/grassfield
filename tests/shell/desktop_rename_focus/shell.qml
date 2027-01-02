@@ -1,13 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import qs.desktop
 
 // Regression test for the desktop icon rename field (docs/specs/desktop.md, "Rename focus").
 // After a rename ends (cancelled or committed) the field must lose focus, be disabled, and can never
 // commit again, so keys typed afterwards are not swallowed by a hidden field. Run by
 // scripts/dev/test.sh: `qs -p tests/shell/desktop_rename_focus` (offscreen); prints
-// "desktop-rename-focus: PASS" or the failures. DesktopIcon.qml and IconsLogic.js are symlinks to shell/desktop,
-// next to links to the shell modules (DesktopIcon loads its icon through qs.services ThemeIcons).
+// "desktop-rename-focus: PASS" or the failures. The folders beside this file are links to the shell's (DesktopIcon loads its icon
+// through qs.services ThemeIcons, and what it offers in a drag from lib/drag).
 ShellRoot {
     id: root
 
@@ -20,7 +21,7 @@ ShellRoot {
             failures.push(name);
     }
 
-    function inputOf(item: Item): Item {
+    function inputOf(item: Item): var {
         for (const c of item.children) {
             if (c.hasOwnProperty("echoMode"))
                 return c;
@@ -48,7 +49,7 @@ ShellRoot {
                 focus: true
             }
 
-            // The symlinked component is resolved by Quickshell from this directory; qmllint cannot see it.
+            // The module is resolved by Quickshell from the linked folder; qmllint cannot see it.
             // qmllint disable import unresolved-type missing-property
             DesktopIcon {
                 id: icon

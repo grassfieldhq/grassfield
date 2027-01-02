@@ -57,9 +57,15 @@ function notice(kind, subject) {
         };
     case "hibernate":
         return {title: qsTr("The computer could not hibernate"), body: qsTr("Nothing was lost. Close a few large apps and try again, or choose Sleep."), section: ""};
-    // What was let go on the Dock could not be read: its app did not say in time which files they are.
+    // What was let go on the Dock, the desktop or the menu bar could not be read: its app did not say in time which files they are.
     case "dropUnread":
         return {title: qsTr("The file could not be dropped"), body: qsTr("It is still where it was. Drag it again."), section: ""};
+    // What was let go is no file of this computer (a web address, a picture of a page).
+    case "dropElsewhere":
+        return {title: qsTr("Only files on this computer can be dropped here"), body: qsTr("Save it first, then drag the file."), section: ""};
+    // Files let go on an app's tile before their types were known; `subject` the app.
+    case "dropRefused":
+        return {title: qsTr("“%1” does not open files of this kind").arg(name), body: qsTr("Nothing was changed. In Files, right-click one and choose Open With."), section: ""};
     case "trash":
         return {title: qsTr("The Trash could not be emptied"), body: qsTr("Nothing was deleted. Try again, or empty it from Files."), section: ""};
     case "nightLight":

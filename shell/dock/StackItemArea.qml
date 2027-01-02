@@ -1,6 +1,7 @@
 import qs.services
 import QtQuick
 import Grassfield.Ui
+import "../lib/drag/DraggedFiles.js" as Dragged
 
 // The pointer's area of an item in a Dock stack's panel (StackPopup.qml): a click opens it (`clicked`), a drag takes the file out to
 // any app or folder (cahier des charges R-4.2.7: drag and drop is kept in the Dock; taking the last download is its first use). A
@@ -41,7 +42,7 @@ MouseArea {
                     return;
                 proxy.Drag.imageSource = result.url;
                 proxy.Drag.hotSpot = Qt.point(root.picture.width / 2, root.picture.height / 2);
-                proxy.Drag.mimeData = {"text/uri-list": root.uri + "\r\n"};
+                proxy.Drag.mimeData = Dragged.offer(root.uri + "\r\n");
                 if (root.inOverlay)
                     Popups.dragOut = true;
                 root.out = true;

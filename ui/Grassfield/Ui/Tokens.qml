@@ -1505,6 +1505,8 @@ QtObject {
     readonly property real dropMarkStroke: 1.75
     // the one spring delay of every drop target (Files' tabs, folders and places today; the Dock and the Overview take it when they open under a resting drag): long enough that a drag passing over a target does not open it, short enough to feel like a held gesture; one value so the habit is the same everywhere (UI audit 2026-12-10, 10.6) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]
     readonly property int dropSpringDelay: 500
+    // px a resting drag may move before its spring starts again: a hand that holds the button down is never still, and a spring that each tremble restarts never runs out; on the 4 px grid (design-system 12.19, Drop target) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/specs/dock.md]
+    readonly property int dropSpringSlack: 8
 
     // the largest a window is drawn in the Overview, as a share of its size (requirement O2), so a lone window still reads as one window among the desktop's [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.13 Overview; docs/specs/overview.md § Functional requirements]
     readonly property real overviewMaxScale: 0.8

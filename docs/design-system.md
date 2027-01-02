@@ -879,9 +879,11 @@ One look for every drop target (Files' rows, icons, columns, sidebar and path ba
 Plateaus, the desktop): `DropRing`, the selection ring outside the target's shape (`drop.ringWidth`, `drop.ringGap`, ref
 `selection.ringWidth` and `selection.ringGap`: the `SelectionRing` of 12.13), in `colors.accentLine`, fading in and out on `motion.fast` (a fade within `motion.reducedMax` under
 Reduce Motion). A target that does not take the drag over it shows the ring in the secondary colour with a no-entry mark at
-its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4). A drop target is
+its corner (`drop.markSize`, `drop.markStroke`): a refusal is a shape, not only a missing highlight (R-8.4), and keeps its colour while it
+fades out. Where a rest brings windows forward (a running app's tile), the mark waits for them: the file may have its place in one of them. A drop target is
 never drawn in the keyboard focus colour. A target that opens under a resting drag (a Files tab, folder or sidebar place)
-opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it); meanwhile the horizon line fills
+opens after the one spring delay, `drop.springDelay` 500 ms (`files.springDelay` refers to it); a move of at most `drop.springSlack`
+(8 px) does not start the wait again, since a hand that holds a file is never quite still (the Dock, José's symbol); meanwhile the horizon line fills
 under the target, from empty when the drag rests to full when it opens (`HorizonProgress` `waiting`, 12.22, Q-53): along a row's
 name, a column entry's or a place's bottom, an icon's plate, a tab's foot. (UI audit 10.6.)
 **What is dragged** (Files, R-6.13.8): the picture of the item held, at the icon view's size, and, for several items, their

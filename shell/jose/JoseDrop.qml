@@ -1,4 +1,5 @@
-import "../desktop/IconsLogic.js" as Icons
+import qs.lib.drag
+import qs.services
 import QtQuick
 import Grassfield.Ui
 
@@ -20,10 +21,14 @@ Item {
 
     signal rested
 
-    Timer {
+    RestSpring {
         id: spring
-        interval: Tokens.dropSpringDelay
         onTriggered: root.rested()
+    }
+
+    DragReader {
+        id: reader
+        portal: PortalFiles.ask
     }
 
     DropRing {
@@ -38,40 +43,40 @@ Item {
         objectName: "joseDrop"
         anchors.fill: parent
         keys: ["text/uri-list"]
-        property var paths: []
         // A source may give its list only as it drops: taken until it is known.
-        readonly property bool takes: paths.length < 2
+        readonly property bool takes: reader.paths.length < 2 && !reader.elsewhere
 
-        function read(drag: var): void {
-            if (area.paths.length === 0)
-                area.paths = Icons.draggedPaths(drag);
+        function answer(drag: var): void {
             drag.accept(area.takes ? Qt.CopyAction : Qt.IgnoreAction);
         }
 
         onEntered: drag => {
-            area.paths = [];
-            area.read(drag);
+            reader.enter(area, drag);
+            area.answer(drag);
             if (root.opens && area.takes)
-                spring.restart();
+                spring.move(drag.x, drag.y);
         }
         onPositionChanged: drag => {
-            area.read(drag);
+            area.answer(drag);
             if (spring.running)
-                spring.restart();
+                spring.move(drag.x, drag.y);
         }
         onExited: {
-            spring.stop();
-            area.paths = [];
+            spring.leave();
+            reader.leave(area);
         }
         onDropped: drop => area.land(drop)
 
         function land(drop: var): void {
-            spring.stop();
-            const dropped = Icons.draggedPaths(drop);
-            area.paths = [];
-            drop.accept(dropped.length === 1 ? Qt.CopyAction : Qt.IgnoreAction);
-            if (dropped.length === 1)
-                Jose.askAbout(dropped[0]);
+            spring.leave();
+            const takes = area.takes;
+            drop.accept(takes ? Qt.CopyAction : Qt.IgnoreAction);
+            reader.drop(drop, (dropped, elsewhere) => {
+                if (dropped.length === 1)
+                    Jose.askAbout(dropped[0]);
+                else if (takes && dropped.length === 0)
+                    Failures.report(elsewhere ? "dropElsewhere" : "dropUnread", "", "a drop on José named no file");
+            });
         }
     }
 }

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import qs.platform
 import qs.lib
+import qs.lib.drag
 import qs.notifications
 import qs.platform.shortcuts
 import qs.services
@@ -13,7 +14,6 @@ import Quickshell.Wayland
 import Grassfield.Ui
 import "DockModel.js" as DockModel
 import "Launch.js" as Launch
-import "../desktop/IconsLogic.js" as Icons // layering-exception: GF-087
 import "AutoHide.js" as AutoHide
 import "Attention.js" as Attention
 import "Indicators.js" as Indicators
@@ -1364,7 +1364,16 @@ Scope {
             readonly property real baseTotal: Geometry.totalWidth(widths.filter((w, i) => leftOut[i] !== true), win.dockSpacing)
             readonly property var baseCenters: Geometry.centersShown(widths, leftOut, win.dockSpacing, PixelGrid.snapDown((mainTotal - baseTotal) / 2, win.pixelRatio))
 
-            readonly property bool pointerActive: areaHover.hovered || (isDockScreen && root.testPointerX >= 0)
+            // A file held over the Dock is the pointer on it: during a drag the compositor sends the surface no pointer, only the drag.
+            readonly property bool pointerActive: areaHover.hovered || drags.over || (isDockScreen && root.testPointerX >= 0)
+            // The files dragged over this Dock, whatever part of it they are over.
+            readonly property DragReader drags: DragReader {
+                portal: PortalFiles.ask
+            }
+            // A drop on the Dock named no file it could take: said, never silence.
+            function dropFailed(elsewhere: bool): void {
+                Failures.report(elsewhere ? "dropElsewhere" : "dropUnread", "", elsewhere ? "a drop on the Dock named no file of this computer" : "a drop on the Dock named no file");
+            }
             // What the icons stand on (R7-REQ-13, ADR-0014): with the horizon line and in open air nothing is drawn under them and the Mist shelf is translucent, so their tone is the
             // wallpaper's under the Dock (through the Mist with the shelf), not the system appearance's.
             // The shelf's RESTING strip on the output (output px, centred along the edge: no drag or gap, so a hover frame does not re-measure it), the effective
@@ -1935,6 +1944,26 @@ Scope {
                     }
                 }
 
+                // A file held at the edge brings a hidden Dock out, and keeps it out while it is over any part of it: the drag says where it is
+                // only to drop areas. It takes nothing itself.
+                // drop-ring-exempt: takes no drop
+                DropArea {
+                    id: edgeDrop
+                    objectName: "dockEdgeDrop"
+                    anchors.fill: parent
+                    keys: ["text/uri-list"]
+                    onEntered: drag => {
+                        win.drags.enter(edgeDrop, drag);
+                        drag.accept(Qt.IgnoreAction);
+                    }
+                    onPositionChanged: drag => drag.accept(Qt.IgnoreAction)
+                    onExited: win.drags.leave(edgeDrop)
+                    onDropped: drop => {
+                        win.drags.leave(edgeDrop);
+                        drop.accepted = false;
+                    }
+                }
+
                 // Input area: the shelf (plus the labels' room while hovered), or the
                 // bottom strip while the dock is hidden.
                 Item {
@@ -1995,53 +2024,57 @@ Scope {
                         id: folderDrop
                         anchors.fill: parent
                         keys: ["text/uri-list"]
-                        property var paths: []
-                        readonly property string verdict: paths.length === 0 ? "unknown" : Stacks.folderVerdict(paths, Apps.hoverTypes)
+                        readonly property var paths: containsDrag ? win.drags.paths : []
+                        // "unknown" until the source says what it carries: taken then, and looked at once it is dropped.
+                        readonly property string verdict: paths.length > 0 ? Stacks.folderVerdict(paths, Apps.hoverTypes) : containsDrag && win.drags.elsewhere ? "no" : "unknown"
+                        // The slot under the drag, -1 for none. The gap opens there for folders alone, once they are known to be.
+                        property int slot: -1
+                        readonly property int gapAt: containsDrag && verdict === "yes" ? slot : -1
+                        onGapAtChanged: win.folderDropIndex = gapAt
+                        onPathsChanged: {
+                            if (paths.length > 0)
+                                Apps.hoverFolders(paths);
+                        }
                         function slotAt(drag: var): int {
                             const main = win.vertical ? shelf.y + drag.y : shelf.x + drag.x;
                             return Stacks.folderSlot(main, win.baseCenters, win.separatorAt, win.folderCount);
                         }
-                        function read(drag: var): void {
-                            if (paths.length > 0)
-                                return;
-                            const found = Icons.draggedPaths(drag);
-                            if (found.length === 0)
-                                return;
-                            paths = found;
-                            Apps.hoverFolders(found);
-                        }
                         function track(drag: var): void {
-                            read(drag);
-                            const slot = slotAt(drag);
-                            const ok = slot >= 0 && verdict !== "no";
-                            drag.accepted = ok;
-                            win.folderDropIndex = ok ? slot : -1;
+                            slot = slotAt(drag);
+                            // Refused, the area keeps the drag with no action, as a tile does.
+                            if (slot >= 0 && verdict !== "no")
+                                drag.accepted = true;
+                            else
+                                drag.accept(Qt.IgnoreAction);
                         }
                         onEntered: drag => {
-                            paths = [];
+                            win.drags.enter(folderDrop, drag);
                             track(drag);
                         }
                         onPositionChanged: drag => track(drag)
                         onExited: {
-                            paths = [];
-                            win.folderDropIndex = -1;
+                            win.drags.leave(folderDrop);
                             Apps.hoverLeave();
                         }
                         onDropped: drop => {
-                            const found = Icons.draggedPaths(drop);
-                            const slot = slotAt(drop);
-                            paths = [];
-                            win.folderDropIndex = -1;
-                            if (found.length === 0 || slot < 0) {
+                            const at = slotAt(drop);
+                            if (at < 0 || verdict === "no") {
+                                win.drags.leave(folderDrop);
                                 drop.accepted = false;
                                 return;
                             }
                             drop.accept(Qt.LinkAction);
-                            // The real types decide (a folder may carry an extension, a file may not): only folders are added.
-                            Apps.dirsOf(found, resolved => {
-                                const dirs = found.filter(p => resolved[p] === "inode/directory");
-                                if (dirs.length > 0)
-                                    Settings.setDockFolders(Stacks.insertFolders(Settings.dockFolders, dirs, slot, Quickshell.env("HOME"), Tokens.dockStackMax));
+                            win.drags.drop(drop, (found, elsewhere) => {
+                                if (found.length === 0) {
+                                    win.dropFailed(elsewhere);
+                                    return;
+                                }
+                                // The real types decide (a folder may carry an extension, a file may not): only folders are added.
+                                Apps.dirsOf(found, resolved => {
+                                    const dirs = found.filter(p => resolved[p] === "inode/directory");
+                                    if (dirs.length > 0)
+                                        Settings.setDockFolders(Stacks.insertFolders(Settings.dockFolders, dirs, at, Quickshell.env("HOME"), Tokens.dockStackMax));
+                                });
                             });
                         }
                     }
@@ -2316,7 +2349,7 @@ Scope {
                                     Loader {
                                         id: dropLoader
                                         anchors.fill: parent
-                                        active: tile.isTrash || tile.isFolder || (tile.isApp && !!tile.modelData.entry)
+                                        active: tile.isTrash || tile.isFolder || tile.isMinimized || (tile.isApp && (!!tile.modelData.entry || tile.modelData.windows.length > 0))
                                         sourceComponent: tile.isTrash ? trashDropComponent : tile.isFolder ? folderDropComponent : appDropComponent
                                     }
                                 }
@@ -2881,23 +2914,43 @@ Scope {
                                     // Files dropped on the Trash tile (from the desktop icons or any
                                     // application offering text/uri-list) are moved to the trash.
                                     DropArea {
+                                        id: trashDrop
                                         keys: ["text/uri-list"]
-                                        // The Trash takes every file dragged over it.
-                                        readonly property bool highlight: containsDrag
-                                        readonly property bool refused: false
+                                        // The Trash takes every file dragged over it, and nothing that is none (a web address).
+                                        readonly property bool refused: containsDrag && win.drags.elsewhere
+                                        readonly property bool highlight: containsDrag && !refused
+                                        function answer(drag: var): void {
+                                            drag.accept(win.drags.elsewhere ? Qt.IgnoreAction : Qt.MoveAction);
+                                        }
+                                        onEntered: drag => {
+                                            win.drags.enter(trashDrop, drag);
+                                            answer(drag);
+                                        }
+                                        onPositionChanged: drag => answer(drag)
+                                        onExited: win.drags.leave(trashDrop)
+                                        Component.onDestruction: win.drags.leave(trashDrop)
                                         onDropped: drop => {
+                                            if (refused) {
+                                                win.drags.leave(trashDrop);
+                                                drop.accepted = false;
+                                                return;
+                                            }
                                             drop.accept(Qt.MoveAction);
                                             // The desktop's own files: the desktop moves them, so that its Undo takes them back; their
                                             // paths from memory, not from the drag's data (IconsView.cargoOf).
                                             if (drop.formats.indexOf("application/x-grassfield-desktop-icons") >= 0 && DesktopState.cargo !== null) {
+                                                win.drags.leave(trashDrop);
                                                 DesktopState.trashRequested(DesktopState.cargo.paths);
                                                 return;
                                             }
-                                            const paths = Icons.draggedPaths(drop);
                                             // KIO's trash in a session (ADR-0022, as the desktop's Move to Trash: KIO keeps its
                                             // record and tells the open Trash windows); gio trash on the isolated homes in dev.
-                                            if (paths.length > 0)
-                                                Apps.runHelper((Apps.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
+                                            win.drags.drop(drop, (paths, elsewhere) => {
+                                                if (paths.length > 0)
+                                                    Apps.runHelper((Apps.devSession ? ["gio", "trash", "--"] : ["grassfield-files", "--trash", "--"]).concat(paths));
+                                                else
+                                                    win.dropFailed(elsewhere);
+                                            });
                                         }
                                     }
                                 }
@@ -2913,57 +2966,50 @@ Scope {
                                     DropArea {
                                         id: tileFolderDrop
                                         keys: ["text/uri-list"]
-                                        property var paths: []
+                                        readonly property var paths: containsDrag ? win.drags.paths : []
                                         readonly property string target: Stacks.dropFolder(tile.modelData.path, Settings.dockFolders, Quickshell.env("HOME"), Stacks.dropHome(Apps.devSession, Apps.appsHome, Quickshell.env("HOME")))
                                         // Unknown until the source hands its list over: taken (a source may give it only at the drop).
-                                        readonly property bool takes: target !== "" && (paths.length === 0 || Stacks.copySources(target, paths).length > 0)
+                                        readonly property bool takes: target !== "" && !(containsDrag && win.drags.elsewhere) && (paths.length === 0 || Stacks.copySources(target, paths).length > 0)
                                         readonly property bool highlight: containsDrag && takes
                                         readonly property bool refused: containsDrag && !takes
-                                        function read(drag: var): void {
-                                            if (paths.length === 0)
-                                                paths = Icons.draggedPaths(drag);
-                                        }
                                         function answer(drag: var): void {
-                                            if (takes)
-                                                drag.accept(Qt.CopyAction);
-                                            else
-                                                drag.accept(Qt.IgnoreAction);
+                                            drag.accept(takes ? Qt.CopyAction : Qt.IgnoreAction);
+                                            spring.move(drag.x, drag.y);
                                         }
                                         onEntered: drag => {
-                                            paths = [];
-                                            read(drag);
+                                            win.drags.enter(tileFolderDrop, drag);
                                             answer(drag);
-                                            springTimer.restart();
                                         }
-                                        onPositionChanged: drag => {
-                                            read(drag);
-                                            answer(drag);
-                                            springTimer.restart();
-                                        }
+                                        onPositionChanged: drag => answer(drag)
                                         onExited: {
-                                            paths = [];
-                                            springTimer.stop();
+                                            win.drags.leave(tileFolderDrop);
+                                            spring.leave();
                                         }
+                                        Component.onDestruction: win.drags.leave(tileFolderDrop)
                                         onDropped: drop => {
-                                            springTimer.stop();
-                                            const dropped = Icons.draggedPaths(drop);
-                                            const taken = target === "" ? 0 : folderCopies.copy(target, dropped);
-                                            paths = [];
-                                            if (dropped.length === 0)
-                                                Failures.report("dropUnread", "", "no path in the drop's text/uri-list");
-                                            if (taken === 0) {
+                                            spring.leave();
+                                            if (!takes) {
+                                                win.drags.leave(tileFolderDrop);
                                                 drop.accepted = false;
                                                 return;
                                             }
                                             drop.accept(Qt.CopyAction);
+                                            // The tile may have gone when the portal answers.
+                                            const into = target;
+                                            win.drags.drop(drop, (dropped, elsewhere) => {
+                                                if (dropped.length === 0)
+                                                    win.dropFailed(elsewhere);
+                                                else if (folderCopies.copy(into, dropped) === 0)
+                                                    Failures.report("dockCopy", "", "nothing of the drop can go into that folder");
+                                            });
                                         }
 
-                                        // The resting drag's spring (drop.springDelay, design-system 12.19): the stack opens, once.
-                                        Timer {
-                                            id: springTimer
-                                            interval: Tokens.dropSpringDelay
+                                        // The resting drag opens the stack, once.
+                                        RestSpring {
+                                            id: spring
                                             onTriggered: {
-                                                if (tileFolderDrop.containsDrag && !(Popups.kind === "dockstack" && Popups.data && Popups.data.path === tile.modelData.path))
+                                                // Nothing in a folder takes a web address: its stack stays closed.
+                                                if (tileFolderDrop.containsDrag && !win.drags.elsewhere && !(Popups.kind === "dockstack" && Popups.data && Popups.data.path === tile.modelData.path))
                                                     win.openStack(tile.index);
                                             }
                                         }
@@ -2975,7 +3021,8 @@ Scope {
 
                                     // Files dropped on an app tile are opened with that app. A drag that rests on a running app's tile
                                     // for drop.springDelay brings its windows forward, so the file can be dropped into one of them (owner
-                                    // report 2026-12-12: a file could not go from one app to another through the Dock).
+                                    // report 2026-12-12: a file could not go from one app to another through the Dock). A minimized window's
+                                    // tile opens nothing itself: the drag that rests on it brings that window back.
                                     DropArea {
                                         id: appDrop
                                         keys: ["text/uri-list"]
@@ -2985,70 +3032,76 @@ Scope {
                                         // accepts without highlighting, once known a refused file is refused at the DnD level too: the area keeps
                                         // the drag (so the refusal mark shows) with no action, and the source gets a cancel. A source that hands
                                         // its URI list over only at the drop leaves the verdict unknown.
-                                        property var paths: []
-                                        readonly property string verdict: paths.length === 0 ? "unknown" : Apps.hoverVerdict(tile.modelData.entry, paths)
-                                        readonly property bool acceptable: verdict === "yes" || verdict === "unknown"
-                                        // An app shows the ring only for files it can open, once that is known, and the refusal mark for files it cannot.
-                                        readonly property bool highlight: containsDrag && acceptable && verdict !== "pending"
-                                        readonly property bool refused: containsDrag && verdict === "no"
-                                        function read(drag: var): void {
-                                            if (paths.length > 0)
-                                                return;
-                                            const found = Icons.draggedPaths(drag);
-                                            if (found.length === 0)
-                                                return;
-                                            paths = found;
-                                            Apps.hoverEnter(tile.modelData.entry, found);
+                                        readonly property var entry: tile.isMinimized ? null : tile.modelData.entry ?? null
+                                        // The windows a resting drag brings forward. Not `windows`: in this file that name is the Dock's own windows (an id wins).
+                                        readonly property var tileWindows: tile.isMinimized ? [tile.modelData.toplevel] : tile.modelData.windows ?? []
+                                        readonly property var paths: containsDrag ? win.drags.paths : []
+                                        readonly property string verdict: entry === null || (containsDrag && win.drags.elsewhere) ? "no" : paths.length > 0 ? Apps.hoverVerdict(entry, paths) : win.drags.waiting ? "pending" : "unknown"
+                                        // It rested here: the windows came forward.
+                                        property bool sprung: false
+                                        // An app shows the ring only for files it can open, once that is known, and the refusal mark for files it cannot. Not
+                                        // at once where a rest brings windows forward: the mark would send away a file that has its place in one of them.
+                                        readonly property bool highlight: containsDrag && (verdict === "yes" || verdict === "unknown")
+                                        readonly property bool refused: containsDrag && verdict === "no" && (tileWindows.length === 0 || sprung)
+                                        onPathsChanged: {
+                                            if (paths.length > 0 && entry !== null)
+                                                Apps.hoverEnter(entry, paths);
                                         }
                                         function answer(drag: var): void {
                                             if (verdict === "no")
                                                 drag.accept(Qt.IgnoreAction);
                                             else
                                                 drag.accepted = true;
+                                            appSpring.move(drag.x, drag.y);
                                         }
                                         onEntered: drag => {
-                                            paths = [];
-                                            read(drag);
+                                            sprung = false;
+                                            win.drags.enter(appDrop, drag);
                                             answer(drag);
-                                            appSpring.restart();
                                         }
-                                        onPositionChanged: drag => {
-                                            read(drag);
-                                            answer(drag);
-                                            appSpring.restart();
-                                        }
+                                        onPositionChanged: drag => answer(drag)
                                         onExited: {
-                                            paths = [];
-                                            appSpring.stop();
+                                            win.drags.leave(appDrop);
+                                            appSpring.leave();
                                             Apps.hoverLeave();
                                         }
+                                        Component.onDestruction: win.drags.leave(appDrop)
                                         onDropped: drop => {
-                                            appSpring.stop();
-                                            const found = Icons.draggedPaths(drop);
-                                            const refusedNow = verdict === "no";
-                                            paths = [];
-                                            if (!refusedNow && found.length > 0 && Apps.dropOnApp(tile.modelData.entry, found))
-                                                drop.accept(Qt.CopyAction);
-                                            else
+                                            appSpring.leave();
+                                            if (verdict === "no") {
+                                                win.drags.leave(appDrop);
+                                                Apps.hoverLeave();
                                                 drop.accepted = false;
+                                                return;
+                                            }
+                                            drop.accept(Qt.CopyAction);
+                                            const opener = entry;
+                                            win.drags.drop(drop, (found, elsewhere) => {
+                                                if (found.length === 0)
+                                                    win.dropFailed(elsewhere);
+                                                else if (!Apps.dropOnApp(opener, found))
+                                                    Apps.dropRefused(opener);
+                                            });
                                         }
 
-                                        // The resting drag's spring (drop.springDelay, design-system 12.19): the app's windows come
-                                        // forward as a click brings them (bringForward; a minimized app's most recent window is
-                                        // restored), whether or not the app can open the file itself; an app that is not running
-                                        // does not start (the drop opens the file with it). Once per rest: moving restarts it.
-                                        Timer {
+                                        // The app's windows come forward as a click brings them (bringForward; a minimized app's most recent
+                                        // window is restored), whether or not the app can open the file itself; an app that is not running
+                                        // does not start (the drop opens the file with it). Once per rest.
+                                        RestSpring {
                                             id: appSpring
-                                            interval: Tokens.dropSpringDelay
                                             onTriggered: {
                                                 // Fixtures only (dock noactivate): nothing comes forward, as for a click.
                                                 if (VisualFixtures.active && root.testNoActivate)
                                                     return;
-                                                const windows = tile.modelData.windows;
-                                                if (!appDrop.containsDrag || !Array.isArray(windows) || windows.length === 0)
+                                                const forward = appDrop.tileWindows;
+                                                if (!appDrop.containsDrag || forward.length === 0)
                                                     return;
-                                                AppEnergy.wakeToplevels(windows);
-                                                root.bringForward(windows);
+                                                appDrop.sprung = true;
+                                                AppEnergy.wakeToplevels(forward);
+                                                if (tile.isMinimized)
+                                                    Compositor.unminimizeWithGroup(forward[0]); // its tile group comes forward with it (TL29)
+                                                else
+                                                    root.bringForward(forward);
                                             }
                                         }
                                     }

@@ -6,6 +6,7 @@ import Quickshell.Io
 import QtQuick.Effects
 import Grassfield.Ui
 import "IconsLogic.js" as Logic
+import "../lib/drag/DraggedFiles.js" as Dragged
 
 // One desktop icon: image (theme icon or capped thumbnail), a label wrapped to two lines, the
 // selection highlight and the inline rename field. Pointer handling lives here; the grid, the
@@ -558,12 +559,7 @@ Item {
                         // The desktop and the Dock read what it carries from the shell's memory (IconsView.cargoOf); the format only
                         // tells them whose drag it is.
                         DesktopState.cargo = {names: root.dragNames.slice(), paths: root.dragPaths.slice(), anchor: root.name, hx: root.dragHotspot.x, hy: root.dragHotspot.y};
-                        const data = {"application/x-grassfield-desktop-icons": "1"};
-                        if (root.dragPaths.length > 0)
-                            data["text/uri-list"] = Logic.uriList(root.dragPaths);
-                        if (root.dragPaths.length > 0)
-                            data[Logic.FILES_LIST] = data["text/uri-list"]; // read first by Files and the Dock (Logic.draggedPaths)
-                        proxy.Drag.mimeData = data;
+                        proxy.Drag.mimeData = Object.assign({"application/x-grassfield-desktop-icons": "1"}, root.dragPaths.length > 0 ? Dragged.offer(Logic.uriList(root.dragPaths)) : {});
                         proxy.Drag.active = true;
                     }
                 });

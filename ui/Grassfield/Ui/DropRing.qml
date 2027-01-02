@@ -20,6 +20,14 @@ Item {
     readonly property real ringWidth: PixelGrid.stroke(Tokens.dropRingWidth, root.pixelRatio)
     readonly property real outset: root.ringWidth + PixelGrid.stroke(Tokens.dropRingGap, root.pixelRatio)
     readonly property bool shown: root.active || root.refused
+    // What it said last, which it keeps while it fades out: a refusal never turns into the colour of a welcome.
+    property bool saidNo: false
+    function say(): void {
+        if (root.active || root.refused)
+            root.saidNo = root.refused;
+    }
+    onActiveChanged: root.say()
+    onRefusedChanged: root.say()
 
     anchors.fill: parent
     z: 1
@@ -31,7 +39,7 @@ Item {
         radius: root.shapeRadius > 0 ? root.shapeRadius + root.outset : 0
         color: "transparent"
         border.width: root.ringWidth
-        border.color: root.refused ? Appearance.windowSecondary : Appearance.colors.accentLine
+        border.color: root.saidNo ? Appearance.windowSecondary : Appearance.colors.accentLine
         opacity: root.shown ? 1 : 0
         visible: opacity > 0
 

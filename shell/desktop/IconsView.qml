@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs.platform
+import qs.lib.drag
 import qs.widgets
 import qs.notifications
 import qs.services
@@ -648,26 +649,26 @@ FocusScope {
         return Logic.isFile(n) && files.isDir(n) && draggedNames(drop).indexOf(n) < 0 ? n : "";
     }
 
+    DragReader {
+        id: reader
+        portal: PortalFiles.ask
+    }
+
     // A drop on the desktop. On a folder icon, the items go into it (desktop icons move, anything else is copied). Elsewhere,
-    // internal drags (marker format) rearrange; everything else is copied in.
+    // internal drags (marker format) rearrange; everything else is copied in, once the files are known (at once, or when the documents portal has
+    // named them).
     function dropped(drop: var): void {
-        const dir = files.dir;
         const folder = folderUnder(drop);
         const cargo = cargoOf(drop);
         dropFolder = "";
-        if (folder !== "") {
-            const internal = cargo !== null ? cargo.names : [];
-            const paths = internal.length > 0 ? internal.filter(n => Logic.placed(lay, n) && Logic.isFile(n)).map(n => files.path(n))
-                : (drop.hasUrls ? Logic.draggedPaths(drop) : []);
-            if (paths.length === 0) {
-                drop.accept(Qt.IgnoreAction);
-                return;
-            }
-            files.importInto(folder, paths, internal.length > 0);
-            drop.accept(internal.length > 0 ? Qt.MoveAction : Qt.CopyAction);
+        if (folder !== "" && cargo !== null && cargo.names.length > 0) {
+            const paths = cargo.names.filter(n => Logic.placed(lay, n) && Logic.isFile(n)).map(n => files.path(n));
+            if (paths.length > 0)
+                files.importInto(folder, paths, true);
+            drop.accept(paths.length > 0 ? Qt.MoveAction : Qt.IgnoreAction);
             return;
         }
-        if (cargo !== null && Logic.placed(lay, cargo.anchor)) {
+        if (folder === "" && cargo !== null && Logic.placed(lay, cargo.anchor)) {
             // A kept order and groups are the desktop's own: the icons go back to their place; so do they without a known place to go to.
             if (!root.arranged && placeKnown(drop)) {
                 const want = Logic.slotAt(drop.x - cargo.hx - leftInset, drop.y - cargo.hy - topInset, areaW, root.cellW, root.cellH, grid.cols, grid.rows);
@@ -678,18 +679,28 @@ FocusScope {
             drop.accept(Qt.MoveAction);
             return;
         }
-        if (!drop.hasUrls) {
+        if (!drop.hasUrls || files.dir === "") {
             drop.accept(Qt.IgnoreAction);
             return;
         }
-        const paths = Logic.draggedPaths(drop);
         drop.accept(Qt.CopyAction);
-        if (paths.length === 0 || dir === "")
-            return;
-        const want = Logic.slotAt(drop.x - root.cellW / 2 - leftInset, drop.y - root.cellH / 2 - topInset, areaW, root.cellW, root.cellH, grid.cols, grid.rows);
+        const at = placeKnown(drop) ? Qt.point(drop.x, drop.y) : null;
+        reader.drop(drop, (paths, elsewhere) => {
+            if (paths.length === 0)
+                Failures.report(elsewhere ? "dropElsewhere" : "dropUnread", "", "a drop on the desktop named no file");
+            else if (folder !== "")
+                files.importInto(folder, paths, false);
+            else
+                root.bringIn(paths, at);
+        });
+    }
+
+    // Copies `paths` to the desktop; their icons take the places nearest to `at`, where they were let go (null when that is not known).
+    function bringIn(paths: var, at: var): void {
         const added = files.importPaths(paths, false, null);
-        if (root.arranged || !placeKnown(drop))
+        if (root.arranged || at === null)
             return;
+        const want = Logic.slotAt(at.x - root.cellW / 2 - leftInset, at.y - root.cellH / 2 - topInset, areaW, root.cellW, root.cellH, grid.cols, grid.rows);
         // Reserve slots for the new names next to the drop point.
         const taken = {};
         for (const n of Object.keys(lay))

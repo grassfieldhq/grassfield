@@ -1,0 +1,3 @@
+module qs.lib.drag
+DragReader 1.0 DragReader.qml
+RestSpring 1.0 RestSpring.qml

@@ -80,3 +80,4 @@ singleton StatsSampler 1.0 StatsSampler.qml
 singleton PointerMarks 1.0 PointerMarks.qml
 singleton Tasks 1.0 Tasks.qml
 singleton Agenda 1.0 Agenda.qml
+singleton PortalFiles 1.0 PortalFiles.qml

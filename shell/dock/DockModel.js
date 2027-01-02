@@ -762,6 +762,17 @@ function unknownPaths(paths, resolved) {
     return Array.from(paths || []).filter(p => !resolved || resolved[p] === undefined);
 }
 
+// The next of the `wanted` paths to look up with dock/file-types.sh: {paths, named, rest}. The first `named` have a name that tells their type, so the script
+// only looks whether they are folders, which costs next to nothing; each of the others is opened by a program, so they go by 32. `rest` comes next, so
+// that a drop of any number of files is looked up whole. `data` null: only folders are wanted, every path counts as named.
+function typeBatch(wanted, data) {
+    const all = Array.from(new Set(wanted || []));
+    const named = data ? all.filter(p => data.ready && mimeTypesOf(p, data).length > 0) : all;
+    const others = data ? all.filter(p => !data.ready || mimeTypesOf(p, data).length === 0) : [];
+    const now = named.slice(0, 256);
+    return {paths: now.concat(others.slice(0, 32)), named: now.length, rest: named.slice(256).concat(others.slice(32))};
+}
+
 // Paths whose type the file name does not tell (no glob matches: folders, extensionless files): their real type is
 // resolved at drop time. [] when the name decides every path.
 function unresolvedPaths(paths, data) {

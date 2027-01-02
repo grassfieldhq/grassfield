@@ -13210,6 +13210,22 @@ Son visage est dessiné à sa mémoire.</translation>
         <translation>Il est toujours à sa place. Faites-le glisser de nouveau.</translation>
     </message>
     <message>
+        <source>Only files on this computer can be dropped here</source>
+        <translation>Seuls les fichiers de cet ordinateur peuvent être déposés ici</translation>
+    </message>
+    <message>
+        <source>Save it first, then drag the file.</source>
+        <translation>Enregistrez-le d’abord, puis faites glisser le fichier.</translation>
+    </message>
+    <message>
+        <source>“%1” does not open files of this kind</source>
+        <translation>«&#xa0;%1&#xa0;» n’ouvre pas ce type de fichier</translation>
+    </message>
+    <message>
+        <source>Nothing was changed. In Files, right-click one and choose Open With.</source>
+        <translation>Rien n’a changé. Dans Fichiers, faites un clic droit sur l’un d’eux et choisissez Ouvrir avec.</translation>
+    </message>
+    <message>
         <source>The Trash could not be emptied</source>
         <translation>La corbeille n’a pas pu être vidée</translation>
     </message>
@@ -30359,6 +30375,10 @@ Son visage est dessiné à sa mémoire.</translation>
         <source>Run Again</source>
         <translation>Relancer</translation>
     </message>
+    <message>
+        <source>The file couldn’t be dropped. Drag it again.</source>
+        <translation>Le fichier n’a pas pu être déposé. Faites-le glisser à nouveau.</translation>
+    </message>
 </context>
 <context>
     <name>PartPicker</name>
@@ -30375,10 +30395,6 @@ Son visage est dessiné à sa mémoire.</translation>
     <name>PasskeyAlert</name>
     <message>
         <source>An account without a name</source>
-    <message>
-        <source>The file couldn’t be dropped. Drag it again.</source>
-        <translation>Le fichier n’a pas pu être déposé. Faites-le glisser à nouveau.</translation>
-    </message>
         <translation>Un compte sans nom</translation>
     </message>
     <message>

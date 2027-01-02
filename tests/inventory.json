@@ -137,6 +137,7 @@
  {"path": "tests/unit/tst_dockpresshold.qml", "layer": "headless"},
  {"path": "tests/unit/tst_worldclocklogic.qml", "layer": "headless"},
  {"path": "tests/unit/tst_dockstacks.qml", "layer": "headless"},
+ {"path": "tests/unit/tst_draggedfiles.qml", "layer": "headless"},
  {"path": "tests/unit/tst_clipboard.qml", "layer": "headless"},
  {"path": "tests/unit/tst_exclusivesurfaces.qml", "layer": "headless"},
  {"path": "tests/unit/tst_displaysfile.qml", "layer": "logic"},

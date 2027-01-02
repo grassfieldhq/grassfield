@@ -24,4 +24,10 @@ check "folder with a space" "$(sed -n 6p <<<"$out")" inode/directory
 many=()
 for i in $(seq 40); do many+=("$tmp/notes.txt"); done
 check "at most 32 looked at" "$(timeout 60 sh "$root/shell/dock/file-types.sh" "${many[@]}" | grep -c '^-$')" 8
+# Those whose name tells their type (DockModel.typeBatch): only the folders are told, however many there are.
+named=$(timeout 20 sh "$root/shell/dock/file-types.sh" -n 41 "$tmp/Photos" "${many[@]}" "$tmp/run" "$tmp/with space")
+check "named paths: one line each" "$(wc -l <<<"$named")" 43
+check "named paths: a folder is told" "$(sed -n 1p <<<"$named")" inode/directory
+check "named paths: a file is not opened" "$(grep -c '^-$' <<<"$named")" 40
+check "the others are looked at after them" "$(tail -n 2 <<<"$named" | tr '\n' ' ')" "text/x-shellscript inode/directory "
 exit $fail

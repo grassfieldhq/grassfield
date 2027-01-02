@@ -502,19 +502,27 @@ Singleton {
     function scanHover(): void {
         if (hoverScan.running)
             return;
-        const todo = DockModel.unknownPaths(hoverWanted, hoverTypes).slice(0, 32);
-        hoverWanted = [];
-        if (todo.length === 0)
+        const batch = DockModel.typeBatch(DockModel.unknownPaths(hoverWanted, hoverTypes), mimeData);
+        hoverWanted = batch.rest;
+        if (batch.paths.length === 0)
             return;
-        hoverScan.paths = todo;
-        hoverScan.command = ["timeout", "10", "sh", Quickshell.shellPath("dock/file-types.sh")].concat(todo);
+        hoverScan.paths = batch.paths;
+        hoverScan.command = typeCommand(batch);
         hoverScan.running = true;
+    }
+
+    // The command that prints the real types of a batch of paths (DockModel.typeBatch).
+    function typeCommand(batch: var): var {
+        return ["timeout", "10", "sh", Quickshell.shellPath("dock/file-types.sh"), "-n", String(batch.named)].concat(batch.paths);
     }
 
     Timer {
         id: hoverClear
         interval: 1500
-        onTriggered: root.hoverTypes = ({})
+        onTriggered: {
+            root.hoverTypes = ({});
+            root.hoverWanted = [];
+        }
     }
 
     // A drag entered a tile: start resolving the real types of its paths (nothing runs for a tile that opens nothing).
@@ -533,34 +541,6 @@ Singleton {
         scanHover();
     }
 
-    // The real types of dropped `paths` ({path: type}), looked up once (dock/file-types.sh), handed to `done`. A busy lookup
-    // is not queued: `done` gets an empty map then (nothing is added).
-    function dirsOf(paths: var, done: var): void {
-        const list = Array.from(paths || []).slice(0, 32);
-        if (list.length === 0 || dirScan.running) {
-            done({});
-            return;
-        }
-        dirScan.paths = list;
-        dirScan.done = done;
-        dirScan.command = ["timeout", "10", "sh", Quickshell.shellPath("dock/file-types.sh")].concat(list);
-        dirScan.running = true;
-    }
-
-    Process {
-        id: dirScan
-        property var paths: []
-        property var done: null
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const callback = dirScan.done;
-                dirScan.done = null;
-                if (callback)
-                    callback(DockModel.parseResolved(dirScan.paths, text));
-            }
-        }
-    }
-
     // A drag left a tile or was dropped: forget the cached types shortly after (a drag over the next tile reuses them).
     function hoverLeave(): void {
         hoverClear.restart();
@@ -572,30 +552,61 @@ Singleton {
         return DockModel.dropVerdict(entry, paths, mimeData, hoverTypes);
     }
 
-    // Drop jobs waiting for the real types of the paths ({entry, paths}), only when the drop came before the lookup finished.
+    // Dropped paths whose real types are looked up, one lookup after the other: {wanted, dirsOnly, resolved, done}.
     property var typeJobs: []
-    property var typeJob: null
 
     Process {
         id: typeScan
+        property var paths: []
+        property var found: ({})
         stdout: StdioCollector {
-            onStreamFinished: {
-                const job = root.typeJob;
-                root.typeJob = null;
-                if (job)
-                    root.openWith(job.entry, job.paths, DockModel.parseResolved(job.paths, text));
-                root.nextTypeJob();
-            }
+            onStreamFinished: typeScan.found = DockModel.parseResolved(typeScan.paths, text)
+        }
+        onRunningChanged: {
+            if (running || root.typeJobs.length === 0)
+                return;
+            // A path the lookup did not come to is of no known type.
+            Object.assign(root.typeJobs[0].resolved, DockModel.parseResolved(typeScan.paths, ""), typeScan.found);
+            root.nextTypes();
         }
     }
 
-    function nextTypeJob(): void {
-        if (typeScan.running || typeJobs.length === 0)
-            return;
-        typeJob = typeJobs[0];
-        typeJobs = typeJobs.slice(1);
-        typeScan.command = ["timeout", "10", "sh", Quickshell.shellPath("dock/file-types.sh")].concat(typeJob.paths);
-        typeScan.running = true;
+    // `done({path: type})` once every one of `paths` is looked up, however many there are; `dirsOnly`: only the folders are told. False when too
+    // many drops wait already (`done` is not called then).
+    function resolveTypes(paths: var, dirsOnly: bool, done: var): bool {
+        if (typeJobs.length >= 8)
+            return false;
+        typeJobs = typeJobs.concat([{wanted: Array.from(paths || []), dirsOnly: dirsOnly, resolved: {}, done: done}]);
+        nextTypes();
+        return true;
+    }
+
+    function nextTypes(): void {
+        while (!typeScan.running && typeJobs.length > 0) {
+            const job = typeJobs[0];
+            const batch = DockModel.typeBatch(job.wanted, job.dirsOnly ? null : mimeData);
+            if (batch.paths.length === 0) {
+                typeJobs = typeJobs.slice(1);
+                job.done(job.resolved);
+                continue;
+            }
+            job.wanted = batch.rest;
+            typeScan.paths = batch.paths;
+            typeScan.found = {};
+            typeScan.command = typeCommand(batch);
+            typeScan.running = true;
+        }
+    }
+
+    // Which of the dropped `paths` are folders ({path: type}, "inode/directory" for those), handed to `done`.
+    function dirsOf(paths: var, done: var): void {
+        if (!resolveTypes(paths, true, done))
+            done({});
+    }
+
+    // The files let go on an app's tile are none it opens, which was only known after the drop: said, as the tile could not show it.
+    function dropRefused(entry: var): void {
+        Failures.report("dropRefused", displayName(entry), "the app opens no file of the dropped types");
     }
 
     // Files dropped on an app tile. The real types looked up while hovering decide at once: "yes" opens, "no" refuses (the
@@ -608,11 +619,12 @@ Singleton {
         hoverLeave();
         if (verdict === "yes")
             return openWith(entry, paths, hoverTypes);
-        if (verdict === "no" || typeJobs.length >= 4)
+        if (verdict === "no")
             return false;
-        typeJobs = typeJobs.concat([{entry: entry, paths: Array.from(paths)}]);
-        nextTypeJob();
-        return true;
+        return resolveTypes(paths, false, resolved => {
+            if (!root.openWith(entry, paths, resolved))
+                root.dropRefused(entry);
+        });
     }
 
     // Opens files with a desktop entry (files dropped on a Dock tile): the entry command with its file field codes
