@@ -3,6 +3,9 @@ import QtQuick
 // Stand-in of Quickshell's ScreencopyView for tests/shell/miniature_rest.sh, with the same rules (src/wayland/screencopy/view.cpp): a
 // picture is asked for when the source is known, by captureFrame(), which does nothing while one is awaited, and, live, each time the
 // last one is drawn.
+// TestScreen is the harness's own singleton, registered by the staging (qmldir.extra): qmllint, which reads this folder without it, takes it
+// for a plain type.
+// qmllint disable missing-property incompatible-type
 Item {
     id: root
 
