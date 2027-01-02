@@ -16,7 +16,7 @@
 #
 # Scenarios, per window: the light and the dark appearance, each over a flat light (#E6E6E6), mid-tone (#808080) and dark
 # (#1E1E1E) wallpaper, the window active, then inactive (a foot window focused in a corner).
-# Checks (device pixels along the middle of each side; 1 to 3 on Settings over the light wallpaper, as in batch 3):
+# Checks (device pixels across the middle of each side, or the nearest place where the window is one colour; 1 to 3 on Settings over the light wallpaper, as in batch 3):
 #   1 the rendered shadow is the configured one: past the contact pixel, within 0.03 of Hyprland's model at every
 #     distance on the left, right, top and bottom, active and inactive (the inactive colour's alpha)
 #   2 the configured shadow is section 7's (tokens window.shadow*: range = window.shadowActiveBlur, offset y =
@@ -33,7 +33,8 @@
 #     Evince runs with GTK_THEME=Adwaita:dark (GTK3 does not follow the nested session's appearance) and its top side and
 #     top corners are left out of 4 and 5: its header bar lights its own top row, with or without the plugin
 #   5 the rim round the corner arcs (edge_measure.py corners: the brightest pixel of the rim's band against the window
-#     further in, per 15-degree sector of each corner). With the plugin in the dark appearance: in every sector of every
+#     further in, per 15-degree sector of each corner; the plugin's titlebar has its controls in the top left corner, whose
+#     window level is then the top right corner's). With the plugin in the dark appearance: in every sector of every
 #     corner at least 0.7 of the straight sides' step (Hyprland's inner glow left 34 there against 62 on the sides,
 #     ADR-0024 note 2026-11-03). Otherwise no sector over 6 levels (a rim adds 21 to 27 there; over a light wallpaper
 #     the contact pixel's anti-aliasing lightens a dark window's arc ends by up to 5)
@@ -260,7 +261,7 @@ capture() { # <name> <wallpaper hex>: once the wallpaper 150 px left of the wind
   magick "$run/$1.ppm" "$run/$1.png"
   python3 -I "$root/tests/compositor/edge_measure.py" profile "$run/$1.ppm" "$scale" "$gx" "$fy" "$gw" "$fh" "$2" >"$run/$1.json"
   python3 -I "$root/tests/compositor/edge_measure.py" corners "$run/$1.ppm" "$scale" "$gx" "$fy" "$gw" "$fh" "$rounding" \
-    "$rounding_power" >"$run/$1-corners.json"
+    "$rounding_power" $( ((bar > 0)) && echo top-left) >"$run/$1-corners.json"
   ((bar > 0)) && python3 -I "$root/tests/compositor/edge_measure.py" column "$run/$1.ppm" "$(px "$((gx + gw / 2))")" \
     "$(($(px "$gy") - 3))" 7 >"$run/$1-bar.json"
   fx0=$(px "$gx") fy0=$(px "$fy") fx1=$(px "$((gx + gw))") fy1=$(px "$((fy + fh))")

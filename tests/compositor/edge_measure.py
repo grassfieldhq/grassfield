@@ -3,9 +3,11 @@
 
   edge_measure.py profile <capture.ppm> <scale> <x> <y> <w> <h> <background #rrggbb>
       x y w h: the window's logical box on the output. Prints one JSON object: per side (left, right, top, bottom) the
-      device pixels along the side's middle line from 8 inside the window's edge to 160 outside it ("rgb"), the first
-      pixel outside the edge ("edge", rounded from the logical box) and the darkening of each outside pixel against the
-      flat background ("alpha": 1 - pixel / background, the mean of the three channels).
+      device pixels across it from 8 inside the window's edge to 160 outside it ("rgb"), the first pixel outside the edge
+      ("edge", rounded from the logical box) and the darkening of each outside pixel against the flat background ("alpha":
+      1 - pixel / background, the mean of the three channels). Across the side's middle, or the nearest place within a quarter of
+      the side where the window is one colour under its rim ("at", device pixels from the middle): a picture of the window's own
+      page that meets the edge at the middle is no rim. Nowhere flat (a light drawn further in all along): the middle.
   edge_measure.py background <capture.ppm> <x> <y> <#rrggbb>
       Exit 0 when the device pixel x, y is that colour within 3 levels per channel (the wallpaper's crossfade is done).
   edge_measure.py report <out.txt> <out.svg> <plugin|hyprland> <range> <power> <alpha> <offset> <profile.json>...
@@ -13,7 +15,7 @@
       ^ power outside the window box moved down by the offset, alpha inside it; "plugin": <range> is the elevation's blur and
       the box, the falloff and the share are the plugin's soft edge, compositor/src/core/WindowShadow.hpp) and, for the record,
       with the box shadow of docs/design-system.md section 7 (below). Writes key=value lines (out.txt) and a plot (out.svg).
-  edge_measure.py corners <capture.ppm> <scale> <x> <y> <w> <h> <rounding> <power>
+  edge_measure.py corners <capture.ppm> <scale> <x> <y> <w> <h> <rounding> <power> [<corner>]
       The inner rim on the four corner arcs (the plugin's dark rim, ADR-0024 note 2026-11-03). x y w h: the window's frame
       (logical; with the plugin's titlebar on a third-party window), placed on device pixels as Hyprland places it
       (hyprutils' CBox::round); the corner radius int(rounding * power / 2 * scale) (Hyprland's own window rounding,
@@ -22,8 +24,9 @@
       meets the left or right side; 90: the top or the bottom), at the rounding power's distance from the corner's centre:
       "rim", the brightest pixel of the rim's band (pixel centres from width - 0.15 to 0.45 device pixels inside the arc:
       the rim's middle, where the window's own surface is opaque, clear of the contact pixel's anti-aliasing) and "base",
-      the median of the window 2.5 to 4.5 device pixels further in (levels, the mean of the three channels). Prints one
-      JSON object.
+      the median of the window 2.5 to 4.5 device pixels further in (levels, the mean of the three channels). <corner>: the one
+      where a control lies that close to the arc (the capsule of the plugin's titlebar, top-left); its "base" is then the
+      opposite corner's, on the same bar. Prints one JSON object.
   edge_measure.py column <capture.ppm> <x> <y> <n>
       The levels (mean of the three channels) of n device pixels from (x, y) down, as a JSON list: the rows round the
       titlebar's hairline and the client's top row.
@@ -105,17 +108,25 @@ def profile(args):
     left, top = c_round(x * scale), c_round(y * scale)  # as Hyprland places the window (C rounding)
     right, bottom = c_round((x + w) * scale), c_round((y + h) * scale)  # first device pixel past the box
     mx, my = (left + right) // 2, (top + bottom) // 2
-    sides = {  # (first outside pixel, step) along the middle line
-        "left": ((left - 1, my), (-1, 0)), "right": ((right, my), (1, 0)),
-        "top": ((mx, top - 1), (0, -1)), "bottom": ((mx, bottom), (0, 1)),
+    sides = {  # (first outside pixel at the middle, step outwards, the side's length)
+        "left": ((left - 1, my), (-1, 0), bottom - top), "right": ((right, my), (1, 0), bottom - top),
+        "top": ((mx, top - 1), (0, -1), right - left), "bottom": ((mx, bottom), (0, 1), right - left),
     }
+    rim = c_round(scale)
+
+    def flat(ex, ey, dx, dy):
+        under = [rgb(ex + dy * n - dx * k, ey + dx * n - dy * k) for n in (-1, 0, 1) for k in range(rim + 1, INSIDE + 1)]
+        return None not in under and all(max(p[c] for p in under) - min(p[c] for p in under) <= 2 for c in range(3))
     out = {"scale": scale, "box": [x, y, w, h], "background": "#%02X%02X%02X" % bg, "sides": {}}
-    for name, ((ex, ey), (dx, dy)) in sides.items():
+    for name, ((ex, ey), (dx, dy), length) in sides.items():
+        places = [0] + [s * n for n in range(8, length // 4, 8) for s in (1, -1)]
+        at = next((n for n in places if flat(ex + abs(dy) * n, ey + abs(dx) * n, dx, dy)), 0)
+        ex, ey = ex + abs(dy) * at, ey + abs(dx) * at
         pixels = [rgb(ex + dx * k, ey + dy * k) for k in range(-INSIDE, OUTSIDE)]
         alpha = []
         for p in pixels[INSIDE:]:
             alpha.append(None if p is None else round(sum(1 - p[c] / bg[c] for c in range(3)) / 3, 4))
-        out["sides"][name] = {"rgb": pixels, "edge": INSIDE, "alpha": alpha}
+        out["sides"][name] = {"rgb": pixels, "edge": INSIDE, "alpha": alpha, "at": at}
     json.dump(out, sys.stdout)
     print()
 
@@ -169,6 +180,10 @@ def corners(args):
             sectors.append({"deg": [15 * k, 15 * k + 15], "rim": None if rim[k] is None else round(rim[k], 1),
                             "base": round(b[len(b) // 2], 1) if b else None})
         out["corners"][name] = sectors
+    for name in args[8:9]:
+        other = name.replace("left", "right") if "left" in name else name.replace("right", "left")
+        for sector, same in zip(out["corners"][name], out["corners"][other]):
+            sector["base"] = same["base"]
     json.dump(out, sys.stdout)
     print()
 
@@ -286,7 +301,7 @@ if __name__ == "__main__":
         background(sys.argv[2:])
     elif len(sys.argv) >= 9 and sys.argv[1] == "report":
         report(sys.argv[2:])
-    elif len(sys.argv) == 10 and sys.argv[1] == "corners":
+    elif len(sys.argv) in (10, 11) and sys.argv[1] == "corners" and sys.argv[10:] in ([], ["top-left"], ["top-right"]):
         corners(sys.argv[2:])
     elif len(sys.argv) == 6 and sys.argv[1] == "column":
         column(sys.argv[2:])
