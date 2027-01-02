@@ -1382,7 +1382,7 @@ apply to every app.
   style with the key `grassfield` (`packaging/qt-platform-theme/style/`, over Qt's Fusion; its values are written from the tokens in
   `QtStyleTokens.hpp`): buttons, check boxes, radio buttons, fields, sliders, dials, progress bars and scroll bars, tabs, menus and menu bars, lists, trees and their
   headers, group boxes, tool and status bars, tool tips; the focus ring 3 px outside the control, for the keyboard only (R-8.3), in a panel
-  that closes by itself as in a window. A control the app paints itself has the ring inside, and a list or a tree also on its current row
+  that closes by itself as in a window, and nearer to the control where the window ends before it. A control the app paints itself has the ring inside, and a list or a tree also on its current row
   when that row is not the only one chosen. The access letters are underlined while Alt is held, in the window that has the keyboard and its
   open menus. The colours are those of the palette the app gives each control, so AP6, AP6a and a colour of the app's own hold; appearance, accent, Increase Contrast, Reduce
   Motion (Qt 6.12) and Text Size are followed live. The platform theme names the style to Qt, with Fusion behind it; KDE apps, which ask

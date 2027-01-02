@@ -93,6 +93,7 @@ private:
         qreal radius = 0;
     };
     Shape focusShape(const QWidget *w) const;
+    Shape ringShape(const QFocusFrame *frame) const;
     void focusIn(QWidget *w, Qt::FocusReason reason);
     void focusOut(Qt::FocusReason reason);
     void leave();   // no control shows the keyboard
@@ -118,10 +119,12 @@ private:
 };
 
 // What others keep round their text whatever the style: QLineEdit at both sides (qlineedit_p.h, horizontalMargin), a tool tip on its four
-// (qtooltip.cpp), and a KDE QML spin box above and under it, beside the pixel it counts itself (qqc2-desktop-style, SpinBox.qml).
+// (qtooltip.cpp), and a KDE QML spin box above and under it, beside the pixel it counts itself (qqc2-desktop-style, SpinBox.qml). And the frame for which
+// the list of pages of KDE's settings windows is made wide enough: wider, it scrolls from side to side (kpageview_p.cpp, updateWidth).
 inline constexpr int kLineEditMargin = 2;
 inline constexpr int kTipMargin = 1;
 inline constexpr int kQmlFieldPadding = 5;
+inline constexpr int kPageListFrame = 2;
 
 // The option of a control that is drawn dimmed: as if it were enabled, its colours the palette's own.
 template <typename Option> Option undimmed(const Option &option)

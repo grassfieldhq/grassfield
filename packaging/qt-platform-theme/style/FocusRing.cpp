@@ -60,14 +60,12 @@ QStyleOptionSlider optionOf(const QAbstractSlider *slider)
     return o;
 }
 
-// The band the ring is in: the frame's window is no larger, so what is under the control's middle is not painted again with it.
-QRegion band(const QRect &shape, qreal radius)
+// The band the ring is in, all round a frame: its window is no larger, so what is under the control's middle is not painted again with it.
+QRegion band(const QRect &frame, const QRect &shape, qreal radius)
 {
-    const int room = ringRoom();
     const int clear = int(std::ceil(radius - (radius + tokens::focusGap) / std::sqrt(2.0))) + 1;
     const QRect inside = shape.adjusted(clear, clear, -clear, -clear);
-    const QRegion outside(shape.adjusted(-room, -room, room, room));
-    return inside.isValid() ? outside - QRegion(inside) : outside;
+    return inside.isValid() ? QRegion(frame) - QRegion(inside) : QRegion(frame);
 }
 
 } // namespace
@@ -121,6 +119,22 @@ GrassfieldStyle::Shape GrassfieldStyle::focusShape(const QWidget *w) const
     return {};
 }
 
+// The same in the place of the ring's own widget. On a side where what holds the control ends before the ring would (a field at the edge of a window), it is
+// taken smaller, so that the ring is whole and nearer to the control.
+GrassfieldStyle::Shape GrassfieldStyle::ringShape(const QFocusFrame *frame) const
+{
+    Shape shape = focusShape(frame->widget());
+    shape.rect.translate(ringRoom(), ringRoom());
+    if (const QWidget *holder = frame->parentWidget()) {
+        const qreal scale = frame->devicePixelRatio();
+        const int out = int(std::ceil((qRound(tokens::focusOutline * scale) + qRound(tokens::focusGap * scale)) / scale));
+        const QRect all = holder->rect().translated(-frame->pos()), r = shape.rect;
+        const auto in = [out](int beside) { return beside < 0 ? 0 : qMax(0, out - beside); }; // (not a control that is scrolled half out)
+        shape.rect.adjust(in(r.left() - all.left()), in(r.top() - all.top()), -in(all.right() - r.right()), -in(all.bottom() - r.bottom()));
+    }
+    return shape;
+}
+
 void GrassfieldStyle::focusIn(QWidget *w, Qt::FocusReason reason)
 {
     const bool popup = inPopup(w);
@@ -154,9 +168,7 @@ void GrassfieldStyle::focusIn(QWidget *w, Qt::FocusReason reason)
     const auto follow = [this] {
         if (m_ring.isNull() || m_ring->widget() == nullptr)
             return;
-        const Shape s = focusShape(m_ring->widget());
-        const int room = ringRoom();
-        m_ring->setMask(band(s.rect.translated(room, room), s.radius));
+        m_ring->setMask(focusMask(m_ring));
         m_ring->update();
     };
     follow();
@@ -236,9 +248,8 @@ void GrassfieldStyle::drawFocusFrame(const QStyleOption *o, QPainter *p, const Q
         innerRing(p, Grid(p).sides(o->rect), tokens::radiusControl, inksOf(o).ring);
         return;
     }
-    const Shape shape = focusShape(control);
-    const int room = ringRoom();
-    ring(p, Grid(p).sides(shape.rect.translated(room, room)), shape.radius, inksOf(control->window()->palette()).ring);
+    const Shape shape = ringShape(frame);
+    ring(p, Grid(p).sides(shape.rect), shape.radius, inksOf(control->window()->palette()).ring);
 }
 
 bool GrassfieldStyle::event(QEvent *event)
@@ -255,9 +266,8 @@ QRegion GrassfieldStyle::focusMask(const QWidget *frame) const
     const auto *ring = qobject_cast<const QFocusFrame *>(frame);
     if (ring == nullptr || ring->widget() == nullptr)
         return {};
-    const Shape shape = focusShape(ring->widget());
-    const int room = ringRoom();
-    return band(shape.rect.translated(room, room), shape.radius);
+    const Shape shape = ringShape(ring);
+    return band(ring->rect(), shape.rect, shape.radius);
 }
 
 } // namespace grassfield::qtstyle

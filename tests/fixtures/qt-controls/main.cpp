@@ -400,6 +400,15 @@ void keys()
     });
 }
 
+// A field with less room beside it than the ring takes, as at the edge of a KDE settings window.
+void edge()
+{
+    QWidget *w = page("edge", QStringLiteral("Edge"));
+    auto *edit = named(new QLineEdit(w), "edit-edge");
+    edit->setGeometry(3, 3, 150, 22);
+    w->setFixedSize(200, 60);
+}
+
 void groups()
 {
     QWidget *w = page("groups", QStringLiteral("Groups"));
@@ -687,6 +696,8 @@ int main(int argc, char **argv)
         views();
     if (on("rows"))
         rows();
+    if (on("edge"))
+        edge();
     if (on("accents"))
         accents();
     if (on("keys"))

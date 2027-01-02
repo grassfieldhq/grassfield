@@ -9,7 +9,7 @@
 #   L  live: what the portal announces while the application runs gives the same picture as an application started with it: dark, another accent, Increase
 #      Contrast, and back; Text Size makes the controls grow. With Reduce Motion a wait stands still, without it it moves.
 #   R  the keyboard's ring: control.focusOutline thick, control.focusGap outside the control, for the Tab key and not for the mouse, but round a field of
-#      text for both; the same in a panel that closes by itself, and back where it was opened from; inside a control the application paints, and on the
+#      text for both; whole at the edge of a window, nearer to the control; the same in a panel that closes by itself, and back where it was opened from; inside a control the application paints, and on the
 #      current row of a tree. The access letters while Alt is held, in the window and its menu, as the screen shows them.
 #   C  which style: the session's is ours; the one the user names (QT_STYLE_OVERRIDE, -style) stays; outside the session it is not loaded; where it is not
 #      installed, or built for a later Qt, or not a plugin at all, the application has Fusion, ends well and says nothing about it.
@@ -113,10 +113,11 @@ live='start buttons groups
   announce "color-scheme=2 contrast=0 accent=27723F"; act "grab back" "GRABBED back"
   announce text-scale=1.3; act "grab large" "GRABBED large"; finish'
 wait='start ranges; act "grab one" "GRABBED one"; sleep 0.3; act "grab two" "GRABBED two"; finish'
-focus='start buttons fields
+focus='start buttons fields edge
   act "tab push-on"; sleep 0.2; act "grab tab" "GRABBED tab"
   act "click push"; sleep 0.2; act "grab click" "GRABBED click"
-  act "click edit-empty"; sleep 0.2; act "grab typed" "GRABBED typed"; finish'
+  act "click edit-empty"; sleep 0.2; act "grab typed" "GRABBED typed"
+  act "tab edit-edge"; sleep 0.2; act "grab edge" "GRABBED edge"; finish'
 # The keys as the window system sends them, and what is then on the screen.
 letters='start window; act "screen rest" "GRABBED rest"
   act "press Alt"; sleep 0.3; act "screen held" "GRABBED held"
@@ -222,7 +223,7 @@ fi
 # --- R -------------------------------------------------------------------------------------------------------------------------
 for scale in 1 1.25 2; do
   d=$tmp/R-$scale
-  for case in "buttons-tab push-on yes" "buttons-click push no" "buttons-click push-on no" "fields-typed edit-empty yes"; do
+  for case in "buttons-tab push-on yes" "buttons-click push no" "buttons-click push-on no" "fields-typed edit-empty yes" "edge-edge edit-edge whole"; do
     read -r page control shown <<<"$case"
     grep -E "^(PAGE|AT) $page " "$d/app.log" >"$d/$page.log"
     measure light "$d" "$d/$page.log" ring "$control" "$shown" || fail=1
@@ -334,8 +335,9 @@ kde() { # kde <what> <wanted> <script before it> [NAME=value...]
   check "a KDE application, $what: nothing is written in the user's home [$(diff <(held "$d/before") <(held "$d/after") | tr '\n' ' ')]" cmp -s <(held "$d/before") <(held "$d/after")
 }
 kde "the session's configuration names ours" grassfield :
-check "what KDE leaves to the style: the pages of its settings in the regular weight, a thin line for Dolphin's status text [$(grep -E '^(PAGES|THIN)' "$tmp/K-$count/log" | tr '\n' ' ')]" \
-  test "$(grep -E '^(PAGES|THIN)' "$tmp/K-$count/log" | tr '\n' ' ')" = "PAGES regular THIN 1 "
+said=$(grep -E '^(PAGES|SIDE|THIN)' "$tmp/K-$count/log" | tr '\n' ' ')
+check "what KDE leaves to the style: the pages of its settings in the regular weight and whole in their list, a thin line for Dolphin's status text [$said]" \
+  test "$said" = "PAGES regular SIDE 0 THIN 1 "
 kde "without it KDE takes its own, the reason of the file" "$fallback" : XDG_CONFIG_DIRS=/etc/xdg
 # shellcheck disable=SC2016
 kde "the user's own kdeglobals wins" fusion 'printf "[KDE]\nwidgetStyle=Fusion\n" >"$dir/home/.config/kdeglobals"'

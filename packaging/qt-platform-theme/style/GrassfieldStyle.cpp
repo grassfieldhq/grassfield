@@ -662,7 +662,10 @@ int GrassfieldStyle::pixelMetric(PixelMetric metric, const QStyleOption *o, cons
         return 0;
     case PM_MenuButtonIndicator: return tokens::chevronSize;
     // A view keeps its square viewport inside the round corners of its frame.
-    case PM_DefaultFrameWidth: return qobject_cast<const QAbstractScrollArea *>(w) != nullptr ? insideCorner(tokens::radiusControl) : tokens::borderWidth;
+    case PM_DefaultFrameWidth:
+        if (qobject_cast<const QAbstractScrollArea *>(w) == nullptr)
+            return tokens::borderWidth;
+        return w->inherits("KDEPrivate::KPageListView") ? kPageListFrame : insideCorner(tokens::radiusControl);
     case PM_SpinBoxFrameWidth:
     case PM_ComboBoxFrameWidth: return tokens::borderWidth;
     case PM_IndicatorWidth:

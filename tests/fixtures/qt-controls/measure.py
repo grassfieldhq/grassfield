@@ -3,7 +3,8 @@
 
     measure.py GENERATOR light|dark|contrast|contrast-dark DIR LOG [MODE]     PASS/FAIL lines; exit 1 on a FAIL
 
-MODE: all, the default; ring CONTROL yes|no, the keyboard's ring outside a control, inside CONTROL yes|no, one in it, row CONTROL yes|no|chosen, one in a
+MODE: all, the default; ring CONTROL yes|no|whole, the keyboard's ring outside a control (whole: at the
+edge of its window), inside CONTROL yes|no, one in it, row CONTROL yes|no|chosen, one in a
 row of a view; mirrored, the pages of a right-to-left application; rows, the heights of wrapped rows; accents, the page of that name; changed CONTROL
 PAGE yes|no, whether a control is another picture there than in the log's first page.
 
@@ -289,9 +290,14 @@ def ring(name, shown):
     left, top, right, bottom = sides(page, name)
     middle = (top + bottom) // 2
     wide, gap = max(1, whole(control["focusOutline"] * s)), max(1, whole(control["focusGap"] * s))
+    if shown == "whole":
+        # Nearer to the control where there is no room for its gap, and not cut.
+        ends = ["".join("#" if far(c, accent) <= 3 else "." for c in side) for side in ([p.at((left + right) // 2, i) for i in range(top + 2 * wide)], [p.at(i, middle) for i in range(left + 2 * wide)])]
+        check(f"{name}: at the edge of a window, the ring is whole", all("#" * wide == side.strip(".") for side in ends), " ".join(ends))
+        return
     row = [far(p.at(left - i, middle), accent) <= 3 for i in range(1, wide + gap + 2)]
-    want = [shown and gap < i <= gap + wide for i in range(1, wide + gap + 2)]
-    check(f"{name}: {'the ring, ' + str(control['focusOutline']) + ' px thick and ' + str(control['focusGap']) + ' px away' if shown else 'no ring'}", row == want, "".join("#" if r else "." for r in row))
+    want = [shown == "yes" and gap < i <= gap + wide for i in range(1, wide + gap + 2)]
+    check(f"{name}: {'the ring, ' + str(control['focusOutline']) + ' px thick and ' + str(control['focusGap']) + ' px away' if shown == 'yes' else 'no ring'}", row == want, "".join("#" if r else "." for r in row))
 
 
 def along(page, name, inset=0):
@@ -365,7 +371,7 @@ def mirrored():
 
 
 if mode[:1] == ["ring"]:
-    ring(mode[1], mode[2] == "yes")
+    ring(mode[1], mode[2])
 elif mode[:1] == ["inside"] or mode[:1] == ["row"]:
     inside(mode[1], mode[2])
 elif mode[:1] == ["changed"]:
