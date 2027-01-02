@@ -937,10 +937,10 @@ QtObject {
     readonly property int panelAboutWidth: 340
     // the width of the Stop an App panel (docs/design-system.md section 13: Stop an App…), px: one list of apps and its buttons; kept from the first layout [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/system-dialogs.md § Common rules]
     readonly property int panelForceQuitWidth: 380
-    // the width of the Keyboard Shortcuts sheet, px: an action and its longest shortcut (Super+Ctrl+Alt+Shift+Right) on one line in French, inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0098]
-    readonly property int panelShortcutsWidth: 520
-    // the width of the Keyboard Shortcuts sheet with the shortcuts of the app in front beside the session's, px: two lists whose rows hold a French shortcut name and its keys, inside a 1366 by 768 display; narrower on a smaller one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/decisions/ADR-0079-custom-layouts-and-built-in-tools.md]
-    readonly property int panelShortcutsWideWidth: 820
+    // the width of the Keyboard Shortcuts sheet, px: an action and its longest shortcut (Super+Ctrl+Alt+Shift+Right) on one line in French, in the list's well, inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0098]
+    readonly property int panelShortcutsWidth: 536
+    // the width of the Keyboard Shortcuts sheet with the shortcuts of the app in front beside the session's, px: two lists in their wells whose rows hold a French shortcut name and its keys, inside a 1366 by 768 display; narrower on a smaller one [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/decisions/ADR-0079-custom-layouts-and-built-in-tools.md]
+    readonly property int panelShortcutsWideWidth: 852
     // the width of the Help sheet, px: its topics beside a page of about seventy characters a line in French, inside 1280 x 720 (a 14-inch panel at 1.5) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
     readonly property int panelHelpWidth: 720
     // the column of the Help sheet's topics, px: the longest one on one line in French beside its glyph (« Vue d’ensemble et bureaux », 173 px, and 48 for the glyph and the margins), on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]

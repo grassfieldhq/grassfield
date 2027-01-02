@@ -95,7 +95,7 @@ Sheet {
         ShortcutList {
             shortcuts: root.effective
             editing: true
-            secondaryColor: Appearance.windowSecondary
+            inWindow: true
             listHeight: Tokens.settingsPickerListHeight
             onChangeRequested: (entry, title) => root.changeRequested(root.shortcuts, root.changes, root.signs, entry, title)
         }

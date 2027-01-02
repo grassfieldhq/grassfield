@@ -355,6 +355,9 @@ Dialog {
                                     anchors.right: parent.right
                                     text: keyRow.modelData.keys.join("  ")
                                     textFormat: Text.PlainText
+                                    // The action's line, so that both stand on one baseline.
+                                    lineHeightMode: Text.FixedHeight
+                                    lineHeight: Tokens.typographyBodyLineHeight
                                     color: Appearance.colors.text
                                     font.family: Appearance.fontFamily
                                     font.pixelSize: Tokens.typographyBodySize

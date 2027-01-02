@@ -137,6 +137,41 @@ TestCase {
         compare(find(list, i => i.objectName === "appShortcuts"), null, "an app that shares none has no list");
     }
 
+    // Each list lies in a well, as every list of a sheet: without one, the row that goes on was cut in mid-air above the sheet's line
+    // (audit of January 2027, VQ-078).
+    function test_theListLiesInAWell() {
+        const list = createTemporaryObject(component, testCase, {shortcuts: shortcuts(), appRows: appRows, appName: "Files", width: 780});
+        const views = [];
+        find(list, i => {
+            if (i instanceof ListView)
+                views.push(i);
+            return false;
+        });
+        compare(views.length, 2);
+        for (const view of views) {
+            const well = view.parent as Rectangle;
+            verify(well !== null, "a well");
+            verify(well.color.a > 0 && well.border.width > 0, "drawn, with its hairline");
+            compare(well.height, list.listHeight);
+            compare([view.x, view.y, well.width - view.width, well.height - view.height], [Tokens.spacingXs, Tokens.spacingXs, 2 * Tokens.spacingXs, 2 * Tokens.spacingXs]);
+        }
+        // In an app's window, the well of its other lists (AppPickerSheet).
+        list.inWindow = true;
+        verify(Qt.colorEqual((views[0].parent as Rectangle).color, Appearance.colors.groupFill));
+        compare((views[0].parent as Rectangle).radius, Tokens.radiusGroup);
+    }
+
+    // The keys stood a pixel under their action: one had a line of its own height, the other the font's (VQ-078).
+    function test_theKeysStandOnTheActionsLine() {
+        const list = createTemporaryObject(component, testCase, {shortcuts: shortcuts()});
+        const view = find(list, i => i instanceof ListView) as ListView;
+        tryVerify(() => view.itemAtIndex(1) !== null);
+        const row = view.itemAtIndex(1);
+        const text = said => find(row, i => i instanceof Text && i.visible && i.text === said) as Text;
+        const baseline = t => t.mapToItem(row, 0, t.baselineOffset).y;
+        compare(baseline(text(list.rows[1].keys.join("  "))), baseline(text(list.rows[1].title)));
+    }
+
     // The menus as the bridge sends them, sanitised as every line of it.
     function test_rowsOfTheMenus() {
         const it = (id, label, extra) => Object.assign({id: id, type: "standard", label: label}, extra);
