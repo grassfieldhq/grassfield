@@ -350,7 +350,7 @@ Window {
                 }
             }
 
-            // The buttons, or while the keys are held the hint in their place: the alert keeps one size, so nothing moves under
+            // The buttons, or while the keys are held the hint in their place, on the line of the alert's texts: the alert keeps one size, so nothing moves under
             // the pointer when a hold starts or ends (integrator nested pass of 1745c0c, MINOR 4).
             footer: Item {
                 id: footer
@@ -395,7 +395,6 @@ Window {
                     visible: alert.keysHeld
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
                     textFormat: Text.PlainText
                     text: qsTr("Click here or press Tab to answer.")
                     Accessible.ignored: true

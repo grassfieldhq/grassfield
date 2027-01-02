@@ -579,6 +579,7 @@ TestCase {
         alert.becameActive();
         verify(alert.keysHeld);
         verify(hint.visible, "the hint shows");
+        compare(hint.horizontalAlignment, Text.AlignLeft, "on the line of the texts over it (VQ-084)");
         verify(!test.button(alert, "Allow").visible, "in the buttons' place");
         compare(alert.height, height, "the alert keeps its size");
         mouseClick(alert.contentItem, 10, 10);
