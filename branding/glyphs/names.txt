@@ -57,6 +57,7 @@ cloud-snow
 cloud-sun
 cloud
 code
+columns
 contrast
 control-center = quick-settings
 convert
@@ -72,6 +73,7 @@ draw-screen
 drive-external
 drive
 eject
+ellipsis
 ellipsis-circle = more-circle
 exclamationmark-triangle = warning
 eye
@@ -82,6 +84,7 @@ fingerprint
 flag
 folder-add
 folder
+gallery
 gamecontroller
 gauge-alert
 gauge
@@ -90,6 +93,7 @@ glass-clear = mist-clear
 glass-tinted = mist-dense
 globe
 grid
+groups
 hammer
 hand
 handset = phone
@@ -150,6 +154,7 @@ rotate-left
 ruler
 screen-share
 search
+share
 shield
 snowflake
 sparkle
@@ -158,6 +163,7 @@ split-down
 split-right
 sprout
 sun
+tag
 tasks = checklist
 trackpad
 transfer
