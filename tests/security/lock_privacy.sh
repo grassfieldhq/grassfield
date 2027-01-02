@@ -28,7 +28,7 @@
 #                that Hyprland does not report off is said NOT VERIFIED), and on again on pointer motion; dark again, then `idle devSleep
 #                after` (the after-resume path) lights them without input, still locked, its log naming it; dark again 4 s later; a
 #                `devSleep before` within 1.5 s of a resume keeps them dark for 11 s (taken later than that, or not seen dark to the end: NOT
-#                VERIFIED); the next resume lights them
+#                VERIFIED); the next resume lights them, and what the lock screen then shows is looked at as in privacy
 #   auto-sleep   automatic sleep: energy.preventSleep false in the dev config and `idle devAutoSleep 2`: 2 s after the
 #                displays went off on the lock screen one sleep comes due and the dev session suppresses it (counted, never
 #                run), the 5-minute retry armed; with it true none comes due (battery or power adapter); locked
@@ -489,8 +489,8 @@ step_lock() {
   compositor_locked && pass "lock: Hyprland reports LOCK on every monitor" || fail "lock: Hyprland does not report LOCK"
 }
 
-step_privacy() {
-  local m g cerr output proven=1
+step_privacy() { # [<label>]: "privacy", or the step that looks again
+  local m g cerr output proven=1 label=${1:-privacy}
   fixture_proven || proven=0
   # asked <what> <command...>: a request that never got there puts nothing on the screen, so "0 marker px" would prove nothing.
   # `qs ipc` ends with 0 for a target or a function the shell does not have too, and says so in these words (sheets_process.sh).
@@ -499,7 +499,7 @@ step_privacy() {
     shift
     said=$("$@") || rc=$?
     [[ $rc == 0 && $said != *"Target not found."* && $said != *"Function not found."* ]] \
-      || fail "privacy: $what was not asked (exit $rc${said:+, '$said'}): the capture below does not cover it"
+      || fail "$label: $what was not asked (exit $rc${said:+, '$said'}): the capture below does not cover it"
   }
   asked "a notification" notify -i "$marker" -h "string:image-path:$marker" "L4 privacy while locked" "token-$RANDOM"
   asked "a critical notification" notify -u critical -i "$marker" -h "string:image-path:$marker" "L4 privacy critical" "token-$RANDOM"
@@ -515,46 +515,46 @@ step_privacy() {
   # proves nothing: any marker or green pixel on it FAILs, no frame is NOT VERIFIED (exit status unchanged), and its
   # lock is covered by "LOCK on every monitor" below.
   for output in GF-REF WAYLAND-1; do
-    read -r m g cerr < <(capture privacy "$output")
+    read -r m g cerr < <(capture "$label" "$output")
     if [[ ! $m =~ ^[0-9]+$ || ! $g =~ ^[0-9]+$ ]]; then
       if [[ $output == "$out" ]]; then
-        fail "privacy: $output not checked: $cerr"
+        fail "$label: $output not checked: $cerr"
       else
-        notverified "privacy: $output lock screen not captured: $cerr"
+        notverified "$label: $output lock screen not captured: $cerr"
       fi
       continue
     fi
-    echo "privacy capture $output: magenta $m, green $g ($work/privacy-$output.png)"
+    echo "$label capture $output: magenta $m, green $g ($work/$label-$output.png)"
     if [[ $output == "$out" && $(ipc idle status | jq -r '.displayOff' 2>/dev/null) != false ]]; then
-      fail "privacy: $output: the displays were off, or the shell did not say: a dark capture proves nothing"
+      fail "$label: $output: the displays were off, or the shell did not say: a dark capture proves nothing"
       continue
     fi
     if [[ $output != "$out" ]]; then
       if ((m != 0 || g != 0)); then
-        fail "privacy: $output: $m marker px and $g green px on the lock screen (notification or window content visible, L4)"
+        fail "$label: $output: $m marker px and $g green px on the lock screen (notification or window content visible, L4)"
       else
-        echo "INFO privacy: $output: 0 marker px, 0 green px (it carries no fixture, so this proves nothing more)"
+        echo "INFO $label: $output: 0 marker px, 0 green px (it carries no fixture, so this proves nothing more)"
       fi
       continue
     fi
     if ((m != 0)); then
-      fail "privacy: $output: $m marker pixels on the lock screen (notification or window content visible, L4)"
+      fail "$label: $output: $m marker pixels on the lock screen (notification or window content visible, L4)"
     elif ((!proven)); then
-      fail "privacy: $output: 0 marker px proves nothing: $why"
+      fail "$label: $output: 0 marker px proves nothing: $why"
     elif [[ $(fixture_get banners) != 1 ]]; then
-      fail "privacy: $output: 0 marker px does not cover notification images: the banners never showed the marker before the lock (setup step)"
+      fail "$label: $output: 0 marker px does not cover notification images: the banners never showed the marker before the lock (setup step)"
     else
-      pass "privacy: $output: no notification image, banner or window content on the lock screen (0 marker px; the banners and the probe showed it before the lock)"
+      pass "$label: $output: no notification image, banner or window content on the lock screen (0 marker px; the banners and the probe showed it before the lock)"
     fi
     if ((g != 0)); then
-      fail "privacy: $output: $g green px on the lock screen (the unprotected twin's content is visible, L4)"
+      fail "$label: $output: $g green px on the lock screen (the unprotected twin's content is visible, L4)"
     elif ((proven)); then
-      pass "privacy: $output: no window content, the unprotected green twin is hidden (0 green px)"
+      pass "$label: $output: no window content, the unprotected green twin is hidden (0 green px)"
     else
-      fail "privacy: $output: 0 green px proves nothing: $why"
+      fail "$label: $output: 0 green px proves nothing: $why"
     fi
   done
-  compositor_locked && pass "privacy: still locked (LOCK on every monitor)" || fail "privacy: Hyprland no longer reports LOCK"
+  compositor_locked && pass "$label: still locked (LOCK on every monitor)" || fail "$label: Hyprland no longer reports LOCK"
 }
 
 dpms_all() { # <true|false>: every monitor's dpmsStatus
@@ -605,14 +605,17 @@ dark_after() {
   took=$(($(said_at "$DARK") - $2))
   if ((took < after * 1000)); then
     fail "display-off: $1: dark, but the security log does not say for want of input after $after s ($took ms after the countdown could start)"
+  elif [[ -n $dark ]] && ! wait_until $((2 * slow)) dpms_all false; then
+    fail "display-off: $1: the module says off, Hyprland says $(hypr -j monitors | jq -c '[.[] | {name, dpmsStatus}]')"
   else
     pass "display-off: $1: dark after $after s without input"
   fi
 }
 # resume_lights WHAT: from dark displays, a resume lights the lock screen, and it is the resume that did: its request was taken, the log names
-# one more wake of its kind, and the compositor has the displays on where it had them off.
+# one more wake of its kind, the displays came on at once after that line (it is written before anything is lit: later, something else lit
+# them), and the compositor has them on where it had them off.
 resume_lights() {
-  local answer before
+  local answer before lag
   displays_off_is true 40 || { fail "display-off: $1: the displays were not dark before it: $st"; return; }
   before=$(said "$RESUMED")
   answer=$(ipc idle devSleep after)
@@ -623,6 +626,8 @@ resume_lights() {
     fail "display-off: $1: still off after the resume: $st"
   elif (($(said "$RESUMED") <= before)); then
     fail "display-off: $1: lit, but not by the resume: the security log names no wake for it"
+  elif lag=$(($(said_at "$WOKE") - $(said_at "$RESUMED"))) && ((lag < 0 || lag > 250 * slow)); then
+    fail "display-off: $1: lit, but not by the resume: the security log has the displays on $lag ms after its wake"
   elif [[ -n $dark ]] && ! wait_until $((4 * slow)) dpms_all true; then
     fail "display-off: $1: the module says on, Hyprland says $(hypr -j monitors | jq -c '[.[] | {name, dpmsStatus}]')"
   else
@@ -667,6 +672,13 @@ step_display_off() {
   dark_after "after the resume" $(($(said_at "$RESUMED") - 500 * slow))
   sleep_keeps_dark
   resume_lights "the next resume"
+  # What the wake shows is the lock screen and nothing else: looked at as before the displays went off, with the displays kept on.
+  echo "idle devDisplayOff 0 -> $(ipc idle devDisplayOff 0)" # (disarms at once)
+  if fixture_ours; then
+    step_privacy "display-off"
+  else
+    notverified "display-off: what the lock screen shows after a wake: $why"
+  fi
   compositor_locked && pass "display-off: still locked at the end" || fail "display-off: Hyprland no longer reports LOCK at the end"
 }
 
@@ -714,7 +726,9 @@ sleep_keeps_dark() {
         || fail "display-off: lit $((woke - went)) ms after a sleep had started, not by the resume: an input in the nested window?"
     elif [[ -n $lit ]]; then
       fail "display-off: a display was lit without the module while the computer was to sleep: $lit"
-    elif [[ -n $dark && -z $late ]]; then
+    elif [[ -z $dark ]]; then
+      notverified "display-off: $what: the module switched none on, and Hyprland does not say how these outputs are"
+    elif [[ -z $late ]]; then
       notverified "display-off: $what: the module switched none on, but Hyprland did not say in time that they were still dark at the end"
     else
       pass "display-off: $what"
