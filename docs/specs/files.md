@@ -793,7 +793,7 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
 | # | Finder function | Files today | Reference | Linux backend | Impossible / limit | PR |
 |---|---|---|---|---|---|---|
 | FP-17 | Back/forward capsule, title, ••• Action menu, search circle | done (lot 5, F1 match) | Finder-Home | — | — | — |
-| FP-18 | View switcher group (4 views; a single view popup ⌃ when the window is narrow) | done (PR 2: measured, 161 x 36; the pop-up while searching or where the title has no room) | Finder-Home, Finder-Search | — | — | 2 |
+| FP-18 | View switcher group (4 views; a single view popup ⌃ when the window is narrow) | done (PR 2; the pop-up where the title has no room beside it, the open search field counted: VQ-097) | Finder-Home, Finder-Search | — | — | 2 |
 | FP-19 | Group By toolbar button (grid ⌃) | done (PR 2) | Finder-Home | FolderModel sections | — | 2 |
 | FP-20 | Share button | done (ADR-0045 OC-13, ADR-0103 lot C2): a bare glyph before Tags while a paired device can take files or LocalSend is installed; its menu, which the item menu's Share… after Copy opens where that menu was (macOS 13 and later), starts with "Send to “Pixel”" for each paired device in reach, then "Send with LocalSend…" | Finder-Home | LocalSend (Omarchy's `omarchy-menu-share` invocation) | no Mail, Messages or other services; no Share… in the File menu | — |
 | FP-20b | A phone's files in the sidebar | done (ADR-0103 lot C6, CN-18): under Locations, one place for each paired phone in reach whose files may be opened here, dim until it is. A click opens it (a turning arc in the row's end, up to 15 s), then the window goes there; a card is a place of its own, "SD card (Pixel)"; Eject closes them all. Title and path name the phone, never the folder of the session. `grassfield-files --phone=<id>` opens it (Quick Settings › Open Its Files). Items put in the Trash there are **not verified** with a phone | — | `org.grassfield.Connect1` (`connectdevices.cpp`), `sshfs` through KDE Connect | no phone over USB (#185) | — |
@@ -1301,9 +1301,9 @@ Finder-Home and Finder-Search (toolbar), the macOS
 - **View switcher** (FP-18; docs/design-system.md section 12.9): a `ToolbarGroup` of four radio buttons, 128 x 26; the
   selected view shows its 28 x 22 plate, the group's divider stands between two views that are not selected; outlined glyphs
   (strokes 1.5): icons four 7-pt squares 1 apart, list three bullets of 2 with lines 13 x 1.25 every 5, columns a
-  19.5 x 15 frame in three panes, gallery a 19 x 10.5 frame over five 2.75 x 2.5 cells. While the search field is open
-  (Finder-Search), or where the whole switcher would leave the title less than its room (`files.toolbarTitleMinWidth`,
-  estimate), it is one 46 x 26 pop-up button: the current view's glyph 10.5 from its left end, up and down chevrons, and
+  19.5 x 15 frame in three panes, gallery a 19 x 10.5 frame over five 2.75 x 2.5 cells. Where the whole switcher
+  would leave the title less than its room (`files.toolbarTitleMinWidth`, estimate; the search field counted at the width it takes, open
+  or folded: opening it folds nothing that has its room), it is one 46 x 26 pop-up button: the current view's glyph 10.5 from its left end, up and down chevrons, and
   View As as its menu. Tokens `toolbar.*`, the glyphs `files.view*`.
 - **Rubber band** (FP-41): icon view (also grouped; from any point outside an item's icon and name, between icons
   included: an icon cell takes clicks on its icon and name only), list view (from the empty space or a row outside its

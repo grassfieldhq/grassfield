@@ -961,7 +961,8 @@ Window {
                             anchors.verticalCenter: parent.verticalCenter
                             tab: tab
                             menuLayer: menus
-                            compact: searchCapsule.expanded || navCapsule.width + pathButton.width + viewSwitcher.fullWidth + searchCapsule.width + 2 * Tokens.windowItemsGap + 2 * Tokens.windowItemsInset + Tokens.spacingSm > main.width
+                            // As the browser window's: the open field counts at its width, and folds the switcher only where the two have no room.
+                            compact: navCapsule.width + pathButton.width + viewSwitcher.fullWidth + (searchCapsule.expanded ? searchCapsule.expandedWidth : Tokens.toolbarGroupButtonWidth) + 2 * Tokens.windowItemsGap + 2 * Tokens.windowItemsInset + Tokens.spacingSm > main.width
                         }
 
                         SearchCapsule {

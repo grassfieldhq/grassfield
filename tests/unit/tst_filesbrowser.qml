@@ -1677,6 +1677,35 @@ TestCase {
         tab.setSearch("");
     }
 
+    // VQ-097: a search folds the view switcher only where the title, the switcher and the open field have no room together.
+    function test_aSearchKeepsTheViewSwitcherWhole() {
+        const files = test.openFiles(false);
+        const browser = files.windows[0];
+        const field = test.findItem(browser.contentItem, i => i.expandedWidth !== undefined && i.tab !== undefined);
+        const views = test.findItem(browser.contentItem, i => i.fullWidth !== undefined && i.viewModes !== undefined);
+        verify(field && views);
+        browser.width = Tokens.filesWindowWidth * 1.5;
+        tryVerify(() => !browser.compactViews, 1000);
+        browser.tab.setSearch("aq");
+        tryCompare(browser.tab, "fileSearch", true, 2000);
+        tryVerify(() => field.expanded && browser.toolbarTagsShown);
+        verify(!browser.compactViews, "there is room for it");
+        compare(views.width, views.fullWidth);
+        tryVerify(() => field.width >= Tokens.filesSearchWidth, 1000);
+        tryVerify(() => field.mapToItem(browser.contentItem, field.width, 0).x <= browser.width, 1000, "and the field ends inside the window");
+        // Narrower, it folds before Tags and Action yield.
+        let folded = false;
+        for (let w = browser.width; w >= Tokens.filesWindowMinWidth; w -= 20) {
+            browser.width = w;
+            tryVerify(() => browser.contentItem.width === w, 1000);
+            folded = folded || browser.compactViews;
+            verify(browser.toolbarTagsShown || browser.compactViews, "at " + w);
+        }
+        verify(folded, "it folds somewhere");
+        browser.tab.setSearch("");
+        browser.width = Tokens.filesWindowWidth;
+    }
+
     function findItem(root: Item, pred: var): Item {
         if (pred(root))
             return root;
