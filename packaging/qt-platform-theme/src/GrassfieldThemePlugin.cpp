@@ -10,7 +10,9 @@
 // kcolorscheme) and otherwise lets KDE's colour scheme manager apply Breeze: the plugin names Grassfield's scheme of the same
 // appearance, accent and contrast (ui/tools/gen-kde-colors.py, installed in grassfield/color-schemes of the data directories)
 // and keeps it named, live. The fonts are the base theme's at the session's text size (Accessibility > Display): the portal's
-// text-scaling-factor, which GTK and Electron read themselves and Qt does not, multiplies them, live. No file of the user's (kdeglobals) is read or written; a scheme the user chose in an app stays.
+// text-scaling-factor, which GTK and Electron read themselves and Qt does not, multiplies them, live. The widgets are drawn by Grassfield's
+// style (ADR-0129, ../style), which the theme names first, with Fusion behind it: Qt takes the first one it finds, unless the application, -style
+// or QT_STYLE_OVERRIDE names another. No file of the user's (kdeglobals) is read or written; a scheme the user chose in an app stays.
 // QPA is private API: this file builds against Qt's private headers and is rebuilt with every Qt minor release.
 #include "QtPaletteTokens.hpp"
 
@@ -52,6 +54,7 @@ const QString kPortalPath = QStringLiteral("/org/freedesktop/portal/desktop");
 const QString kSettings = QStringLiteral("org.freedesktop.portal.Settings");
 const QString kAppearance = QStringLiteral("org.freedesktop.appearance");
 const QString kContrast = QStringLiteral("contrast");
+const QString kReducedMotion = QStringLiteral("reduced-motion");
 const QString kInterface = QStringLiteral("org.gnome.desktop.interface");
 const QString kTextScale = QStringLiteral("text-scaling-factor");
 // What a text size can be: GNOME's own setting goes from half to three times (Grassfield's from 1 to 1.3, portalvalues.h).
@@ -64,6 +67,8 @@ const QString kSchemeDir = QStringLiteral("grassfield/color-schemes/");
 // The portal is asked once when the theme is made (Qt's own portal theme asks it right after, blocking); a portal that does
 // not answer within this costs the start no more than it.
 constexpr int kPortalTimeoutMs = 1000;
+// The widget styles the theme asks for, the first one that is installed first (ADR-0129).
+const QStringList kStyleNames{QStringLiteral("grassfield"), QStringLiteral("Fusion")};
 
 QColor colour(uint32_t rgb)
 {
@@ -120,7 +125,7 @@ static QPalette grassfieldPalette(bool dark, bool highContrast, const tk::Accent
         p.setColor(group, QPalette::Button, button);
         p.setColor(group, QPalette::ButtonText, text);
         p.setColor(group, QPalette::BrightText, base);
-        p.setColor(group, QPalette::ToolTipBase, base);
+        p.setColor(group, QPalette::ToolTipBase, colour(n.card));
         p.setColor(group, QPalette::ToolTipText, text);
         p.setColor(group, QPalette::PlaceholderText, placeholder);
         p.setColor(group, QPalette::Link, colour(n.link));
@@ -143,8 +148,17 @@ static QPalette grassfieldPalette(bool dark, bool highContrast, const tk::Accent
     return p;
 }
 
-// Qt's gtk3 theme for everything but the palette, the colour scheme and the contrast preference, which follow the Settings portal
-// (color-scheme, accent-color and contrast of org.freedesktop.appearance: read once when the theme is made, then at each SettingChanged).
+// The same palette on another ground: a surface above the window (a menu, a tool tip) has the cards' (color.*.groupFill), as the GTK themes'.
+static QPalette onCard(QPalette p, bool dark)
+{
+    const QColor card = colour((dark ? tk::kDark : tk::kLight).card);
+    for (const QPalette::ColorRole role : {QPalette::Window, QPalette::Base})
+        p.setColor(role, card);
+    return p;
+}
+
+// Qt's gtk3 theme for everything but the widget style, and the palette, the colour scheme, the contrast and the motion preferences, which follow the
+// Settings portal (color-scheme, accent-color, contrast and reduced-motion of org.freedesktop.appearance: read once when the theme is made, then at each SettingChanged).
 class GrassfieldTheme : public QObject, public QPlatformTheme
 {
     Q_OBJECT
@@ -181,8 +195,13 @@ public:
 
     const QPalette *palette(Palette type = SystemPalette) const override
     {
-        // Every widget class takes the system palette: no class keeps a palette of the base theme's.
-        return type == SystemPalette ? &m_palette : nullptr;
+        // Every other widget class takes the system palette: no class keeps a palette of the base theme's.
+        switch (type) {
+        case SystemPalette: return &m_palette;
+        case MenuPalette:
+        case ToolTipPalette: return &m_cardPalette;
+        default: return nullptr;
+        }
     }
     Qt::ColorScheme colorScheme() const override
     {
@@ -228,6 +247,13 @@ public:
     const QFont *font(Font type = SystemFont) const override
     {
         const QFont *plain = m_base ? m_base->font(type) : QPlatformTheme::font(type);
+        // A kind of widget whose font is the application's has none of its own: Qt Widgets keeps those it is given for a kind (a label's, a button's)
+        // from the start to the end, and a text size that changes later would not reach them.
+        if (m_base && plain != nullptr && type != SystemFont && type != FixedFont) {
+            const QFont *system = m_base->font(SystemFont);
+            if (system != nullptr && *plain == *system)
+                return nullptr;
+        }
         if (plain == nullptr || m_textScale == 1.0)
             return plain;
         // Never a default QFont: its constructor asks for the application's font, under the lock Qt holds while it asks for this one.
@@ -240,6 +266,8 @@ public:
     }
     QVariant themeHint(ThemeHint hint) const override
     {
+        if (hint == StyleNames)
+            return kStyleNames;
         return m_base ? m_base->themeHint(hint) : QPlatformTheme::themeHint(hint);
     }
     QPixmap standardPixmap(StandardPixmap sp, const QSizeF &size) const override
@@ -283,6 +311,8 @@ public:
 #if QT_VERSION >= QT_VERSION_CHECK(6, 12, 0)
     Qt::MotionPreference motionPreference() const override
     {
+        if (m_reducedMotion)
+            return Qt::MotionPreference::ReducedMotion;
         return m_base ? m_base->motionPreference() : QPlatformTheme::motionPreference();
     }
 #endif
@@ -325,7 +355,7 @@ private Q_SLOTS:
     }
 
 private:
-    // One value of org.freedesktop.appearance: true when it is one the palette depends on and it changed.
+    // One value of org.freedesktop.appearance: true when the theme follows it and it changed.
     bool take(const QString &key, const QVariant &value)
     {
         if (key == QLatin1String("color-scheme")) {
@@ -355,6 +385,12 @@ private:
             m_highContrast = high;
             return changed;
         }
+        if (key == kReducedMotion) {
+            const bool reduced = value.toUInt() == 1;
+            const bool changed = reduced != m_reducedMotion;
+            m_reducedMotion = reduced;
+            return changed;
+        }
         return false;
     }
     // The text size: true when it changed. Anything that is no such number is 1.
@@ -368,7 +404,11 @@ private:
         m_textScale = scale;
         return true;
     }
-    void rebuild() { m_palette = grassfieldPalette(dark(), m_highContrast, accentOf(m_accent, m_accentKnown)); }
+    void rebuild()
+    {
+        m_palette = grassfieldPalette(dark(), m_highContrast, accentOf(m_accent, m_accentKnown));
+        m_cardPalette = onCard(m_palette, dark());
+    }
 
     // The Grassfield KDE colour scheme of the current appearance, accent and contrast (gen-kde-colors.py names them as the GTK
     // themes: Grassfield-<accent>[-hc][-dark].colors), found in the data directories; empty when it is not installed.
@@ -400,11 +440,13 @@ private:
 
     std::unique_ptr<QPlatformTheme> m_base;
     QPalette m_palette;
+    QPalette m_cardPalette;
     bool m_schemeKnown = false;
     bool m_dark = false;
     bool m_accentKnown = false;
     uint32_t m_accent = 0;
     bool m_highContrast = false;
+    bool m_reducedMotion = false;
     QString m_schemePath;
     bool m_schemeMissingSaid = false;
     double m_textScale = 1.0;

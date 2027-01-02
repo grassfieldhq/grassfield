@@ -4,7 +4,8 @@
 GTK 3's Adwaita and HighContrast and GTK 4's Default hold their accent as literal colours, in hundreds of selectors, and the theme is laid
 over them: a selector more precise than the theme's wins. tests/integration/gtk_themes.sh renders a window and counts the blue; it
 sees only what that window shows. This reads the sheets of the installed GTK and asks, for every selector that draws a blue, that the
-theme says the same selector: as precise, and later. What is left to GTK is named in LEFT, with its reason.
+theme says the same selector, as precise and later, or that a rule of the theme which wins over all of GTK's sets the same property
+there. What is left to GTK is named in LEFT, with its reason.
 
     gtk_blue.py 3|4 THEMES_DIR        PASS or FAIL lines; SKIP (exit 0) without that GTK's introspection data
 """
@@ -56,6 +57,22 @@ def rules(css):
             yield selector.strip(), body
 
 
+def compounds(selector):
+    """A selector as its compounds, each a set of simple selectors, and the combinators between them."""
+    parts = re.split(r"(\s*[>+~]\s*|\s+)", selector.strip())
+    return [set(re.findall(r"^[\w*-]+|[.#][\w-]+|:[\w-]+(?:\([^)]*\))?", p)) for p in parts[::2]], [p.strip() for p in parts[1::2]]
+
+
+# The mark that makes a rule of the theme win over every rule of GTK's (gen-gtk-themes.py OWN), which have no id.
+OWN = ":not(#grassfield)"
+
+
+def covered(selector, found, own):
+    """Whether a rule marked OWN reaches every node of `selector` and sets the properties that hold its blue."""
+    nodes, between = compounds(selector)
+    return any(found <= names and between == joins and all(ours <= theirs for ours, theirs in zip(ruled, nodes)) for ruled, joins, names in own)
+
+
 def main():
     try:
         import gi
@@ -67,13 +84,15 @@ def main():
     failed = 0
     for sheet, suffix in SHEETS.items():
         css = bytes(Gio.resources_lookup_data(BASE + sheet, 0).get_data()).decode()
-        ours = {key(s) for s, _ in rules((THEMES / f"Grassfield-multicolor{suffix}" / f"gtk-{VERSION}.0" / "gtk.css").read_text())}
+        theme = list(rules((THEMES / f"Grassfield-multicolor{suffix}" / f"gtk-{VERSION}.0" / "gtk.css").read_text()))
+        ours = {key(s) for s, _ in theme}
+        own = [(*compounds(s.replace(OWN, "")), set(re.findall(r"([\w-]+)\s*:", body))) for s, body in theme if OWN in s]
         blue = {}
         for selector, body in rules(css):
             found = set(blues(body)) - ELSEWHERE
             if found and not any(re.search(pattern, selector) for pattern, _ in LEFT):
                 blue.setdefault(key(selector), (selector, set()))[1].update(found)
-        forgotten = sorted(f"{s} ({' '.join(sorted(f))})" for k, (s, f) in blue.items() if k not in ours)
+        forgotten = sorted(f"{s} ({' '.join(sorted(f))})" for k, (s, f) in blue.items() if k not in ours and not covered(s, f, own))
         good = len(blue) > 100 and not forgotten
         failed += not good
         print(f"{'PASS' if good else 'FAIL'}: GTK {VERSION} {sheet}: {len(blue)} selectors draw GTK's blue, {len(forgotten)} without a "

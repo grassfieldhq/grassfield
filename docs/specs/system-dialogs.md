@@ -1303,22 +1303,51 @@ apply to every app.
   `ui/tokens/tokens.json`, each `@import`ing GTK's built-in stylesheet (GTK 3: Adwaita, or HighContrast with `-hc`; GTK 4:
   Default, or Default-hc) and setting only Grassfield's colours where that stylesheet draws its accent, with the shell's
   colour roles (decision 2b-5): the GTK 4 focus ring opaque (`control.focusOutlineOpacity`, decision 2b-15), hover, pressed
-  and border shades as the shell's overlays, the selected tab's indicator at GTK's own width (`gtk.tabIndicatorWidth`); no
-  CSS colour function. MIT, no copy of Adwaita. `gtk-theme` names the matching one.
+  and border shades as the shell's overlays; no CSS colour function. MIT, no copy of Adwaita. `gtk-theme` names the matching one.
   Every theme, `-hc` included (UI audit of 2026-12-12, A2: Increase Contrast keeps the grounds, as the Grassfield apps do), also
   lays the vegetal grounds (owner decision Q-48: the window, views and lists `windowBackground`, the Grassfield apps' ground;
   cards, boxed lists, menus and popovers `groupFill`; header bars `titlebar.background*`, text `text`; `tests/ci/gtk_themes.py`
-  checks them and 7:1 for the text) and, but in `-hc` (GTK's high-contrast widgets stay), since the UI audit of 2026-12-09, the
-  widgets from the tokens (decision 2b-7's "radii stay GTK's" is retired):
-  fields `fieldFill` (light; the control fill in dark) at `radius.control`, buttons the control fill with hover and pressed
-  overlays, tabs, menus at `radius.menu` with rows at `radius.highlight` in the accent and its text colour, popovers at
-  `radius.popover`, the header bar's bottom line, and the selection of a window that is not active in `inactiveSelection`, in
-  GTK 3, GTK 4 and the libadwaita sheet alike (UI audit of 2026-12-12, A3: GTK 4 kept the accent).
+  checks them and 7:1 for the text) and the other widgets as the apps draw them (Q-196, 2027-01-02; `widgets_css`, `surfaces_css`,
+  `leftovers_css`, their colours in `surface_colours`), the same in GTK 3, GTK 4 and the libadwaita sheet:
+  - a button is the control fill without an edge, with the hover and pressed overlays; the default one is the selection with its text colour,
+    a button that destroys keeps the neutral fill under a label in `danger`; buttons, fields and lists joined side by side share their
+    inner corners, with a line between them;
+    In libadwaita an ordinary button keeps the library's fill, a tenth of its text (one step darker in light): the sheet outranks the
+    applications' own stylesheets, and a fill of its own would erase the colours they give their buttons;
+  - a field is `fieldFill` (light; the control fill in dark) at `radius.control`, with an edge in the light appearance;
+  - a menu is at `radius.menu` with rows at `radius.highlight` in the accent and its text colour, and a chosen row wears the check alone; a
+    popover is at `radius.popover`;
+  - in a header bar a button is a capsule as high as a toolbar's (`toolbar.groupButton`), buttons side by side share one, and so does a
+    choice of pages; a title and its second line never make the bar higher;
+  - tabs are Files' strip: a capsule track, the current one a lighter pill; at a side, the rows of a sidebar. The other tabs' text is
+    `textSecondary`, as in Files;
+  - a choice among a few is the segmented control;
+  - sidebars, the headers of a table, the calendar, cards, bars, separators, messages over a page, toasts and banners take the grounds, the
+    row heights, the radii and the separators of the apps;
+  - a window that is not active selects in `inactiveSelection`, and what is on in it (a switch, a box, a slider, the default button) goes grey
+    with its mark in the ink.
+  - where two of these meet, the text keeps 4.5:1 and the state still shows: a default button deep in a header bar or in a group there is in
+    the accent, a button on a selected row stands on the window's ground, a stepper at its limit is dimmed, a header bar in GTK 3's selection
+    mode keeps its ground (GTK's is blue), and over a picture (`.osd`, `.app-notification`) buttons and fields are the dark appearance's, on
+    opaque grounds, in a window that is not active too (`over_css`).
+  With Increase Contrast the same widgets have an edge of `material.borderOpacity`, and the softer text is the ink (GTK's own high-contrast
+  fields, buttons, tabs and menus, kept until 2027-01-02, are retired).
+  Every theme, `-hc` included, draws the shapes of the controls as the apps' components of `Grassfield.Ui` do (Q-26, Q-53, R-5.4.3; design system
+  12.7, 12.22; `controls_css`, 2027-01-02): the switch (`control.toggle*`, its knob a rounded bar, outlined when it holds
+  less than `control.knobMinContrast` on its fill), the check box and the radio button (`control.checkBoxSize`,
+  `checkRadius`, the apps' own checkmark and minus, the dot), the slider (the horizon line `horizon.thickness` and the knob
+  `control.sliderKnob*`), progress and level bars (the line, rounded where it ends), the scroll bar (`control.scrollbar*`) and the tooltip. A
+  switch and a slider answer over `density.minHit`. What is off has an edge of 3:1 (`control.offEdgeOpacity`);
+  the `-hc` themes strengthen it, the line's track (`horizon.trackOpacity`) and the scroll bar, and outline what is on and every knob, as the
+  apps do (2027-01-02: GTK 3's own high-contrast controls, kept until then, are retired); what is disabled
+  fades to `material.disabledOpacity`; on a selected row and over a picture the same controls take the colour of its text. The keyboard ring is drawn
+  once, on the box or the slider's knob in GTK 4 and libadwaita; GTK 3 keeps its own place for it (a switch's knob, a slider's line). A selected row keeps Grassfield's colour under the pointer and with the focus. The progress of a field is the line under it, never over its text.
   Every theme draws the keyboard focus ring `control.focusOutline` wide at `control.focusGap` off the shape (R-8.3).
 - AP4a every theme ships the variant files GTK looks for: GTK 4.24 picks `gtk.css`, `gtk-dark.css`, `gtk-hc.css` or
   `gtk-hc-dark.css` by the interface's colour scheme and contrast and falls back to its own Default stylesheet when the file is
   missing; GTK 3 loads `gtk-dark.css` for an app that prefers dark. Each variant file imports the `gtk.css` of the theme of the
-  same accent that says what the variant asks for (GTK 3 keeps the theme's contrast). The title buttons of GTK 3 header bars and
+  same accent that says what the variant asks for (GTK 3 keeps the theme's contrast; a dark theme's `gtk-hc.css` stays dark, because GTK
+  4.20 to 4.22 ask for that one in the dark appearance too). The title buttons of GTK 3 header bars and
   GTK 4 window controls are the capsule (R-4.1.3): one 26 px group, the three symbols of the shared geometry
   (`window.capsuleGlyph*`, SVG files under `gtk-3.0/assets`, which GTK 3 needs: it reads no `data:` URL; `data:` URLs in GTK 4;
   1x and 2x) in the colour of each state, GTK's own icons hidden, Terre with a white symbol and the accent under the pointer, the
@@ -1337,23 +1366,58 @@ apply to every app.
   one (a list's field, a slider's knob, a tab) in the ring's colour, at full strength; window, view, header bar,
   sidebars, cards, popovers, dialogs), the radii by role (window `radius.sheet`, controls, cards `radius.group`, popovers, menus
   and their rows, alerts), selected text in the accent, links blue, the focus ring and the capsule (Increase Contrast: its outline
-  doubled). libadwaita's header bar takes GTK's metrics (46 px of content) so the capsule keeps its height. The session links
+  doubled), and the controls and widgets of AP4, libadwaita's own among them (toggle groups, view switcher, tab bar, toasts, banners, alerts),
+  with their Increase Contrast values. libadwaita's accent is the selection and its text colour, as on a selected row of the apps.
+  The sheet lies over plain GTK 4 apps too, and over the theme, whatever the specificity. The theme follows its name and the sheet the
+  appearance the app asks for, so the two differ in an app that forces one: the theme hands the sheet all its colours and images as CSS
+  variables (`--theme-*`, `theme_gives`), and the sheet takes its own only where there is none (libadwaita apps, and GTK 4 ones without the
+  theme). It also says that GTK 4's header bar has no padding. A header bar keeps libadwaita's own metrics, and the margins of the capsules in
+  it follow (the sheet took the bar's padding away until 2027-01-02, and the buttons filled the bar). The session links
   `$XDG_CONFIG_HOME/gtk-4.0/gtk.css` to `$XDG_RUNTIME_DIR/grassfield-libadwaita/gtk.css` (`grassfield-portal-config`, in the
   Grassfield session only; a `gtk.css` of the user's, file or link, is kept; a link of ours into an older runtime directory is
   replaced), and the backend points that one at the accent's sheet (AP1c). Outside the session the link dangles and GTK skips it
   without a word: the Omarchy session is left as it is. Never `GTK_THEME`. GTK reads the user's stylesheet once per process: a
   running libadwaita app takes a new accent when it restarts; the appearance follows at once.
+- AP4c (owner decision Q-196, ADR-0130) the same look in the GTK apps of Flatpak, whichever installation they are in, without a
+  permission more and without a Flatpak override: what an app may do, and what the Store says of it, stay its author's.
+  - GTK 3: the package has one unmaintained extension of Flatpak's system installation for each theme,
+    `/var/lib/flatpak/extension/org.gtk.Gtk3theme.<theme>/x86_64/3.22`, a link to `/usr/share/themes/<theme>/gtk-3.0`. Flatpak shows
+    it, read-only, in every app whose runtime has the extension point `org.gtk.Gtk3theme` (GNOME's, KDE's and freedesktop's all
+    do); the app finds there the theme the portal names, and follows it live. In every session, Omarchy's too, where nothing names it.
+  - GTK 4 and libadwaita read a theme and the user's stylesheet in the app's own folder only. One more extension,
+    `org.gtk.Gtk3theme.Grassfield`, shows the themes' `gtk-4.0` folders (`/usr/share/grassfield/flatpak-themes`), and
+    `grassfield-flatpak-look` (`packaging/bin`, no privilege, runs no program) leads each app to them: links
+    `~/.var/app/<id>/data/themes/Grassfield-*`, a file `~/.var/app/<id>/config/gtk-4.0/gtk.css` of one `@import`, and the link it goes
+    through, `$XDG_RUNTIME_DIR/app/<id>/grassfield-gtk4`, to the folder of the current accent (each sandbox sees that folder of its own).
+  - From GTK 4.20 on (GNOME runtimes 49 and later), the app's own GTK or its runtime's. The sheet keeps its dark and its Increase Contrast
+    colours in `@media` blocks, which GTK reads since 4.20 (`var()` and `color-mix()` since 4.16): before, its light colours would stay
+    in the dark appearance. An app on an older GTK 4 gets neither the sheet nor the themes: it keeps the toolkit's look and follows light and
+    dark. GTK 3 apps have the whole look on the old runtimes too (seen on GNOME 46 and 51).
+  - For the length of the session: `grassfield-flatpak-look-session.service` places it at the start and takes it away at the end, so
+    the Omarchy session finds the apps as they were. `grassfield-flatpak-look.path` starts the program again when Flatpak installs, updates or removes
+    an app, when an app gets its data folder, and when the accent changes. A running app takes a new accent when it restarts; the appearance follows at once.
+  - What is the person's is kept: a `gtk.css` that is not word for word ours (also an empty one, which leaves that app its own look), a
+    theme folder that is a link, every Flatpak override, and the theme or stylesheet these overrides bring. Our `gtk.css` deleted by the person is not put back.
+    An app whose files cannot be written (a full disk) is left as it was, and gets the look at the next run. One run at a time: `off` ends the one under way.
+    `/usr/lib/grassfield/grassfield-flatpak-look off` takes everything away and keeps it away (`~/.config/grassfield/flatpak-look.off`); `on` brings it back.
+  - The package's removal stops the units of the open sessions first, which takes it away. An app that is uninstalled loses our files; its data stays.
+  - Out of reach: Qt and KDE apps keep their runtime's style (Breeze), light or dark as they start, without Grassfield's palette, accent or colour
+    schemes: the session's platform theme and style are programs built against the system's Qt. Some of KDE's apps mix the two appearances when it
+    changes while they are open, until they restart, with or without Grassfield. An app started before the program has run for it has its own look until it
+    restarts: opened in the same second as it is installed, or the first start after it changed its name. After a power cut our files stay until the end of the next Grassfield session; in an Omarchy session
+    before that, a GTK 4 app looks as it did and prints one line on its standard error (the import finds nothing).
 - AP5 a change of appearance, accent, contrast or motion in Settings or Quick Settings reaches running GTK 3 (with the
   variable), GTK 4 (with `GDK_DEBUG=portals`), libadwaita, Qt (`gtk3` theme), Chromium, Electron and Firefox within 1 s; the
   side of the window controls and Text Size reach GTK 3, GTK 4, libadwaita and the browsers through GTK the same way.
 - AP6 Qt apps under the session's portal theme (ADR-0054) take Grassfield's palette from the platform-theme plugin, made from the
   tokens for the portal's appearance and accent and followed at each change: window and views `windowBackground` (Q-48), text,
   buttons the control fill, placeholder, links blue, the accent's selection (`inactiveSelection` in a window that is not active),
-  the `Accent` role; no widget class keeps a palette of the gtk3 base. With Increase Contrast the placeholder takes the text
+  the `Accent` role; menus and tool tips are on `groupFill`; no widget class keeps a palette of the gtk3 base. With Increase Contrast the placeholder takes the text
   colour, the borders their stronger opacity, and Qt is told that high contrast is asked for (GF-RQ-104).
 - AP6b Text Size (Accessibility > Display) reaches Qt apps from elsewhere: the theme's fonts are the base theme's multiplied by the
   portal's `text-scaling-factor` (GTK and Electron read it themselves, Qt does not), at the start and live (a theme change, then an
-  application font change, so what is on screen follows); a value that is no text size is 1. `tests/shell/qt_text_size.sh`.
+  application font change, so what is on screen follows, the labels and buttons of a Qt Widgets app too: a widget class has a font
+  of its own only where it differs from the application's); a value that is no text size is 1. `tests/shell/qt_text_size.sh`.
 - AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header
   grounds, link, negative, neutral and positive text, focus and hover, the selection of a window that is not active): the plugin
   names `/usr/share/grassfield/color-schemes/Grassfield-<accent>[-hc][-dark].colors` (`ui/tools/gen-kde-colors.py`, the GTK
@@ -1364,6 +1428,18 @@ apply to every app.
   Breeze in between. A scheme the user chose in an app's own menu (their `kdeglobals`, `[UiSettings] ColorScheme`) stays;
   no file of the user's is read or written; outside the session the plugin is not loaded and KDE apps keep KDE's colours.
   Schemes not installed: one warning on the app's stderr, KDE's colours.
+- AP6c Qt Widgets and KDE apps of the session draw their controls in the shapes of Grassfield.Ui (ADR-0129, owner decision Q-196), by a Qt
+  style with the key `grassfield` (`packaging/qt-platform-theme/style/`, over Qt's Fusion; its values are written from the tokens in
+  `QtStyleTokens.hpp`): buttons, check boxes, radio buttons, fields, sliders, dials, progress bars and scroll bars, tabs, menus and menu bars, lists, trees and their
+  headers, group boxes, tool and status bars, tool tips; the focus ring 3 px outside the control, for the keyboard only (R-8.3), in a panel
+  that closes by itself as in a window, and nearer to the control where the window ends before it. A control the app paints itself has the ring inside, and a list or a tree also on its current row
+  when that row is not the only one chosen. The access letters are underlined while Alt is held, in the window that has the keyboard and its
+  open menus. The colours are those of the palette the app gives each control, so AP6, AP6a and a colour of the app's own hold; appearance, accent, Increase Contrast, Reduce
+  Motion (Qt 6.12) and Text Size are followed live. The platform theme names the style to Qt, with Fusion behind it; KDE apps, which ask
+  KDE, read its name in `/usr/share/grassfield/xdg-config/kdeglobals` (`[KDE] widgetStyle=grassfield`), which only the Grassfield session has in
+  its `XDG_CONFIG_DIRS`. Whatever the user chose wins: an app's own style setting, their `~/.config/kdeglobals`, `-style`,
+  `QT_STYLE_OVERRIDE`. No file of the user's is written. Style missing, or built for a later Qt: Fusion (Breeze in a KDE app where it is
+  installed), without a message. The shell, the lock screen and the login screen do not load it.
 
 ### Acceptance criteria
 - A-AP1 (L0) the real xdg-desktop-portal 1.22.1 on a private bus, the session's routing directory first in its
@@ -1386,6 +1462,14 @@ apply to every app.
   January 2027, VQ-041). The theme says those selectors again in its colours, by what they draw (`gen-gtk-themes.py` `PRECISE`), and a
   selected row of a window that is not active in `inactiveSelection`; `tests/integration/gtk_blue.py` reads the sheets of the installed
   GTK and refuses a blue left out.
+- A-AP3b (L0) the shapes of the controls: each size in the three stylesheets is the token's, the marks are the apps' symbols, the edge of
+  what is off, the line, the knob and the marks hold 3:1, and the text of the buttons, fields, tabs, lists and messages 4.5:1, in every accent and
+  appearance, with Increase Contrast too; what a GTK 4 theme gives is exactly what the sheet asks for (`tests/ci/gtk_themes.py`). Drawn by GTK 3, GTK 4 and libadwaita in
+  light, in dark and with Increase Contrast, the switch, its knob, the boxes, the slider, the lines and the scroll bar measure the tokens to the pixel, and a switch
+  answers over `density.minHit` and not outside it; a button in a header bar is as high as a toolbar's and the capsule its own height; a button, a field, a selected row, the tabs and a choice
+  among a few have the same colours in the three toolkits (an ordinary button in GTK 3 and 4 alone: libadwaita keeps its own fill); what a
+  header bar, a selected row or a picture does to the buttons and fields on it is measured too, and a measure that stops before its end
+  fails; an app of GTK 4 that asks for the light appearance under the dark theme keeps the theme's colours; GTK's own switch fails the same measure (`tests/integration/gtk_controls.sh`).
 - A-AP3a (L0) the 36 KDE colour schemes: the tokens' colours, every text role 4.5:1 on its set's grounds, the selection's text on
   the selection, Increase Contrast's secondary text and frame contrast, no Breeze colour, the plugin's lookup and the
   PKGBUILD's install agree (`tests/ci/kde_colors.py`). (L0) on a scratch Xvfb under Qt's portal theme with KDE's colour scheme
@@ -1393,6 +1477,23 @@ apply to every app.
   follows a change live (no Breeze at any palette change), the -hc scheme with Increase Contrast; a user's chosen scheme stays
   and their `kdeglobals` is unchanged, none is written; Hyprland first gives KDE's own colours; missing schemes warn
   (`tests/integration/qt_platform_theme.sh` K, KWrite and KCalc captured in light and dark with `GRASSFIELD_CAPTURE_DIR`).
+- A-AP3c (L0) the widget style: no size, opacity or colour written in its sources, every text 4.5:1 and every mark, ring and line 3:1 on the window's, a group's and a
+  sidebar's ground in every accent and both appearances, the names that lead to it agree (`tests/ci/qt_style_tokens.py`). Drawn by a Qt Widgets app in light, in
+  dark and with Increase Contrast at 1, 1.25 and 2, the controls measure the tokens, each side on a device pixel, and Fusion fails the same measure; French;
+  right to left, the lines, thumbs, scroll bars and names on their side, and each thumb where it answers the pointer; a name on several lines whole in its row;
+  the accent found again from a KDE colour scheme's selection; each change of the portal's gives the picture of a fresh start; the ring for Tab and not for a
+  click, in a panel, in a control the app paints and on a row, and back where the panel was opened from; the access letters shown and taken back; the session's style, the user's, the
+  one of an app outside the session, the three fallbacks, and a KDE app in each of these cases, with nothing written in its home (`tests/integration/qt_controls.sh`).
+- A-AP3d (L0) Flatpak apps: the PKGBUILD's 37 extensions; the files of AP4c for an app of each installation, and none for an app whose GTK 4 is
+  older than 4.20, outside the Grassfield session, or without Flatpak; a second start changes nothing, not an inode; another accent changes the runtime
+  directory alone; the end of the session leaves the home folder as it was, also after a power cut; the person's `gtk.css`, themes and overrides are kept, and a
+  deleted `gtk.css` stays deleted; `off` and `on`; the package's removal asks the open sessions first; links planted by an app lead nowhere; nothing is missed
+  while the program runs (`tests/shell/flatpak_look.sh`). In a real sandbox, offline (SKIP without flatpak or user namespaces): the themes where GTK 3
+  looks, the sheet where the `@import` leads, the themes where GTK 4 looks, all read-only; no permission more; the app still starts with the person's overrides
+  of `xdg-data/themes` and `xdg-config/gtk-4.0` (`tests/integration/flatpak_look.sh`). By hand, 2027-01-02, on a headless Sway with the real
+  frontend and backend: Meld (GTK 3), Volume Control (GTK 4) and Calculator (libadwaita) from Flathub, in light and in dark, with and without Increase
+  Contrast; a window of the usual controls on the GNOME runtimes 49, 50 and 51 (GTK 4, libadwaita) and on 46 and 51 (GTK 3); what each GTK 4 from GNOME 46 to
+  51 reads of the sheet's CSS (ADR-0130).
 - A-AP4 (L0) crash: the backend killed, the next read through the real frontend activates it again and returns Grassfield's
   values, and the new process signals the next change; with a frontend that never answers, the backend still starts (no GUI,
   no wait) (scenarios 3, 5); a backend whose activation fails when the frontend starts is left out by that frontend for good
@@ -1425,9 +1526,14 @@ directly follow the user's GTK theme, not the Grassfield appearance; GTK 3 and G
 the portal may meet x-d-p-gtk's app chooser where the portal asks (step 5 replaces it); libadwaita snaps the accent to its
 nine accents; the text highlight setting (`accent.highlight`)
 does not reach GTK apps, whose selected text uses the accent (decision 2b-6); Qt 5 apps keep Qt 5's own look (ADR-0054,
-amendment of 2026-12-29); after x-d-p-gtk signals a dconf change, apps see its value for
-an instant before Grassfield's (decision 2b-13); GTK and libadwaita apps keep GTK's own radii; an app started with its own
-`GTK_THEME` keeps it; on the owner's GTK 4.22 plain GTK 4 apps do not read `accent-color` (the Grassfield theme carries the
+amendment of 2026-12-29), and a Qt 6 app that names its own style, paints a control itself or gives it a style sheet keeps that; KDE's QML
+apps (Kirigami) take the colours and the style's buttons, fields, sliders and tabs, but draw their menus, tool tips, switches, group boxes and list rows
+themselves; after x-d-p-gtk signals a dconf change, apps see its value for
+an instant before Grassfield's (decision 2b-13); outside a header bar a button or a field keeps the toolkit's height, 34 px, because apps
+lay their windows out for it; GTK 3's calendar has no way to mark today; a joined field's focus ring passes under its neighbour; the round boxes
+of GTK's selection mode keep the toolkit's drawing; a Flatpak app on a GTK 4
+older than 4.20 (GNOME runtimes 48 and before) keeps the toolkit's look, and Qt and KDE apps in a sandbox keep Breeze (AP4c); an app that draws its own controls keeps them; an app started with its own
+`GTK_THEME` keeps it, and in a plain GTK 4 one what is in the header bar then has other margins than it should; on the owner's GTK 4.22 plain GTK 4 apps do not read `accent-color` (the Grassfield theme carries the
 accent). Code quality: `just check-tidy` covers the compositor only; a one-off clang-tidy run with its checks over the
 backend left only Qt's idiom.
 

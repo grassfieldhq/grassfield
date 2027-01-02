@@ -97,9 +97,12 @@ T.Control {
             width: Math.max(0, (pill.segment ? pill.segment.width : 0) - 2 * pill.inset)
             height: parent.height - 2 * pill.inset
             radius: Tokens.radiusControl - pill.inset
-            // A raised pill: white in the light appearance, a lighter grey in the dark one, with a fine edge.
-            color: root.prominent ? (root.keyLook ? Appearance.colors.selection : Appearance.inactiveFill)
-                : (Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Tokens.materialFillOpacity * 2) : Appearance.colors.windowBackground)
+            // A raised pill: white in the light appearance, a lighter grey in the dark one, with a fine edge. In the dark it is one plate
+            // over the track, a thinner one on the shell's Mist, which can be brighter than a window: its text holds 4.5:1 (A2).
+            readonly property color raised: Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Appearance.windowSurface ? Tokens.materialFillOpacity : Tokens.controlSegmentPillOpacityMistDark)
+                : Appearance.colors.windowBackground
+            // Prominent in a window that is not key: the neutral grey of the other controls, and in the dark the raised pill's, on which text reads.
+            color: !root.prominent ? pill.raised : root.keyLook ? Appearance.colors.selection : Appearance.dark ? pill.raised : Appearance.inactiveFill
             border.width: root.prominent ? 0 : PixelGrid.stroke(Tokens.controlBorderWidth, root.pixelRatio)
             border.color: Appearance.withAlpha(Appearance.colors.materialBorder, Appearance.separatorOpacity)
 

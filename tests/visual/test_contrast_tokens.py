@@ -1576,13 +1576,73 @@ class WindowSurfacePairs(unittest.TestCase):
                 self.assertGreaterEqual(r, 4.5, "textSecondary on the hover fill over %s, %s: %.2f:1" % (what, ap, r))
 
     def test_text_secondary_on_the_fields_and_tabs_of_a_window(self):
-        # The sidebar and toolbar search placeholders, the inactive Files tab titles, a rename field: the translucent fill over the window.
+        # The sidebar and toolbar search placeholders, a rename field: the translucent fill over the window.
         for ap in APPEARANCES:
             win = self.window(ap)
             fill = over(self.tok.color("colors", ap, "fill"), self.tok.path("material.fillOpacity"), win)
             fg = self.tok.color("colors", ap, "textSecondary")
             for bg, what in ((win, "the window"), (fill, "a 0.14 fill")):
                 self.assertGreaterEqual(wcag(fg, bg), 4.5, "textSecondary on %s, %s: %.2f:1" % (what, ap, wcag(fg, bg)))
+
+    def test_tab_titles_on_their_track(self):
+        # Files' and Terminal's tabs: the titles of the other tabs (textSecondary) on the track, at rest and under the pointer, and the
+        # current one's on its pill, over every ground of a window. They had drifted to the window's softer grey: 4.4:1, 3.8:1 on a group.
+        for path, module in (("apps/files/qml/TabBar.qml", "files"), ("apps/terminal/qml/TabStrip.qml", "terminal")):
+            with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+                qml = f.read()
+            title = re.search(r"ElidedText \{.*?\n\s*color: ([^\n]+)\n", qml, re.S).group(1)
+            self.assertRegex(title, r"^tabItem\.current .*\? Appearance\.colors\.text : Appearance\.colors\.textSecondary$", path)
+            for ap in APPEARANCES:
+                dark = ap == "dark"
+                fill, chip = (self.tok.color("colors", ap, n) for n in ("fill", "chipFill"))
+                pill = self.tok.path("material.fillOpacity" if dark else module + ".tabPillOpacityLight")
+                hovered = pill * self.tok.path("material.hoverActiveFactor") * self.tok.path("material.hoverOpacity")
+                for name in ("windowBackground", "groupFill", "sidebarFill"):
+                    track = over(fill, self.tok.path("material.fillOpacity" if dark else module + ".tabTrackOpacityLight"), self.tok.color("colors", ap, name))
+                    for ink, bg, what in (("textSecondary", track, "the track"), ("textSecondary", over(chip, hovered, track), "a tab under the pointer"),
+                                          ("text", over(chip, pill, track), "the current tab")):
+                        r = wcag(self.tok.color("colors", ap, ink), bg)
+                        self.assertGreaterEqual(r, 4.5, "%s: %s on %s over %s, %s: %.2f:1" % (path, ink, what, name, ap, r))
+                    # The control: the window's softer grey, which they were drawn in, fails on the window's track.
+                    if name == "windowBackground":
+                        self.assertLess(wcag(self.tok.color("colors", ap, "windowTextSecondary"), track), 4.5)
+
+    def test_segmented_control_text_on_every_surface(self):
+        # SegmentedControl's labels, all in the text colour: on the track, on the raised pill, and on the prominent one of a window that is
+        # not key, over every ground of an app window and, for the shell's panels, over every Mist with text. In the dark the pill was two
+        # plates of material.fillOpacity: 4.1:1 on a window, 3.7:1 on a group, 3.0:1 on the brightest Mist; a prominent one 3.5:1.
+        with open(os.path.join(ROOT, "ui/Grassfield/Ui/SegmentedControl.qml"), encoding="utf-8") as f:
+            qml = re.sub(r"\s+", " ", f.read())
+        for line in ("color: Appearance.withAlpha(Appearance.colors.fill, Appearance.fillOpacity)",
+                     "raised: Appearance.dark ? Appearance.withAlpha(Appearance.colors.fill, Appearance.windowSurface ? Tokens.materialFillOpacity : "
+                     "Tokens.controlSegmentPillOpacityMistDark) : Appearance.colors.windowBackground",
+                     "color: !root.prominent ? pill.raised : root.keyLook ? Appearance.colors.selection : Appearance.dark ? pill.raised : Appearance.inactiveFill"):
+            self.assertIn(line, qml, "the colours this test computes are those SegmentedControl.qml draws")
+        for ap in APPEARANCES:
+            dark = ap == "dark"
+            text, fill, window = (self.tok.color("colors", ap, n) for n in ("text", "fill", "windowBackground"))
+            track_opacity = self.tok.path("material.fillOpacity" if dark else "material.fillOpacityLight")
+            mist = set()
+            for tint in mist_tints(self.tok, ap):
+                for wp in WALLPAPER_COLORS:
+                    for t in TRANSPARENCIES:
+                        for backdrop in (None, (lum(wp), lum(wp))):
+                            mist |= {over(tint, mist_alpha(self.tok, ap, cls, level, t, backdrop, tint), wp) for cls in MIST_TEXT_CLASSES for level in MIST_LEVELS}
+            grounds = [("a window", "material.fillOpacity", [self.tok.color("colors", ap, n) for n in ("windowBackground", "groupFill", "sidebarFill")]),
+                       ("the Mist", "control.segmentPillOpacityMistDark", mist)]
+            for where, pill_opacity, colours in grounds:
+                for ground in colours:
+                    track = over(fill, track_opacity, ground)
+                    raised = over(fill, self.tok.path(pill_opacity), track) if dark else window
+                    states = [("the track", track), ("the chosen segment", raised)]
+                    if where == "a window":
+                        states.append(("a prominent segment, window not key", raised if dark else over(fill, self.tok.path("control.inactiveFillOpacity"), track)))
+                    for what, bg in states:
+                        self.assertGreaterEqual(wcag(text, bg), 4.5, "text on %s over %s, %s: %.2f:1" % (what, where, ap, wcag(text, bg)))
+                    self.assertGreaterEqual(wcag(raised, track), 1.1, "the pill against its track over %s, %s: %.2f:1" % (where, ap, wcag(raised, track)))
+                    # The control: the two plates it was drawn with fail everywhere in the dark.
+                    if dark and where == "a window":
+                        self.assertLess(wcag(text, over(fill, 2 * self.tok.path("material.fillOpacity"), track)), 4.5)
 
     def test_status_dots_on_a_settings_group(self):
         # Wi-Fi's "Connected", the Network pane's services: a dot in front of the status text (a graphic, 3:1).

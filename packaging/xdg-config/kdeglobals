@@ -1,0 +1,8 @@
+# Grassfield session (ADR-0129, owner decision Q-196). Installed as /usr/share/grassfield/xdg-config/kdeglobals and read
+# through XDG_CONFIG_DIRS (packaging/uwsm/env-grassfield), below the user's own ~/.config/kdeglobals, which wins when it sets
+# the same key; Grassfield never writes that one. KDE apps ask KF6's KStyleManager for their widget style: it reads this key, and
+# without it applies Breeze over the one Qt found (the platform theme names the same style for every other Qt app,
+# packaging/qt-platform-theme/style). Where that style cannot be loaded, KDE's code takes Breeze, and Qt's Fusion where Breeze is
+# not installed.
+[KDE]
+widgetStyle=grassfield

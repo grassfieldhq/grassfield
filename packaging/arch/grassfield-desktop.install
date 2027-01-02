@@ -23,6 +23,17 @@ passkeys_socket() {
   systemctl --no-ask-password start grassfield-passkeys-broker.socket >/dev/null 2>&1 || true
 }
 
+# The look of Flatpak's applications (ADR-0130) is in each person's folders for the length of their Grassfield session: in the sessions open
+# now, their own user manager takes it away, as them, while the program that does it is still there. The .path unit first: it puts it back.
+# Nothing of root's reaches what runs as them: setsid leaves the terminal behind.
+flatpak_look_leaves() {
+  for dir in /run/user/*/; do
+    user=$(id -nu "$(basename "$dir")" 2>/dev/null) && [ "$user" != root ] || continue
+    setsid -w runuser -u "$user" -- env -i PATH=/usr/bin XDG_RUNTIME_DIR="${dir%/}" timeout 15 systemctl --user stop grassfield-flatpak-look.path \
+      grassfield-flatpak-look.service grassfield-flatpak-look-session.service </dev/null >/dev/null 2>&1 || true
+  done
+}
+
 post_install() {
   passkeys_socket
   say "checking the login path (also: /usr/lib/grassfield/grassfield-login-check)" "vérification de l’écran de connexion (à refaire quand vous voulez : /usr/lib/grassfield/grassfield-login-check)"
@@ -93,6 +104,7 @@ pre_remove() {
   # The passkeys' socket and the device behind it, if somebody uses it now.
   if systemd_here; then
     systemctl --no-ask-password stop grassfield-passkeys-broker.socket 'grassfield-passkeys-broker@*.service' >/dev/null 2>&1 || true
+    flatpak_look_leaves
   fi
   # No [grassfield] line, no /etc/pacman.d/grassfield.conf and no trusted Grassfield key are left behind: an Include whose
   # file is gone would stop every pacman command, and a locally signed key is trusted for every repository.
