@@ -458,7 +458,7 @@ for accent, dark, hc in ((accent, dark, hc) for accent in gen.accent_names(token
                    ("a pressed button", c["ink"], (c["fill"], c["pressed"])), ("a button that destroys", c["danger"], (c["fill"],)),
                    ("a button that destroys, under the pointer", c["danger"], (c["fill"], c["hover"])), ("a button of a bar", c["ink"], (c["capsule"],)),
                    ("a pressed button of a bar", c["ink"], (c["capsule"], c["pressed"])), ("a field of a bar", c["ink"], (c["well"],)),
-                   ("a tab", c["ink"], (c["track"],)), ("a tab under the pointer", c["ink"], (c["track"], c["hover"])), ("the current tab", c["ink"], (c["track"], c["tab"])), ("the chosen segment", c["ink"], (c["track"], c["pill"])),
+                   ("a tab", c["tabText"], (c["track"],)), ("a tab under the pointer", c["tabText"], (c["track"], c["tabHover"])), ("the current tab", c["ink"], (c["track"], c["tab"])), ("the chosen segment", c["ink"], (c["fill"], c["pill"])),
                    ("a softer text", c["soft"], ()), ("what failed", c["danger"], ()), ("what warns", c["warnInk"], ()), ("what is done", c["doneInk"], ()),
                    ("a message that warns", c["ink"], (c["warned"],)), ("a message of a failure", c["ink"], (c["failed"],)))]
     low_text += [f"{accent} dark={dark} hc={hc} {what} {gen.contrast(colour, ground):.2f}" for what, colour, ground in pairs if gen.contrast(colour, ground) < 4.5]

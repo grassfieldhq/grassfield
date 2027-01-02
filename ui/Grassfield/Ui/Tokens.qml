@@ -783,7 +783,7 @@ QtObject {
     readonly property real controlOffEdgeOpacity: Appearance.increaseContrast ? 0.75 : 0.55
     // in an app window that is not key, an on switch's track, a slider's fill and a prominent segment's selected fill turn a neutral grey, the fill colour (black) at this opacity, light appearance: clearly darker than the off track (control.toggleOffTrackOpacity), so the inactive window reads as inactive without losing the state (docs/design-system.md section 12.2: an inactive window's selection in inactiveSelection); checked boxes, radio buttons and the default button take their plain look then (UI audit 2026-11-05 U17) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.2 Active window: the horizon line; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlInactiveFillOpacity: opacityO25
-    // estimate: the same, dark appearance, the fill colour (white) at this opacity over the dark window, clearly lighter than the off track at material.fillOpacity (UI audit 2026-11-05 U17) [ref: docs/audits/ui-audit-2026-11-05.md § State consistency]
+    // estimate: the same, dark appearance, the fill colour (white) at this opacity over the dark window, clearly lighter than the off track at material.fillOpacity; a prominent segment, which carries a text, takes the raised pill's plate instead (A2: 3.5:1 at this opacity) (UI audit 2026-11-05 U17) [ref: docs/audits/ui-audit-2026-11-05.md § State consistency]
     readonly property real controlInactiveFillOpacityDark: opacityO30
     // a disabled switch keeps its track (visible when off, on white too) and fades its knob, and its accent when on, to this opacity, so its state stays readable while it says it cannot be changed [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates]
     readonly property real controlToggleDisabledKnobOpacity: opacityO50
@@ -807,6 +807,8 @@ QtObject {
     readonly property real controlSegmentDividerOpacity: 0.23
     // the selected pill sits this far inside the track, on whole pixels, with a concentric radius; unchanged value, was a literal in SegmentedControl.qml (ADR-0039 step 3, the literals guard)
     readonly property int controlSegmentPillInset: 2
+    // the chosen segment's raised pill on a translucent surface in the dark appearance: the fill colour at this opacity over the track, so that its text holds 4.5:1 on the brightest dark Mist (4.6:1; material.fillOpacity leaves 4.1:1 there) and the pill stands out from its track as much as the light appearance's (1.2:1); in an app window the pill is at material.fillOpacity (gate A2; docs/design-system.md section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.7 Buttons and controls; docs/specs/ui.md § Controls on QtQuick.Templates; ADR-0068]
+    readonly property real controlSegmentPillOpacityMistDark: 0.08
     // R-5.4.3: a push button is a hit target, never under density.minHit at any density (buttons 24, the design system's section 12.7) [ref: docs/cahier-des-charges.md; docs/design-system.md; ADR-0068]
     readonly property int controlButtonHeight: Math.max(densityMinHit, Math.round(24 * Appearance.densityScale))
     // the close symbol's span, one for every close and dismiss (CloseGlyph): the capsule's cross (window.capsuleCloseSpan) reused, so the action has one form and one size (R-4.9.2: each symbol drawn once; R-4.1.3) [ref: docs/cahier-des-charges.md; docs/design-system.md; docs/testing/ui-audit-2026-12-09.md]

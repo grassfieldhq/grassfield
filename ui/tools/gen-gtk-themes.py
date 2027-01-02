@@ -782,11 +782,13 @@ def surface_colours(tokens, p, hc=False):
             "on": p["selection"], "onText": p["selectionText"], "off": p["inactiveSelection"], "line": p["accentLine"],
             "highlight": p["highlight"], "highlightText": p["highlightText"],
             "idle": with_alpha(fill, value(control["inactiveFillOpacityDark" if dark else "inactiveFillOpacity"])),
-            # A strip of tabs: the track and the current tab (Files' TabBar.qml)
+            # A strip of tabs: the track, the current tab, the text of the others, and the pill faintly under the pointer (Files' TabBar.qml)
             "track": with_alpha(fill, plate if dark else value(files["tabTrackOpacityLight"])),
             "tab": with_alpha(value(appearance["chipFill"]), plate if dark else value(files["tabPillOpacityLight"])),
-            # A choice among a few: the raised pill (SegmentedControl.qml, in the dark appearance with one plate over the track and not two,
-            # which leave the text 4.1:1)
+            "tabText": p["ink"] if hc else value(appearance["textSecondary"]),
+            "tabHover": with_alpha(value(appearance["chipFill"]), (plate if dark else value(files["tabPillOpacityLight"]))
+                                   * value(material["hoverActiveFactor"]) * value(material["hoverOpacity"])),
+            # A choice among a few: the raised pill (SegmentedControl.qml in an app window)
             "pill": with_alpha(fill, plate) if dark else p["groundWindow"], "pillEdge": edge if hc else with_alpha(border, separator),
             "pillShadow": with_alpha(shadow, value(control["knobShadowOpacity"])),
             # What is in a header bar: a capsule, flat, with a rim (RimmedCapsule.qml)
@@ -1016,8 +1018,7 @@ headerbar .subtitle{', windowtitle .subtitle' if sheet else ''} {{ font-weight: 
     tab = lambda state="": ", ".join(f"{book}.{side} > tabs > tab{state}" for side in flat_ends)  # noqa: E731
     page = lambda state="": ", ".join(f"{book}.{side} > tabs > tab{state}" for side in ("left", "right"))  # noqa: E731
     out += f"""
-/* Tabs: a capsule track, the current one a lighter pill (Files' TabBar.qml; the others in the text colour: the softer one holds 4.2:1 on the
-   track); at a side, the rows of a sidebar */
+/* Tabs: a capsule track, the current one a lighter pill (Files' TabBar.qml); at a side, the rows of a sidebar */
 {book} {{ padding: {over}px {sides}px; background-color: transparent; background-image: none; border-color: {c['separator']}; }}
 {book}.left, {book}.right {{ padding: {sides}px {over}px; }}
 {book} > tabs {{ margin: 0; padding: 0; }}
@@ -1025,9 +1026,9 @@ headerbar .subtitle{', windowtitle .subtitle' if sheet else ''} {{ font-weight: 
 {book} > tabs > tab {{ {plain} outline-offset: -{value(control['focusOutline'])}px; }}
 {tab()} {{
   min-height: {tall - 2 * pill}px; margin: {pill}px; padding: 0 {value(tokens['spacing']['md'])}px; border-radius: {tall // 2 - pill}px;
-  color: {c['ink']}; background-color: transparent;
+  color: {c['tabText']}; background-color: transparent;
 }}
-{tab(':hover')} {{ background-color: {c['hover']}; }}
+{tab(':hover')} {{ background-color: {c['tabHover']}; }}
 {tab(':checked')} {{ color: {c['ink']}; background-color: {c['tab']}; box-shadow: inset 0 0 0 {line}px {c['edge']}; }}
 {page()} {{ min-height: {row}px; margin: 0; padding: 0 {value(tokens['spacing']['md'])}px; border-radius: {rows}px; color: {c['ink']}; background-color: transparent; }}
 {page(':hover')} {{ background-color: {c['hover']}; }}
@@ -2031,9 +2032,9 @@ headerbar toggle-group:not(.flat):not(.osd) > toggle:checked {{ color: inherit; 
 tabbar tabbox {{ min-height: {tall}px; margin: {strip}px {value(files['tabBarInset'])}px; padding: 0; border-radius: {tall // 2}px; background-color: @grassfield_track; }}
 tabbar tabbox > tabboxchild {{ border-radius: {tall // 2}px; }}
 tabbar tab, dnd tab {{ min-height: {tall - 2 * pill}px; margin: {pill}px; padding: 0 {spacing['xs']['value']}px; border-radius: {tall // 2 - pill}px; }}
-tabbar tab {{ color: @grassfield_ink; }}
-tabbar tab:hover {{ background-color: @grassfield_hover; box-shadow: none; }}
-tabbar tab:selected, tabbar tab:selected:hover, dnd tab {{ background-color: @grassfield_tab; box-shadow: inset 0 0 0 {line}px @grassfield_edge; }}
+tabbar tab {{ color: @grassfield_tabText; }}
+tabbar tab:hover {{ background-color: @grassfield_tabHover; box-shadow: none; }}
+tabbar tab:selected, tabbar tab:selected:hover, dnd tab {{ color: @grassfield_ink; background-color: @grassfield_tab; box-shadow: inset 0 0 0 {line}px @grassfield_edge; }}
 tabbar tabbox.single-tab {{ background: none; }}
 tabbar tabbox.single-tab tab, tabbar tabbox.single-tab tab:hover {{ background: none; box-shadow: none; }}
 tabbar tabbox > separator {{ margin-top: {(tall - value(control['segmentDividerHeight'])) // 2}px; margin-bottom: {(tall - value(control['segmentDividerHeight'])) // 2}px; }}

@@ -1317,10 +1317,9 @@ apply to every app.
     popover is at `radius.popover`;
   - in a header bar a button is a capsule as high as a toolbar's (`toolbar.groupButton`), buttons side by side share one, and so does a
     choice of pages; a title and its second line never make the bar higher;
-  - tabs are Files' strip: a capsule track, the current one a lighter pill; at a side, the rows of a sidebar. The other tabs' text is the text
-    colour: the softer one holds 4.2:1 on the track;
-  - a choice among a few is the segmented control, in the dark appearance with one plate for the chosen segment (two, as in
-    `SegmentedControl.qml`, leave its text 4.1:1);
+  - tabs are Files' strip: a capsule track, the current one a lighter pill; at a side, the rows of a sidebar. The other tabs' text is
+    `textSecondary`, as in Files;
+  - a choice among a few is the segmented control;
   - sidebars, the headers of a table, the calendar, cards, bars, separators, messages over a page, toasts and banners take the grounds, the
     row heights, the radii and the separators of the apps;
   - a window that is not active selects in `inactiveSelection`, and what is on in it (a switch, a box, a slider, the default button) goes grey
