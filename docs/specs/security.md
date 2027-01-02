@@ -2903,6 +2903,9 @@ Decisions:
   What remains, as for every key of the session: the input method sees the keys as they are typed (it holds the keyboard and gives the
   letters back), one at a time; and through fcitx5's own Qt plugin alone (a module a person chose, a window under XWayland) the place of
   the caret still goes, asked of the field without an event.
+  Assistive technologies get the field (its name, "password text", whether it has the keyboard), never its text input: Qt would send
+  them what it holds when the text is set. Qt says nothing of the focus of an item they do not see, so the field says it itself
+  (`Accessible.focused`, VQ-057): until then a screen reader stayed on the field before and said each letter of the password aloud.
   A secret is typed in `PasswordField.qml` (the lock, the authorization, secret, Vault and server sheets, the Wi-Fi list, the login screen),
   in the shared `Sheet.qml` and in the fields of Settings' sheets (accounts, disks, networks, VPN); each sets `ImhSensitiveData |
   ImhNoPredictiveText`, also while the text is shown (Show Password), which is how the filter knows it then.

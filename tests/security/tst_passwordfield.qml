@@ -121,6 +121,20 @@ Item {
             second.reveal = false;
         }
 
+        // The keyboard is in its text input, which assistive technologies do not see, so Qt tells them nothing when it comes: the field
+        // does. Untold, a screen reader stays on the field before, and says each letter of the password aloud (VQ-057).
+        function test_theFieldSaysItHasTheKeyboard() {
+            other.forceActiveFocus();
+            verify(!secret.Accessible.focused);
+            secret.forceActiveFocus();
+            verify(secret.Accessible.focused);
+            second.forceActiveFocus();
+            verify(second.Accessible.focused);
+            verify(!secret.Accessible.focused, "one field at a time");
+            other.forceActiveFocus();
+            verify(!second.Accessible.focused);
+        }
+
         // The lock face's form (no ring) has an outline under Increase Contrast, in its host's text colour, and none otherwise.
         function test_theLockFacesOutline() {
             const outline = findChild(second, "passwordOutline");

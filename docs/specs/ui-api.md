@@ -434,7 +434,7 @@ Properties added to a public type (not machine-checked: the block above tracks t
   the nearest ancestor that has `handleKey(key: int, autoRepeat: bool): bool` (`Sheet` had it already; a dialog of its own adds
   one). `CheckBox`, `RadioButton` and `Switch` take the two keys and do nothing with them outside a sheet; `Toggle` still flips on
   a page. `Sheet`: Tab goes round its controls. `MenuItem` and `SwatchRow` report `Accessible.focused`. `PasswordField`: a Tab
-  stop (`activeFocusOnTab`), read-only `keyboardHere`. Tests: `tests/unit/tst_sheetbuttons.qml`, `tst_popupmenu.qml`,
+  stop (`activeFocusOnTab`), read-only `keyboardHere`; it reports `Accessible.focused` while its text input has the keyboard (2027-01-02, VQ-057). Tests: `tests/unit/tst_sheetbuttons.qml`, `tst_popupmenu.qml`,
   `tests/security/tst_passwordfield.qml`.
 
 - 2026-12-25 `Slider.levelColor` (read-only: a knobless level's colour), `Tooltip.maxLines` (int, default 1), `TypeAhead.stepping(buffer)`

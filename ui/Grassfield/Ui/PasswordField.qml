@@ -89,6 +89,9 @@ FocusScope {
     Accessible.description: root.reveal ? "" : root.accessibleName
     Accessible.passwordEdit: !root.reveal
     Accessible.focusable: true
+    // The keyboard is in the text input, which assistive technologies never see (Qt would send them what it holds), and Qt tells nothing of the
+    // focus of an item they do not see: told here. Untold, a screen reader stays on the field before and says each letter typed here aloud.
+    Accessible.focused: input.activeFocus && root.keyboardHere
     // Tab and Shift+Tab reach the field, in the reading order (R-8.3). On the scope, not on its text input: a host's KeyNavigation
     // (the login screen's) still has the first word.
     activeFocusOnTab: true
