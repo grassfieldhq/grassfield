@@ -68,7 +68,15 @@ mkdir -p "$work"
 for n in foot chromium; do rm -rf "$dev/isolated/tc-$n"; done
 log=$work/run-$(date +%Y%m%d-%H%M%S).log
 say() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" | tee -a "$log"; }
-pointer() { timeout 30 "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1; }
+# A gesture waits for the compositor at each of its steps. Cut short, it lets the button go half-way: the places read after it mean
+# nothing, so the log says so. TC_POINTER_SECONDS (30): more on a computer without a graphics card, where one step is one slow frame.
+pointer_secs=${TC_POINTER_SECONDS:-30}
+pointer() {
+  local rc=0
+  timeout "$pointer_secs" "$root/scripts/dev/pointer.sh" output "$out" "$@" >>"$log" 2>&1 || rc=$?
+  ((rc != 124)) || say "  the pointer's gesture was cut after $pointer_secs s (TC_POINTER_SECONDS): what follows measures nothing"
+  return "$rc"
+}
 ctl() { timeout 10 "$root/scripts/nestctl" "$@"; }
 dead_proxy=127.0.0.1:9
 client_run() { # <name> <command...>: on the nested socket and the private bus, isolated and offline
