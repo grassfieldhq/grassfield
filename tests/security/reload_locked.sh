@@ -211,9 +211,12 @@ reached() { # <word>
   grep -qE "$(sed 's/./&+/g' <<<"$1")" "$typed" 2>/dev/null
 }
 
-# Types a probe word (letters only, never Return) and checks that foot did not receive it. RL_SETTLE_SECONDS (0.7): the time the word
-# has to get there, more on a computer without a graphics card.
+# Types a probe word (letters only, never Return) and checks that foot did not receive it. RL_SETTLE_SECONDS (0.7 to 60): the time the
+# word has to get there, more on a computer without a graphics card. The control of the setup step has the same time, never more: a
+# control that waits longer than the checks would pass where a leak lands after them.
 settle=${RL_SETTLE_SECONDS:-0.7}
+[[ $settle =~ ^[0-9]{1,2}(\.[0-9]+)?$ ]] && awk -v s="$settle" 'BEGIN { exit !(s >= 0.7 && s <= 60) }' \
+  || { echo "reload_locked: RL_SETTLE_SECONDS is a number of seconds from 0.7 to 60" >&2; exit 2; }
 no_leak() { # <word> <step>
   type_letters 15 "$1"
   sleep "$settle"
@@ -257,7 +260,7 @@ step_setup() {
   "$root/scripts/dev/pointer.sh" output "$name" abs $((x - mx + w / 2)) $((y - my + h / 2)) sleep 200 click >/dev/null
   sleep 0.5
   type_letters 15 control
-  for _ in $(seq 1 40); do reached control && break; sleep 0.25; done
+  sleep "$settle"
   if reached control; then pass "setup: typing reaches the foot window on $name while unlocked (control)"; else fail "setup: control text did not reach foot; leak checks are meaningless"; fi
 }
 

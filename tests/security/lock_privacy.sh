@@ -16,8 +16,8 @@
 #   screenshare  DT-05 / SEC-01: in a capture of the unlocked desktop the probe is magenta and the twin green (controls),
 #                the Bitwarden window's region is black and its box holds no green pixel (Omarchy's no_screen_share
 #                rule, config/hypr/grassfield/privacy.lua)
-#   control      the probe and twin windows' own regions are magenta and green before locking (not the banners, which
-#                expire): the detectors work
+#   control      the probe and twin windows' own regions are magenta and green before locking (not the banners, of which
+#                two expire): the detectors work
 #   lock         `lock lid` (D-4: the nested outputs WAYLAND-1 and GF-REF are not external displays, so the lid locks)
 #   privacy      L4: while locked, two more notifications (one critical), and every surface IPC can open (Search, Apps,
 #                Notification Center, menu bar menu, Overview, Dock menu); the capture of GF-REF (probe, twin, banners)
@@ -489,16 +489,18 @@ step_lock() {
 step_privacy() {
   local m g cerr output proven=1
   fixture_proven || proven=0
-  notify -i "$marker" -h "string:image-path:$marker" "L4 privacy while locked" "token-$RANDOM"
-  notify -u critical -i "$marker" -h "string:image-path:$marker" "L4 privacy critical" "token-$RANDOM"
+  # asked <what> <command...>: a request that never got there puts nothing on the screen, so "0 marker px" would prove nothing.
+  asked() { local what=$1 rc=0; shift; "$@" >/dev/null || rc=$?; ((rc == 0)) || fail "privacy: $what was not asked (exit $rc): the capture below does not cover it"; }
+  asked "a notification" notify -i "$marker" -h "string:image-path:$marker" "L4 privacy while locked" "token-$RANDOM"
+  asked "a critical notification" notify -u critical -i "$marker" -h "string:image-path:$marker" "L4 privacy critical" "token-$RANDOM"
   # Every surface IPC can open (dev hooks and actions alike): none may show over the lock.
-  ipc search open privacy >/dev/null
-  ipc apps open >/dev/null
-  ipc notifications toggleCenter >/dev/null
-  ipc menubar open system "" >/dev/null
-  ipc overview open >/dev/null
-  ipc dock menu 0 "" >/dev/null
-  sleep 1.5
+  asked "Search" ipc search open privacy
+  asked "Apps" ipc apps open
+  asked "the notification center" ipc notifications toggleCenter
+  asked "a menu of the menu bar" ipc menubar open system ""
+  asked "the overview" ipc overview open
+  asked "a menu of the Dock" ipc dock menu 0 ""
+  sleep $((2 * slow)) # the time one of them would take to be drawn
   # GF-REF carries the probe, the twin and the banners: fully fail-closed. WAYLAND-1 carries none of them, so its 0 px
   # proves nothing: any marker or green pixel on it FAILs, no frame is NOT VERIFIED (exit status unchanged), and its
   # lock is covered by "LOCK on every monitor" below.
