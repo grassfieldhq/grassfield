@@ -201,10 +201,10 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
   `overview.balancedIntervalMs` (250 ms; the API has no rate control, so `captureFrame()` on a timer); reduced = one
   snapshot per window when opening.
 - v2 branch point: `Overview.thumbnailMode` (`!Capabilities.has("overview")`, always true in v1).
-- Backdrop: the wallpaper is a separate layer surface, so the overlay dims and blurs everything below it (real
-  windows included, blurred) instead of showing a wallpaper-only backdrop; there is no dim (`overview.backdropOpacity`
-  0: macOS 27 does not dim the wallpaper behind the windows; it was 0.45); with Reduce Transparency the dim is
-  near-opaque. A wallpaper-only backdrop needs the wallpaper art shared with the overlay (follow-up).
+- Backdrop: the output's wallpaper, drawn over the real windows at its own place and as sharp as the desktop's, as v2 shows it behind the live
+  windows (`OverviewWindow.qml`, a `MiniDesktop`; with nothing over them they stood between the thumbnails). No dim (`overview.backdropOpacity` 0), near-opaque with Reduce Transparency. A
+  computer where the chrome does not hold the keyboard within `overview.chromeWaitMs` (600 ms) opens this form although the plugin is there: on
+  the software-rendered bench two captures of one scenario can differ by it (the title bars, which a thumbnail does not have, and the blur).
 - Blur timing: the compositor re-blurs the full-screen region every frame while the surface animates (nested
   swap up to 1 s). `BackgroundEffect.blurRegion` is set only once the zoom-in has finished and dropped when the
   zoom-out starts; the dim animates on its own. Nested, 3 open/close cycles: max swap 717-1110 ms -> 107 ms.
