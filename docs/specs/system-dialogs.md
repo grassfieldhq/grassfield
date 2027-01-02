@@ -1545,7 +1545,9 @@ them, the settings beside them, Return to print and Esc to cancel. The form is G
 owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
 - **Surface.** Highland Mist of the panel class (`Material { mistClass: "panel" }`) at the sheet's radius (`radius.sheet`, the
   window's own corner); the window is clear under it so that the compositor's blur shows through. The compositor draws the
-  shadow.
+  shadow. The sheet is at the session's transparency and level, Reduce Transparency included (`FilesApp.mistTransparency`,
+  `mistLevel`, read by `apps/mist.h`), though the other windows of grassfield-portal are opaque; its groups are on the opaque group fill. What lies behind it
+  is unknown to that process: the tint is the one that keeps its text legible over black and over white.
 - **Title.** The sheet's title (the application's, else "Print") at the top of the settings in the window title style
   (15/600, `window.titleSize`); a heading role is never used on a sheet (`docs/design-system.md` sections 5 and 12.10).
 - **Grouped rows**, the form of Settings' groups (a caption in the headline style over rows on the group fill, `radius.group`,
@@ -1630,7 +1632,7 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
   `tests/integration/print_cups.sh` (libcups against a scratch cupsd: printers, options, a job with its options kept on it, a
   printer language refused before any job). A-PR2 without the nested session: `portal_filechooser.sh` scenario 9 (the real frontend, the sheet's test answer, the
   job in the scratch scheduler with its copies); evince in a nested session is the integrator's. A-PR3: the integrator's.
-- `tests/unit/tst_printsheet.qml`: the sheet's form (the Mist panel class, the title style, the groups, no right-aligned
+- `tests/unit/tst_printsheet.qml`: the sheet's form (the Mist panel class at the session's transparency, the title style, the groups, no right-aligned
   label, no colon), its states, keys, Save as PDF… and the late-keyboard hold.
 
 ### Built in step 6b (ADR-0035 6-10 to 6-30)

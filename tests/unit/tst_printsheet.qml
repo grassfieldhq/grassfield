@@ -101,6 +101,7 @@ TestCase {
     QtObject {
         id: fakeManager
         property string testAnswer: ""
+        property var app: null
     }
 
     Component {
@@ -232,6 +233,18 @@ TestCase {
         compare(surface.mistClass, "panel", "the Mist panel class (docs/design-system.md 12.10)");
         compare(surface.radius, Tokens.radiusSheet);
         compare(String(sheet.color), String(Qt.rgba(0, 0, 0, 0)), "the window clear under the Mist");
+        // The Mist lets what is behind through, though this process's own windows are opaque (FilesAppearance): at the session's
+        // transparency (FilesApp.mistTransparency), the token's default when none is stored, opaque with Reduce Transparency (VQ-081).
+        Appearance.transparency = 0;
+        fakeManager.app = null;
+        compare(surface.transparency, Tokens.materialDefaultTransparency, "no setting: the default");
+        for (const t of [-1, 0.5, 0]) {
+            fakeManager.app = {mistTransparency: t};
+            compare(surface.transparency, t < 0 ? Tokens.materialDefaultTransparency : t);
+            compare(surface.blurActive, t !== 0);
+            verify(t === 0 ? surface.tintAlpha === Tokens.mistLevelOpaque : surface.tintAlpha < 1, "the tint at " + t + ": " + surface.tintAlpha);
+        }
+        fakeManager.app = null;
         const heading = test.find(sheet.contentItem, it => it.Accessible.role === Accessible.Heading && it.text === "Quarterly Report");
         verify(heading !== null, "the title over the groups");
         compare(heading.font.pixelSize, Tokens.windowTitleSize);

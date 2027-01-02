@@ -22,6 +22,12 @@ QtObject {
             property: "transparency"
             value: 0
         },
+        // The level of what is Mist here: the print sheet, which takes the session's transparency itself (PrintSheet.qml).
+        Binding {
+            target: Appearance
+            property: "mistLevel"
+            value: root.app.mistLevel || "mist"
+        },
         // The window's own white background and secondary text (Appearance.windowSurface).
         Binding {
             target: Appearance

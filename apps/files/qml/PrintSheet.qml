@@ -522,10 +522,15 @@ Window {
     onClosing: sheetItem.cancel()
 
     // The sheet's surface: Highland Mist of the panel class (docs/design-system.md sections 4.3 and 12.10), at the sheet's radius
-    // (the window's own corner, R-4.5.1). The compositor draws the window's shadow, so the material draws none of its own.
+    // (the window's own corner, R-4.5.1), at the session's transparency: this process's own windows are opaque (FilesAppearance), and the
+    // sheet was with them, over a blur nobody saw (VQ-081). The compositor draws the window's shadow, so the material draws none of its own.
     Material {
         id: surface
         anchors.fill: parent
+        transparency: {
+            const t = sheetItem.manager.app?.mistTransparency ?? -1;
+            return t < 0 ? Tokens.materialDefaultTransparency : t;
+        }
         mistClass: "panel"
         radius: Tokens.radiusSheet
         shadowEnabled: false
