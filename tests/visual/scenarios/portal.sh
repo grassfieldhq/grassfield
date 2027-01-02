@@ -10,12 +10,13 @@ handle=/org/freedesktop/portal/desktop/request/1_1/visual
 folder="<b'$VS_FILES'>"
 paper="{'PPDName': <'A4'>, 'Name': <'iso_a4'>, 'DisplayName': <'A4'>, 'Width': <210.0>, 'Height': <297.0>, 'MarginTop': <10.0>, 'MarginBottom': <10.0>, 'MarginLeft': <10.0>, 'MarginRight': <10.0>, 'Orientation': <'portrait'>}"
 
+# GF_TEST_BUS_DIR: where the nested private bus has its socket (scripts/dev/shell-run.sh); a session's own bus is never there.
 asked() { # asked INTERFACE.METHOD ARGUMENTS...: the portal's program alone, then the request
   local method=$1
   shift
   vs_kill_clients
   # No printer of the computer's: the sheet says that there is none.
-  vs_spawn env GF_TEST_BUS=1 GF_TEST_BUS_DIR="$VS_DEV" CUPS_SERVER="$VS_STATE/no-cups" "$VS_DEV/build/grassfield-portal"
+  vs_spawn env GF_TEST_BUS=1 GF_TEST_BUS_DIR=/tmp CUPS_SERVER="$VS_STATE/no-cups" "$VS_DEV/build/grassfield-portal"
   vs_must "the portal" portal_up
   vs_spawn gdbus call --session --timeout 300 --dest org.freedesktop.impl.portal.desktop.grassfield --object-path /org/freedesktop/portal/desktop \
     --method "org.freedesktop.impl.portal.$method" "$handle" org.example.Writer "" "$@"

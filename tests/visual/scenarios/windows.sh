@@ -7,10 +7,11 @@ trap a11y_stop EXIT
 a11y_session
 picture=$VS_ROOT/branding/brandkit-proposal/assets/lockup-stacked-white.png
 
+# GF_TEST_BUS_DIR: where the nested private bus has its socket (scripts/dev/shell-run.sh); a session's own bus is never there.
 # NAME | the window's class | what says that it is there: role | name | the program and its arguments
 while IFS='|' read -r name class role text program; do
   read -ra command <<<"$program"
-  vs_spawn env GF_TEST_BUS=1 GF_TEST_BUS_DIR="$VS_DEV" "$VS_DEV/build/${command[0]}" "${command[@]:1}"
+  vs_spawn env GF_TEST_BUS=1 GF_TEST_BUS_DIR=/tmp "$VS_DEV/build/${command[0]}" "${command[@]:1}"
   vs_wait_clients 1
   there() { a11y_find "$(vs_window_pid "$class")" "$role" "$(vs_name "$text")" --wait 0; }
   VS_MUST=${VS_MUST:-20} vs_must "$name" there
