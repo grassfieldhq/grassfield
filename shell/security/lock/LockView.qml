@@ -376,6 +376,8 @@ Item {
         opacity: root.contentOpacity
         upperY: dateClock.y + dateClock.height
         lowerY: account.y
+        // The hour of the hills it lies on, frozen with them; the day's tint over anything else.
+        variant: root.backdrop !== null && root.backdrop.kind === "art" && (root.backdrop.artwork || "grassfield") === "grassfield" ? root.backdrop.variant : ""
     }
 
     // Any click focuses the password field.

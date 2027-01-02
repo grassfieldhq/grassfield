@@ -848,8 +848,9 @@ radius 26. "Change User" at the foot only when the machine has more than one acc
 layout's code at the start of the field with several layouts; the line under the field says what the fingerprint reader waits for or
 refused (security.md). Security code (`WlSessionLock`,
 PAM) is untouched; any visual change gets the security review (R12).
-Login (greetd, ADR-0071): the same lock face on the default artwork, from the same Grassfield.Ui parts the lock draws:
-`LockMist` (Mist of the lock class in two reliefs), `LockClock` (date in the region's order, the clock), `AccountPicture`
+Login (greetd, ADR-0071): the same lock face on the Grassfield hills at the hour it is (dark set, Q-197), from the same Grassfield.Ui parts the
+lock draws; once the password is accepted it fades to its ground before the session starts (A-17).
+`LockMist` (Mist of the lock class in two reliefs, in the hour's dark tint over the hills, ADR-0075), `LockClock` (date in the region's order, the clock), `AccountPicture`
 (the picture or the initials), `PasswordField` (the dark inset, radius 26, the return arrow, no ring: U23), `LockMessage`
 (the line under the field, the Caps Lock hint, `lock.messageSize`) and `ShakeCue` (the wrong-password cue, section 8). At
 the foot: the keyboard layout ("Keyboard: French", a keyboard glyph before it, the name in the screen's language), Restart and Shut Down (not while somebody's session is

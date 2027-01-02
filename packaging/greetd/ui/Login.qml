@@ -40,8 +40,16 @@ QtObject {
     // the message; GreeterScreen's Show Details reveals it). "" when there is nothing more to say. Never the password: greetd and
     // PAM do not echo what was typed.
     property string details: ""
-    // The session was asked for (greetd accepted the password): an error now is the session's, not the password's.
+    // greetd accepted the password: the screens fade to their ground (`leave`), then the session is asked for. An error now is the
+    // session's, not the password's.
     property bool launching: false
+    // The length of that fade, which the host draws (GreeterScreen); greetd's Quickshell service ends this process with the launch.
+    property int leaveMs: 0
+    readonly property Timer leave: Timer {
+        interval: root.leaveMs
+        onTriggered: if (root.launching)
+            root.launchSession()
+    }
     // PAM refused the password: the screens play the field's wrong-password cue.
     signal failed
 
@@ -59,7 +67,6 @@ QtObject {
 
     // The session greetd starts once PAM has accepted: this exact command, never anything given by the user or the environment.
     function launchSession(): void {
-        root.launching = true;
         Greetd.launch(["/usr/lib/grassfield/greetd/login-session"], [], true);
     }
 
@@ -87,6 +94,7 @@ QtObject {
         root.lastError = "";
         root.details = "";
         root.launching = false;
+        root.leave.stop();
         if (over !== true && Greetd.state !== GreetdState.Inactive)
             Greetd.cancelSession();
         root.busy = false;
@@ -145,7 +153,8 @@ QtObject {
 
         function onReadyToLaunch(): void {
             root.held = "";
-            root.launchSession();
+            root.launching = true;
+            root.leave.restart();
         }
 
         // A wrong password says so; any other refusal (a locked or expired account) says it was refused, PAM's words behind

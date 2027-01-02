@@ -355,6 +355,13 @@ that started before the drop-in was installed (restart once).
   message: Connection refused", shown in place of "Incorrect password". `Login.end(text, over)` no longer cancels an attempt
   that is over, and an error is said only while an attempt is under way.
 
+- **A-17. The hour, and the way out** (January 2027, VQ-102; owner decision Q-197: the hills at the four hours on the login screen too; R12).
+  The artwork is the dark set at the hour it is, by the fixed hours of the time-of-day rule (ADR-0040 section 2, `TimeOfDay.at` without a point):
+  nothing but the clock is read, no time zone table and no process. The Mist takes that hour's tint (ADR-0075). Once greetd accepts the
+  password, the screen fades to its ground (`Login.leaveMs`, at most `motion.reducedMax`), then the one fixed session command is asked for by
+  the one timer that does it; an Escape, or any other end, stops that timer and cancels the session, as before. The held copy of the
+  password is emptied before the fade. `tests/ci/greeter_ui.py` (three mutants), `tests/shell/greeter_conversation.sh` (a fake greetd).
+
 ## Not verified here (this machine runs Omarchy 4.5.0-3 with SDDM, no greetd)
 
 A real boot of greetd with the drop-in on Omarchy 4.6: the merged unit, the derived file read by greetd 0.10.x, PAM through

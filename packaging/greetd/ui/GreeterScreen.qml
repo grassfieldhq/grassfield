@@ -88,6 +88,12 @@ PanelWindow {
         onTriggered: root.now = new Date()
     }
 
+    // The hills at this hour, in the dark set (owner decision Q-197, ADR-0131): the fixed hours of the time-of-day rule (TimeOfDay.js),
+    // which ask for nothing but the clock: this screen reads no time zone table. Near sunrise and sunset the desktop, which follows the
+    // zone's sun, may be one hour of the day ahead or behind.
+    readonly property double minute: Math.floor(root.now.getTime() / 60000) * 60000
+    readonly property string variant: TimeOfDay.at(root.minute, null, TimeOfDay.rules(Tokens)).phase + ".dark"
+
     Connections {
         target: root.login
 
@@ -229,17 +235,19 @@ PanelWindow {
         shadowVerticalOffset: Tokens.lockTextShadowOffsetY
     }
 
-    // Everything fades in once (Reduce Motion's form: at most motion.reducedMax; the greeter has no setting to turn it off).
+    // Everything fades in once, and out to the ground once the password is accepted, before the session starts (Reduce Motion's form: at
+    // most motion.reducedMax; the greeter has no setting to turn it off). A session that cannot start brings it back.
     FocusScope {
         id: content
         anchors.fill: parent
         focus: true
-        opacity: 0
-        Component.onCompleted: opacity = 1
+        property bool entered: false
+        opacity: content.entered && !root.login.launching ? 1 : 0
+        Component.onCompleted: content.entered = true
 
         Behavior on opacity {
             NumberAnimation {
-                duration: Appearance.duration(Tokens.lockFadeInMs)
+                duration: root.login.launching ? root.login.leaveMs : Appearance.duration(Tokens.lockFadeInMs)
             }
         }
 
@@ -249,6 +257,7 @@ PanelWindow {
 
         GrassfieldArtwork {
             anchors.fill: parent
+            variant: root.variant
         }
 
         // Highland Mist of the lock class, banded under the two text columns as on the lock (the whole surface is the near plane
@@ -257,6 +266,7 @@ PanelWindow {
             anchors.fill: parent
             upperY: dateClock.y + dateClock.height
             lowerY: root.primary ? account.y : height
+            variant: root.variant
         }
 
         // Any click focuses the password field, as on the lock, or the picker's tile (and leaves an armed Restart or Shut Down).

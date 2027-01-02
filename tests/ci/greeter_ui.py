@@ -238,6 +238,12 @@ def check(files, face):
     if end is None or not (re.search(r"\bheld\s*=\s*\"\"\s*;", end) and "Greetd.cancelSession()" in end
                            and re.search(r"clearCount\s*\+\+", end)):
         problems.append("end() does not empty the held copy, cancel the session and empty the field")
+    # The session starts once the screens have faded, from the one timer, and only while the accepted attempt still stands: an end stops it.
+    if len(re.findall(r"\broot\s*\.\s*launchSession\b", login)) != 1 or not re.search(r"onTriggered:\s*if\s*\(\s*root\.launching\s*\)\s*root\.launchSession\(\)", login) \
+            or len(re.findall(r"\blaunching\s*=\s*true\b", login)) != 1 or "root.launching = true;" not in (function_body(login, "onReadyToLaunch") or ""):
+        problems.append("the session is not started once, by the fade's timer, for the attempt that greetd accepted (launching)")
+    if end is None or not re.search(r"\blaunching\s*=\s*false\s*;\s*root\.leave\.stop\(\)", end):
+        problems.append("end() does not stop the start of the session")
     if function_body(login, "cancel") is None or "root.end(" not in function_body(login, "cancel"):
         problems.append("cancel() does not end the attempt")
 
@@ -409,7 +415,10 @@ def mutants(files, face):
         mut("Login.qml", "Greetd.launch([", "Greetd.launch(root.user, [", "a user-controlled command"),
         mut("Login.qml", 'Greetd.respond(root.held);\n                root.held = "";', "Greetd.respond(root.held);", "the held copy kept after answering"),
         mut("Login.qml", 'root.held = secret;', 'root.held = secret + "x";', "the held copy altered"),
-        mut("Login.qml", 'root.held = "";\n            root.launchSession();', "root.launchSession();", "the held copy kept at launch"),
+        mut("Login.qml", 'root.held = "";\n            root.launching = true;', "root.launching = true;", "the held copy kept at launch"),
+        mut("Login.qml", "onTriggered: if (root.launching)\n            root.launchSession()", "onTriggered: root.launchSession()", "a session started after its attempt was cancelled"),
+        mut("Login.qml", "        root.leave.stop();\n", "", "a cancel that leaves the session's timer running"),
+        mut("Login.qml", "        root.busy = true;\n", "        root.busy = true;\n        root.launching = true;\n", "launching before greetd accepted"),
         mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused, true);", "root.message = (reason === \"\" ? root.wrongPassword : root.refused);", "a failure that does not end the attempt"),
         mut("Login.qml", "            root.end(sentence);", "            root.end(sentence + Logic.clean(error));", "greetd's raw error as the message"),
         mut("Login.qml", "root.end(reason === \"\" ? root.wrongPassword : root.refused, true);", "root.end(reason === \"\" ? root.wrongPassword : reason);", "PAM's raw words as the message"),

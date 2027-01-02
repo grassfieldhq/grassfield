@@ -34,6 +34,12 @@ out=$(run --cancel-error "$gone")
 check "every wrong password says so, however often" "$(grep '^wrong' <<<"$out" | sort | uniq -c | sed 's/^ *//')" "3 wrong | Incorrect password. Try again. |  | busy false | launching false"
 check "the right one then starts the session" "$(grep -c '"type": "start_session"' "$tmp/g.log")" 1
 [[ -n $out ]] || tail -5 "$tmp/out"
+# The screens fade to their ground first (VQ-102): the session is asked for leaveMs after greetd's "success", not at once.
+waited=$(jq -rs '[.[] | select(.type == "start_session" or (.direction == "reply" and .type == "success")) | .at] | if length >= 2 then (.[-2] - .[-3]) * 1000 | floor else -1 end' "$tmp/g.log")
+check "the session is asked for once the screens have faded" "$((waited >= 290 && waited < 690))" 1
+rm -f "$tmp/g.log"
+GREETER_CANCEL=1 run --cancel-error "$gone" >/dev/null
+check "Escape during that fade starts no session, and cancels the accepted one" "$(grep -c '"type": "start_session"' "$tmp/g.log")/$(tail -n 3 "$tmp/g.log" | grep -c '"type": "cancel_session"')" "0/1"
 rm -f "$tmp/g.log"
 out=$(run --create-error "the service is broken")
 check "a real error of the login service is still said, with its own words behind Show Details" "$(grep '^wrong' <<<"$out" | sort -u)" \

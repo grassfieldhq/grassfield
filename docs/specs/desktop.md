@@ -45,13 +45,15 @@ The session's entrance (ADR-0040 step 6, ID-20): the wallpaper maps first with i
 Session continuity (finish plan J6; ADR-0040 P-1 one ground, ADR-0042, ADR-0071): from the boot screen to the desktop and the lock,
 nothing shows black where a Grassfield stage draws. Before any wallpaper is known each stage stands on `session.ground`: the boot
 theme (Plymouth's two background colours and its generated `tokens.sh`), the login screen's compositor (`packaging/greetd/greeter.lua`)
-and its windows (`GreeterScreen.qml`, under the default artwork, the dark Grassfield evening, whose ground it is), the session's
+and its windows (`GreeterScreen.qml`, under the Grassfield hills in their dark set, at the hour it is: Q-197; the ground is their evening's), the session's
 compositor (`looknfeel.lua`, or the ground the shell last gave it) and the lock's fallbacks (`Lock.qml`, `LockWallpaper.qml`);
 `tests/unit/tst_sessionexit.qml` holds them to the token. Then the wallpaper's first frame (above), the entrance, and on the lock
-the same wallpaper's still with the Mist band (`LockMist`). The Mist's phase tint (Q-52, ADR-0075) is the desktop's only; the lock and
-the login screen keep the day tint until the R12 follow-up. A lock surface whose screen is not known yet shows the
-same ground (`Lock.groundOf`, R12 review of the finish campaign). Known gaps, R12 (`packaging/greetd/`): the login screen always shows the evening artwork, and quits without
-handing over a ground (the session's compositor then starts on the user's last ground). The DRM hand-off between the login screen's
+the same wallpaper's still with the Mist band (`LockMist`). The Mist's phase tint (Q-52, ADR-0075) is the desktop's, and the lock's
+and the login screen's over the hills (`LockMist.variant`, VQ-102). A lock surface whose screen is not known yet shows the
+same ground (`Lock.groundOf`, R12 review of the finish campaign). The login screen takes its hour from the fixed hours of the
+time-of-day rule (`TimeOfDay.at` without a point: it reads no time zone table), and, once the password is accepted, fades to that ground before it asks
+for the session (`Login.leaveMs`, at most `motion.reducedMax`; an Escape in that time still cancels). Known gap: the session's compositor then
+starts on the user's last ground, which may be another colour. The DRM hand-off between the login screen's
 compositor and the session's is not verified here.
 
 The desktop exposes nothing before its first layout is final (`Logic.settledOn`): the surface is sized, the settings file, the widgets file and the positions file were read, and the first complete listing of the resolved folder is in. `lay` stays empty until then, so no icon appears at a default slot and then moves, and no partial listing is shown and then pruned. The folder model starts on the process's working directory (often the home folder) before its folder is set: a row whose parent is not the desktop folder is a stale row, the listing is refused and nothing is pruned. Align and Align By do nothing before the desktop is ready (they would save empty positions). Each icon stays invisible until its image is in and, for a launcher, its file is read, bounded by `desktopIcon.loadTimeout` (macOS shows each icon whole).

@@ -35,7 +35,8 @@ code read with comments removed and string contents blanked:
      (`edgeShown: root.focusRing`, `ringShown: root.focusRing && ...`); FieldFrame draws its edge and its one FocusRing only
      when told (`border.width: root.edgeShown && ...`, `visible: root.ringShown`). The lock turns the ring off, so the box
      shows the palette's fill and nothing that follows the appearance. Since lot 6 (ADR-0068, the lock screen in Highland Mist): its Mist is the
-     dark Mist (the palette's materialTint, the lock class's dark density: every Appearance.mistDensity names it, `true`), its
+     dark Mist (the palette's materialTint, or its hour's dark tint over the Grassfield hills, Q-52: LockMist's `tint`, the one tint it draws
+     with; the lock class's dark density: every Appearance.mistDensity names it, `true`), its
      grain the dark Mist's (MistGrain given Tokens.mistGrainDark and mistGrainStrengthDark), and its clock (ClockText, which
      has no colour of its own) the palette's text colour.
      Since the login screen shares the lock face (ADR-0071, its amendment), the Mist, the date and clock, the picture, the line
@@ -513,6 +514,13 @@ def findings(files, writers=None):
         for m in re.finditer(r"\bmaterialTint\b", code):
             if not re.search(r"root\.colors\.materialTint$", code[:m.end()]):
                 out.append(f"{path}: a Mist tint that is not its palette's (root.colors.materialTint)")
+    if not re.search(r"^\s*readonly property color tint: MistPhase\.open\(MistPhase\.valid\(root\.phase\), Appearance\.effectiveTransparency, "
+                     r"Appearance\.increaseContrast\)\s*\? MistPhase\.colours\(root\.phase, Tokens\)\.dark : root\.colors\.materialTint\s*$", mist, re.M) \
+            or len(re.findall(r"\bMistPhase\s*\.\s*colours\b", mist + view)) != 1:
+        out.append(f"{MIST}: its tint is not the dark Mist's, the palette's or its hour's (MistPhase.colours(...).dark)")
+    drawn = [call_args(mist, m.end())[0] for m in re.finditer(r"\bAppearance\s*\.\s*withAlpha\s*\(", mist)]
+    if len(drawn) != 3 or set(drawn) != {"root.tint"} or re.search(r"\bTokens\s*\.\s*mistTint", mist + view):
+        out.append(f"{MIST}: a plane of the Mist drawn in another colour than its tint (root.tint)")
     densities = []
     for path in (VIEW, MIST):
         strings = code_of(files.get(path) or "", keep_strings=True)
@@ -681,8 +689,10 @@ def main(argv):
             ("lot 6: the Mist's density of the appearance (Appearance.dark)", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, Appearance.dark)", 1)}),
             ("lot 6: the Mist's density of the light appearance", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"lock\", scrim.transparency, false)", 1)}),
             ("lot 6: another class's density on the lock", {MIST: lambda s: s.replace("Appearance.mistDensity(\"lock\", scrim.transparency, true)", "Appearance.mistDensity(\"panel\", scrim.transparency, true)", 1)}),
-            ("lot 6: the Mist's tint of the appearance", {MIST: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)", "Appearance.withAlpha(Appearance.colors.materialTint, scrim.nearAlpha)", 1)}),
-            ("lot 6: the Mist's tint from the light tokens", {MIST: lambda s: s.replace("Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)", "Appearance.withAlpha(Tokens.mistTintLight, scrim.farAlpha)", 1)}),
+            ("lot 6: the Mist's tint of the appearance", {MIST: lambda s: s.replace("Appearance.withAlpha(root.tint, scrim.nearAlpha)", "Appearance.withAlpha(Appearance.colors.materialTint, scrim.nearAlpha)", 1)}),
+            ("Q-52: the light Mist's tint of the hour", {MIST: lambda s: s.replace("MistPhase.colours(root.phase, Tokens).dark", "MistPhase.colours(root.phase, Tokens).light", 1)}),
+            ("Q-52: the hour's tint without the gates of the Mist", {MIST: lambda s: s.replace("MistPhase.open(MistPhase.valid(root.phase), Appearance.effectiveTransparency, Appearance.increaseContrast)", "MistPhase.valid(root.phase)", 1)}),
+            ("lot 6: the Mist's tint from the light tokens", {MIST: lambda s: s.replace("Appearance.withAlpha(root.tint, scrim.farAlpha)", "Appearance.withAlpha(Tokens.mistTintLight, scrim.farAlpha)", 1)}),
             ("lot 6: the grain in the light Mist's colour", {MIST: lambda s: s.replace("grainColor: Tokens.mistGrainDark", "grainColor: Tokens.mistGrainLight", 1)}),
             ("lot 6: the grain at the light Mist's strength", {MIST: lambda s: s.replace("strength: Tokens.mistGrainStrengthDark", "strength: Tokens.mistGrainStrengthLight", 1)}),
             ("lot 6: the clock in the appearance's text colour", {VIEW: lambda s: s.replace("        date: FixedTime.date(clock.date)\n        textColor: root.colors.text\n", "        date: FixedTime.date(clock.date)\n        textColor: Appearance.colors.text\n", 1)}),

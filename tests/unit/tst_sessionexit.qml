@@ -47,7 +47,9 @@ TestCase {
         compare(("#" + greeterLua[1]).toUpperCase(), ground, "the login screen's compositor");
         const greeter = source("packaging/greetd/ui/GreeterScreen.qml");
         verify(/^    color: Tokens\.sessionGround$/m.test(greeter), "the login screen's windows");
-        verify(/GrassfieldArtwork \{\s*anchors\.fill: parent\s*\}/.test(greeter), "the login screen draws the default artwork");
+        verify(/GrassfieldArtwork \{\s*anchors\.fill: parent\s*variant: root\.variant\s*\}/.test(greeter), "the login screen draws the default artwork");
+        verify(/readonly property string variant: TimeOfDay\.at\(root\.minute, null, TimeOfDay\.rules\(Tokens\)\)\.phase \+ "\.dark"/.test(greeter), "at the hour it is (Q-197)");
+        verify(/opacity: content\.entered && !root\.login\.launching \? 1 : 0/.test(greeter), "it leaves to that ground");
         compare(Artwork.palette(Tokens, "grassfield", Artwork.DEFAULT_VARIANT).ground, ground, "whose ground is the session's");
         const lock = source("shell/security/lock/Lock.qml");
         verify(/return root\.stills \? root\.stills\.ground : Tokens\.sessionGround;/.test(lock), "the lock's fallback");

@@ -341,9 +341,9 @@ def backdrops(tok, role, appearance, t, wallpaper):
         return [over(shadow, tok.path(a), wallpaper) for a in ("lock.dimOpacity", "saver.wallpaperDimOpacity")]
     if kind in LOCK_BACKDROPS:
         # The near plane of the lock's Mist (every text line lies on it) at both levels, then what lies on it.
-        tint = tok.color("darkColors", appearance, "materialTint")
+        # On every tint it can take: the day's, and the hour's of the hills behind it (Q-52, LockMist.variant).
         shadow = tok.color("darkColors", appearance, "shadow")
-        bases = [over(tint, lock_mist_alpha(tok, level, t, True), wallpaper) for level in MIST_LEVELS]
+        bases = [over(tint, lock_mist_alpha(tok, level, t, True), wallpaper) for tint in mist_tints(tok, "dark") for level in MIST_LEVELS]
         if kind == "lock":
             return bases
         if kind == "lock-avatar":
@@ -625,26 +625,26 @@ class ContrastTokens(unittest.TestCase):
         self.assertEqual(lock_mist_alpha(self.tok, "mist", d, False), self.tok.path("mist.classLockDark"))
         self.assertEqual(lock_mist_alpha(self.tok, "mist", 0.0, True), self.tok.path("mist.levelOpaque"))
         self.assertLess(band, self.tok.path("mist.levelOpaque"))
-        tint = self.tok.color("darkColors", "dark", "materialTint")
         text = self.tok.color("darkColors", "dark", "text")
-        floor = next(i / 100 for i in range(101)
-                     if all(wcag(text, over(tint, i / 100, back)) >= 4.5 for back in glass_backdrops(0.0) + glass_backdrops(1.0)))
-        self.assertGreaterEqual(band, floor)
-        self.assertEqual(floor, 0.64, "the worst-case floor of the lock's text on the dark Mist")
+        for tint in mist_tints(self.tok, "dark"):
+            floor = next(i / 100 for i in range(101)
+                         if all(wcag(text, over(tint, i / 100, back)) >= 4.5 for back in glass_backdrops(0.0) + glass_backdrops(1.0)))
+            self.assertGreaterEqual(band, floor, tint)
+            self.assertLessEqual(floor, 0.64, "the worst-case floor of the lock's text on the dark Mist %s" % (tint,))
 
     def test_lock_text_holds_under_the_grain(self):
         # The grain is decoration, but it lightens the near plane where its tile is brightest (shaders/grain.frag: the grain
         # colour at 2 x strength x the tile's value, at most 1): the lock's text still holds 4.5:1 there over every wallpaper
         # colour, at both levels (the margin of lock.mistBandAlpha over the floor is for it).
         text = self.tok.color("darkColors", "dark", "text")
-        tint = self.tok.color("darkColors", "dark", "materialTint")
         grain = hex_rgb(self.tok.path("mist.grainDark"))
         peak = 2 * self.tok.path("mist.grainStrengthDark")
         d = self.tok.path("material.defaultTransparency")
-        for level in MIST_LEVELS:
-            for wp in WALLPAPER_COLORS:
-                base = over(tint, lock_mist_alpha(self.tok, level, d, True), wp)
-                self.assertGreaterEqual(wcag(text, over(grain, peak, base)), 4.5, "%s %s" % (level, wp))
+        for tint in mist_tints(self.tok, "dark"):
+            for level in MIST_LEVELS:
+                for wp in WALLPAPER_COLORS:
+                    base = over(tint, lock_mist_alpha(self.tok, level, d, True), wp)
+                    self.assertGreaterEqual(wcag(text, over(grain, peak, base)), 4.5, "%s %s %s" % (tint, level, wp))
 
     def test_lock_model_matches_the_qml(self):
         # The lock backdrops above mirror these lines; a change in the QML must change the model (and this test) too.
@@ -662,8 +662,11 @@ class ContrastTokens(unittest.TestCase):
                      "readonly property real density: Appearance.mistDensity(\"lock\", scrim.transparency, true)",
                      "readonly property real farAlpha: Appearance.mistRaised(scrim.density, scrim.transparency)",
                      "readonly property real nearAlpha: Appearance.mistRaised(Math.max(Tokens.lockMistBandAlpha, scrim.density), scrim.transparency)",
-                     "readonly property color near: Appearance.withAlpha(root.colors.materialTint, scrim.nearAlpha)",
-                     "readonly property color far: Appearance.withAlpha(root.colors.materialTint, scrim.farAlpha)",
+                     "readonly property color near: Appearance.withAlpha(root.tint, scrim.nearAlpha)",
+                     "readonly property color far: Appearance.withAlpha(root.tint, scrim.farAlpha)",
+                     # Its hour's tint over the hills, by the gates of every Mist; the day's otherwise.
+                     "readonly property color tint: MistPhase.open(MistPhase.valid(root.phase), Appearance.effectiveTransparency, Appearance.increaseContrast)\n"
+                     "        ? MistPhase.colours(root.phase, Tokens).dark : root.colors.materialTint",
                      "readonly property real upperEdge: root.upperY / Math.max(1, height)",
                      "readonly property real lowerEdge: root.lowerY / Math.max(1, height)",
                      "readonly property real feather: Tokens.lockScrimFeather / Math.max(1, height)",
