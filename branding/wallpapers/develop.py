@@ -79,12 +79,20 @@ def develop(path, look, time=0.0, clouds=None):
     return compose(*load(path), look, time, clouds)
 
 
+def despeckle(colour, limit=1.5):
+    """Hold back a lone pixel far brighter than what is around it: a leaf that caught the sun in too few samples."""
+    light = colour.max(axis=2)
+    around = np.stack([np.roll(light, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1) if x or y])
+    most = np.partition(around, 5, axis=0)[5] * limit + 1e-4         # the third brightest of the eight neighbours
+    return colour * np.minimum(1.0, most / np.maximum(light, 1e-6))[..., None]
+
+
 def load(path):
     """(the sun's light, the sky's light, place, distance, coverage, the bare sky) of a render, free of its noise."""
     from denoise import denoise
     ch = channels(path)
     albedo, normal = group(ch, "Denoising Albedo"), group(ch, "Denoising Normal", "XYZ")
-    sun, sky = (denoise(group(ch, "Combined_" + g), albedo, normal) for g in ("sun", "sky"))
+    sun, sky = (denoise(despeckle(despeckle(group(ch, "Combined_" + g))), albedo, normal) for g in ("sun", "sky"))
     cover = np.clip(ch["ViewLayer.Combined.A"], 0, 1)
     bare = group(channels(path.replace(".exr", "-sky.exr")), "ViewLayer.Combined")
     return sun, sky, group(ch, "Position", "XYZ"), ch["ViewLayer.Depth.Z"], cover, resize(bare, *cover.shape)
