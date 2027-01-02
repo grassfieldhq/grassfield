@@ -8,7 +8,7 @@ units. Neither the install script nor the Store changes.
 
 ## Context
 
-GTK 3, GTK 4 and libadwaita applications wear Grassfield's shapes, colours and accent, but not those installed as Flatpak, which is how Grassfield Store installs most of them. Measured on 2027-01-02 with Flatpak 1.18.6, three applications
+GTK 3, GTK 4 and libadwaita applications wear Grassfield's shapes, colours and accent, but not those installed as Flatpak, from Grassfield Store or elsewhere. Measured on 2027-01-02 with Flatpak 1.18.6, three applications
 of Flathub, the real portal frontend and Grassfield's Settings backend:
 
 - **GTK 3** (Meld 3.24.1) stays light in the dark appearance. GTK 3 knows the appearance by the name of the theme alone, and its sandbox has no theme of the name the portal gives.

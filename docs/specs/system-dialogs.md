@@ -1357,7 +1357,7 @@ apply to every app.
   - From GTK 4.20 on (GNOME runtimes 49 and later), the app's own GTK or its runtime's. The sheet keeps its dark and its Increase Contrast
     colours in `@media` blocks, which GTK reads since 4.20 (`var()` and `color-mix()` since 4.16): before, its light colours would stay
     in the dark appearance. An app on an older GTK 4 gets neither the sheet nor the themes: it keeps the toolkit's look and follows light and
-    dark. GTK 3 apps have the whole look on every runtime.
+    dark. GTK 3 apps have the whole look on the old runtimes too (seen on GNOME 46 and 51).
   - For the length of the session: `grassfield-flatpak-look-session.service` places it at the start and takes it away at the end, so
     the Omarchy session finds the apps as they were. `grassfield-flatpak-look.path` starts the program again when Flatpak installs, updates or removes
     an app, when an app gets its data folder, and when the accent changes. A running app takes a new accent when it restarts; the appearance follows at once.
@@ -1423,7 +1423,8 @@ apply to every app.
   looks, the sheet where the `@import` leads, the themes where GTK 4 looks, all read-only; no permission more; the app still starts with the person's overrides
   of `xdg-data/themes` and `xdg-config/gtk-4.0` (`tests/integration/flatpak_look.sh`). By hand, 2027-01-02, on a headless Sway with the real
   frontend and backend: Meld (GTK 3), Volume Control (GTK 4) and Calculator (libadwaita) from Flathub, in light and in dark, with and without Increase
-  Contrast, and one window of each control on the GNOME runtimes 46 to 51 (ADR-0130).
+  Contrast; a window of the usual controls on the GNOME runtimes 49, 50 and 51 (GTK 4, libadwaita) and on 46 and 51 (GTK 3); what each GTK 4 from GNOME 46 to
+  51 reads of the sheet's CSS (ADR-0130).
 - A-AP4 (L0) crash: the backend killed, the next read through the real frontend activates it again and returns Grassfield's
   values, and the new process signals the next change; with a frontend that never answers, the backend still starts (no GUI,
   no wait) (scenarios 3, 5); a backend whose activation fails when the frontend starts is left out by that frontend for good
