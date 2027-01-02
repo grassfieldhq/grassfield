@@ -24,7 +24,7 @@ juste après Writer (Q-200, § 4). Le comment est dans l'ADR-0132.
 | # | Chantier | Fini quand | État |
 |---|---|---|---|
 | 1 | **L'essai de fidélité** de Writer, sur une trentaine de vrais fichiers faits avec Word, comparés avec LibreOffice | **aucun contenu perdu après l'enregistrement, et au moins 27 documents sur 30 affichés aussi bien qu'avec LibreOffice** (seuil fixé par le propriétaire avant l'essai) ; sinon la suite s'arrête | attend les fichiers ; un premier passage sur sept documents fabriqués n'a rien perdu |
-| 2 | **Une base propre** : l'ADR, le superflu débranché, la même version de `craft-libs` pour les trois apps, un paquet Arch | Writer se construit depuis nos dépôts et ne contacte aucun serveur tout seul | Writer : branche poussée le 2 janvier, à relire. Reste le paquet installé sur un vrai système, puis la même version de `craft-libs` et le même travail pour Tables et Presenter |
+| 2 | **Une base propre** : l'ADR, le superflu débranché, la même version de `craft-libs` pour les trois apps, un paquet Arch | Writer se construit depuis nos dépôts et ne contacte aucun serveur tout seul | Writer : branche poussée le 2 janvier, à relire. La recette du paquet marche ; reste à l'installer sur un vrai système, puis la même version de `craft-libs` et le même travail pour Tables et Presenter |
 | 3 | **L'intégration**, faite une fois dans `craft-libs` : la barre de menus, les couleurs, la police, les symboles, le style de raccourcis, les boutons de fenêtre, le partage | Writer a sa place dans Grassfield, avec la disposition de Word | attend le chantier 1 |
 | 4 | **La solidité** de Writer : plusieurs fenêtres, la récupération après un arrêt, le lecteur d'écran, la revue de sécurité | aucun cas connu de perte de travail | à faire |
 | 5 | **Grassfield PDF** (§ 4) | son essai sur 30 vrais PDF passe, et sa revue de sécurité aussi | à faire, après Writer |
@@ -37,6 +37,7 @@ L'orthographe française lit le dictionnaire du système. Les tests de WordCraft
 
 - **Le paquet demande trois polices libres**, Carlito, Caladea et Liberation, aux mêmes largeurs que Calibri, Cambria et Arial. Sans elles, un document Word se coupe ailleurs.
 - **`craft-libs` n'a pas eu besoin de changer** : Writer garde la version que WordCraft épingle.
+- **L'app est grosse** : 231 Mo une fois installée, contre 277 Mo pour WordCraft. C'est presque tout du code, pas des images ni des polices ; la réduire est pour le chantier 4.
 
 **Pourquoi l'essai décide.** Le 2 janvier 2027, les trois projets se disent en alpha, prêts pour un vrai travail à 63 % (WordCraft), 50 % (GridCraft) et 55 % (DeckCraft), et aucun ne dit avoir été
 essayé sur un ensemble de vrais fichiers.
