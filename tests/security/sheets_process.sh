@@ -22,7 +22,14 @@ ui=$(dev_live_pid "$dev/shell.pid") || { echo "FAIL: no nested UI"; exit 1; }
 sec=$(dev_live_pid "$dev/security.pid") || { echo "FAIL: no nested security process"; exit 1; }
 # call <pid> <target> <function>: what qs prints (stdout and stderr). Its exit status says nothing here: `qs ipc call` exits 0
 # for a target or a function the instance does not serve too (the integrator's nested run of 1223adc2), so the text decides.
-call() { WAYLAND_DISPLAY=$DEV_NESTED_SOCK HYPRLAND_INSTANCE_SIGNATURE=$DEV_NESTED_SIG timeout 5 qs ipc --pid "$1" call "$2" "$3" 2>&1; }
+# A call cut short prints nothing, which is also an answer some targets give: it reads "no answer in N s" here, never as one.
+call_secs=${SHEETS_CALL_SECONDS:-5}
+call() {
+  local out rc=0
+  out=$(WAYLAND_DISPLAY=$DEV_NESTED_SOCK HYPRLAND_INSTANCE_SIGNATURE=$DEV_NESTED_SIG timeout "$call_secs" qs ipc --pid "$1" call "$2" "$3" 2>&1) || rc=$?
+  ((rc != 124)) || out="no answer in $call_secs s (SHEETS_CALL_SECONDS)"
+  printf '%s\n' "$out"
+}
 # Quickshell's exact words when the instance does not serve the call (read in /usr/bin/qs, 0.3.2): nothing else counts as "not
 # served", so a change of wording in Quickshell fails the checks below loudly instead of passing them.
 TARGET_NOT_FOUND="Target not found."

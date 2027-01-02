@@ -83,21 +83,24 @@ nested() { env WAYLAND_DISPLAY="$sock" HYPRLAND_INSTANCE_SIGNATURE="$sig" "$@"; 
 # Every call that waits on another process is bounded (timeout(1)); its caller FAILs naming what it waited for. A
 # nested output the host does not draw never sends grim a frame (an integrator run hung 25 min on WAYLAND-1, the nested
 # window on the owner's screen), a stuck shell never answers IPC, a busy notification server never replies.
-hypr() { nested timeout -k 2 5 hyprctl "$@" 2>/dev/null; }
+# LP_SLOW (1) multiplies these bounds, for a computer where an image takes seconds (no graphics card).
+slow=${LP_SLOW:-1}
+[[ $slow =~ ^[1-9][0-9]?$ ]] || { echo "lock_privacy: LP_SLOW is a whole number from 1 to 99" >&2; exit 2; }
+hypr() { nested timeout -k 2 $((5 * slow)) hyprctl "$@" 2>/dev/null; }
 # The lock and idle targets are on the security instance since ADR-0041 step 1, S2 (shell/security.qml, started beside the
 # shell by scripts/dev/shell-run.sh); every other target on the shell.
 ipc() {
   local where="$ui_dir"
   case $1 in lock | idle | security) where="$sec_qml" ;; esac
-  nested timeout -k 2 5 qs ipc -p "$where" call "$@" 2>/dev/null
+  nested timeout -k 2 $((5 * slow)) qs ipc -p "$where" call "$@" 2>/dev/null
 }
-pointer() { timeout -k 2 20 "$root/scripts/dev/pointer.sh" output "$@" >/dev/null 2>&1; }
+pointer() { timeout -k 2 $((20 * slow)) "$root/scripts/dev/pointer.sh" output "$@" >/dev/null 2>&1; }
 pass() { echo "PASS $*"; }
 fail() { echo "FAIL $*"; status=1; }
 # Something this run could not observe and that no check depends on: reported and counted, the exit status unchanged.
 not_verified=0
 notverified() { echo "NOT VERIFIED $*"; not_verified=$((not_verified + 1)); }
-notify() { env -i PATH="$PATH" DBUS_SESSION_BUS_ADDRESS="$bus" timeout -k 2 5 notify-send "$@" >/dev/null 2>&1; }
+notify() { env -i PATH="$PATH" DBUS_SESSION_BUS_ADDRESS="$bus" timeout -k 2 $((5 * slow)) notify-send "$@" >/dev/null 2>&1; }
 
 compositor_locked() {
   hypr -j monitors | jq -e 'length > 0 and all(.[]; (.solitaryBlockedBy // []) | index("LOCK") != null)' >/dev/null
@@ -144,7 +147,7 @@ near() { # <a> <b> <a0> <b0>: four integers, a within 2 of a0 and b within 2 of 
 # so each grab has a deadline. Sets grab_why on failure (also printed on stderr).
 grab_why=""
 grab() { # <output> <png>
-  local start t rc limit=10 hint="the nested compositor drew no frame"
+  local start t rc limit=$((10 * slow)) hint="the nested compositor drew no frame"
   [[ $1 == WAYLAND-1 ]] && limit=30 hint="is the nested window shown on the owner's screen?"
   grab_why=""
   start=$(date +%s)
@@ -385,8 +388,10 @@ step_setup() {
   echo "proven=1" >>"$fixture"
   pass "setup: protected window (app id Bitwarden) at ($((bx - mon_x)),$((by - mon_y))) of $out, ${bw}x${bh}, the twin's size (${tw}x${th})"
 
-  for i in 1 2 3; do
-    notify -i "$marker" -h "string:image-path:$marker" "L4 privacy $i" "token-$RANDOM$RANDOM"
+  # The last one is critical: its banner stays until it is closed. The others leave after a few seconds, which a computer without a
+  # graphics card can spend on one image: no capture would ever hold a banner.
+  for i in normal normal critical; do
+    notify -u "$i" -i "$marker" -h "string:image-path:$marker" "L4 privacy $i" "token-$RANDOM$RANDOM"
   done
   sleep 1
   echo "notifications: $(ipc notifications status)"
@@ -395,7 +400,7 @@ step_setup() {
   # banners show on the main display (ADR-0044), which this run pins to $out (GRASSFIELD_DESKTOP_SCREEN, before the
   # steps); WAYLAND-1 is not read here (see grab).
   local bm=""
-  for i in $(seq 1 6); do
+  for i in $(seq 1 20); do
     if grab "$out" "$work/banners-$out.png" 2>/dev/null; then
       bm=$(count_outside "$work/banners-$out.png" "$probe" "#ff00ff")
     else
@@ -589,11 +594,14 @@ step_display_off() {
   [[ -n $off ]] && pass "display-off: dark again without input after the resume" || fail "display-off: still lit 8 s after the resume: $st"
   # A sleep that starts before the wake is due (review of c94e3195): a resume, then at once the before-sleep path: the displays
   # stay dark past IdleModel.RESUME_WAKE_MS; the next resume lights them.
+  local began gap
+  began=$(date +%s%3N)
   echo "idle devSleep after -> $(ipc idle devSleep after); idle devSleep before -> $(ipc idle devSleep before)"
+  gap=$(($(date +%s%3N) - began))
   sleep 2.5
   st=$(ipc idle status)
   [[ $(jq -r '.displayOff' <<<"$st" 2>/dev/null) == true ]] && pass "display-off: a sleep that starts before the wake keeps the displays dark" \
-    || fail "display-off: lit by the previous resume although a sleep had started: $st"
+    || fail "display-off: lit by the previous resume although a sleep had started (both calls took $gap ms; over 1500, the wake may have been due before the sleep began, as the security log's times tell): $st"
   echo "idle devSleep after -> $(ipc idle devSleep after)"
   off=""
   for _ in $(seq 1 16); do
