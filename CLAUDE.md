@@ -102,7 +102,7 @@ Grassfield's own.
 | P5 | from the shell's launch to usable: 4 s on mains, 6 s on battery in Low Power Mode (Q-166, ADR-0006) | `just gate-startup` |
 | A click | 95 % of the openings of Apps and of Search within 300 ms, on mains and on battery (Q-166) | `just gate-ten-minutes` |
 | C1, Q1, Q3 | soak, zero lint warnings, coverage ≥ 70 % | `docs/testing/gates.md` |
-| Image | real computers, beside Windows, no data lost (thresholds to be confirmed by the owner) | `docs/release/image-plan.md` § 5 |
+| Image | installed on Intel, AMD and NVIDIA computers, one beside Windows, no data lost; three people who never installed Linux succeed alone (Q-201) | `docs/release/image-plan.md` § 5 |
 | R12 | security review | `shell/security/` and the other flagged paths |
 
 The public 1.0 ships only with lots 0 to 15 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13 or 14

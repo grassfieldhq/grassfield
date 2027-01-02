@@ -1,6 +1,6 @@
 # ADR-0133: The 1.0 is an image, Grassfield OS, built on Omarchy
 
-Status: Accepted (decided by the owner on 2027-01-02, Q-201 and Q-202); the points marked *to confirm* are the lead's, by delegation · Date: 2027-01-02 · Decider: owner · Supersedes: Q-161 (the 1.0 is Grassfield Desktop on
+Status: Accepted (decided by the owner on 2027-01-02, Q-201 and Q-202; D-5, D-10, the list of applications and the thresholds confirmed the same day) · Date: 2027-01-02 · Decider: owner · Supersedes: Q-161 (the 1.0 is Grassfield Desktop on
 Omarchy) · Amends: ADR-0045 OC-15 (the reset and the first-run assistant now have their lot), ADR-0046 (the removable list, D-4) · Related: Q-162, Q-163, ADR-0033 (updates), ADR-0043 (install script), ADR-0055 (Sanaga and Notes),
 ADR-0071 (greetd), ADR-0109 (legal position), `docs/legal/licenses-audit.md` § 6, `docs/release/image-plan.md`
 
@@ -35,13 +35,13 @@ What was read on 2027-01-02, in Omarchy 4.6.3, in `omacom/omarchy-iso` (commit 6
   - Omarchy's migrations do not bring back an application we left out;
   - the Store knows the applications of the image, and lets a person remove each of them (its list is wrong today: three defects, in the plan).
   Without the package, Grassfield on a person's own Omarchy behaves as today.
-- **D-5 The Omarchy session is a rescue, not a choice** *(to confirm)*. Its files come with the package, and `grassfield-login` already goes to it when Grassfield fails several times in a row. That stays: a plain session is better than no login. It
+- **D-5 The Omarchy session is a rescue, not a choice.** Its files come with the package, and `grassfield-login` already goes to it when Grassfield fails several times in a row. That stays: a plain session is better than no login. It
   says what happened and how to come back.
 - **D-6 The words.** Every visible sentence that says "Omarchy" is read again. On the image it speaks of Grassfield or of the system; credits and licences keep the name.
 - **D-7 The applications** (Q-202): none twice, none that serves a few. The list and its reasons are in the plan. Nothing in it that we may not redistribute: an application whose licence is not clear is left out, and the Store may offer it.
 - **D-8 The first start.** The installer asks for the language, the keyboard, the account and the disk. Grassfield's assistant (cahier § 6.10) opens in the first session and asks for none of them again. It has an ADR of its own before its code.
 - **D-9 The proofs are made on the image.** Steps 12 to 18 of the plan of the 1.0 run on a computer installed with it, except what does not depend on it: D1b, the `grassland` trial.
-- **D-10 Grassfield on an existing Omarchy stays possible, for testers** *(to confirm)*. Same packages, same script, no promise of the 1.0 attached to it. It is how development and the beta go on, and removing it would strand the people who have it.
+- **D-10 Grassfield on an existing Omarchy stays possible, for testers.** Same packages, same script, no promise of the 1.0 attached to it. It is how development and the beta go on, and removing it would strand the people who have it.
 
 ## Considered
 

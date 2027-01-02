@@ -7,10 +7,10 @@
 
 - Elle télécharge un fichier, le met sur une clé USB et installe. Elle n'ouvre jamais un terminal et n'a pas besoin de connaître Omarchy.
 - Tout porte le nom de Grassfield, de l'installateur à l'écran de connexion. Omarchy est cité dans À propos et dans les licences.
-- Il n'y a qu'une session. Celle d'Omarchy n'est proposée nulle part ; elle reste un secours si Grassfield échoue plusieurs fois de suite (*à confirmer*).
+- Il n'y a qu'une session. Celle d'Omarchy n'est proposée nulle part ; elle reste un secours si Grassfield échoue plusieurs fois de suite.
 - Les mises à jour passent par Mise à jour de logiciels, comme aujourd'hui.
 
-**Grassfield sur un Omarchy existant** reste possible pour les testeurs, avec le même script, sans la promesse de la 1.0 (*à confirmer*).
+**Grassfield sur un Omarchy existant** reste possible pour les testeurs, avec le même script, sans la promesse de la 1.0.
 
 ## 2. Ce qui n'y est pas
 
@@ -18,19 +18,19 @@ L'indépendance vis-à-vis d'Omarchy (Q-162 : une étude après la 1.0), les pro
 
 ## 3. Les apps de l'image (Q-202)
 
-Comparé à la liste d'Omarchy 4.6.3 (`install/omarchy-base.packages`). Le principe vient du propriétaire ; les lignes marquées ◦ sont proposées et *à confirmer*.
+Comparé à la liste d'Omarchy 4.6.3 (`install/omarchy-base.packages`). Confirmé par le propriétaire le 2 janvier 2027.
 
 | Ce qui vient d'Omarchy | Dans la 1.0 | Pourquoi, et ce qu'il faut avant |
 |---|---|---|
 | Folio, foot, Omasnap, Omaview | retirés | doublons de Fichiers, Terminal, Capture et la Visionneuse, qui doit ouvrir par défaut les images, les sons et les vidéos |
 | Aether, Cliamp, Obsidian, Omawrite, Pinta, Hype, Monologue, Fantasi, Flowtunes, les apps web | retirés | pour quelques personnes seulement ; le Store propose ceux des dépôts d'Arch |
-| Google Chrome ◦ | retiré | Sanaga est le navigateur (ADR-0055). Chrome n'est pas libre, et son droit de redistribution n'est pas vérifié. Chromium reste dans le Store |
-| HEY, qui ouvre les adresses e-mail ◦ | remplacé par Thunderbird | sans lui, un clic sur une adresse n'ouvre rien |
-| Superwhisper ◦ | retiré, Voxtype à la place | il n'est pas libre, et Réglages › Clavier règle déjà Voxtype |
+| Google Chrome | retiré | Sanaga est le navigateur (ADR-0055). Chrome n'est pas libre, et son droit de redistribution n'est pas vérifié. Chromium reste dans le Store |
+| HEY, qui ouvre les adresses e-mail | remplacé par Thunderbird | sans lui, un clic sur une adresse n'ouvre rien |
+| Superwhisper | retiré, Voxtype à la place | il n'est pas libre, et Réglages › Clavier règle déjà Voxtype |
 | LibreOffice | **gardé** | la suite de Grassfield est en alpha ; il part quand elle remplit les trois conditions ci-dessous |
 | Omacalc, Plain | **gardés** | la calculatrice et l'éditeur de Grassfield viennent après la 1.0, par une mise à jour |
 | Omacut, Signed, LocalSend, Papers | gardés | rien ne les remplace |
-| Docker, Podman, PostgreSQL, Ruby, .NET, Neovim, tmux et les autres outils de développement ◦ | à trier à l'étape 2 | retirés, sauf ceux que Grassfield ou Omarchy appellent ; `grassland` les installe en une commande |
+| Docker, Podman, PostgreSQL, Ruby, .NET, Neovim, tmux et les autres outils de développement | retirés, sauf ceux que Grassfield ou Omarchy appellent | l'étape 2 dit lesquels ; `grassland` installe les autres en une commande |
 
 **Après la 1.0**, LibreOffice part quand la suite :
 1. ouvre ce que les gens reçoivent. Au 2 janvier 2027, d'après ses propres documents : `.xls` sans sa mise en forme, `.ods` en valeurs seules, `.odp` et `.pptm` pas du tout ;
@@ -47,7 +47,7 @@ partage ; l'éditeur, une reprise de Plain (MIT, Qt Quick et C++) avec `Grassfie
 | # | Étape | Qui | Finie quand | État |
 |---|---|---|---|---|
 | 1 | **La base, telle quelle.** Construire l'image d'Omarchy sans rien changer et l'installer dans une machine virtuelle, puis y mettre Grassfield avec notre script. | A | on connaît la taille, la durée de construction, ce qui marche et ce qui manque ; une estimation du reste s'appuie dessus | à faire |
-| 2 | **La liste des paquets** (§ 3), tenue dans le dépôt. | A, puis P | un test échoue si un programme que Grassfield appelle n'est fourni par aucun paquet de la liste, ou si Omarchy change la sienne ; le propriétaire a confirmé les lignes ◦ | à faire |
+| 2 | **La liste des paquets** (§ 3), tenue dans le dépôt. | A | un test échoue si un programme que Grassfield appelle n'est fourni par aucun paquet de la liste, ou si Omarchy change la sienne | à faire |
 | 3 | **Le dépôt de l'image**, `grassfieldhq/grassfield-iso`, et le paquet `grassfield-os` (ADR-0133, D-3 et D-4). | P crée le dépôt, A | une image à notre nom s'installe en machine virtuelle et ouvre Grassfield sans une commande | à faire |
 | 4 | **Sans session Omarchy** : connexion, Réglages, et les migrations qui remettent une app retirée. R12. | A | une mise à jour d'Omarchy simulée ne ramène rien ; le secours s'ouvre quand Grassfield échoue, et dit comment revenir | à faire |
 | 5 | **Le Store connaît l'image.** Trois défauts déjà trouvés : sa liste des apps supprimables date d'avant Omarchy 4.6.3 ; il refuse de supprimer LibreOffice, contre l'ADR-0046 (D2) ; il ne reconnaît pas HEY ni Zoom comme des apps web. R12 pour les deux premiers. | A | chaque app de l'image se supprime depuis le Store, sauf celles du système ; chaque défaut a son test | à faire |
@@ -66,7 +66,7 @@ et l'essai de `grassland` (étape 14). [`feuille-des-preuves.md`](feuille-des-pr
 
 ## 5. La porte de l'image
 
-*Seuils proposés, à confirmer par le propriétaire.* Sur l'image candidate, avec de vrais ordinateurs :
+Seuils confirmés par le propriétaire le 2 janvier 2027. Sur l'image candidate, avec de vrais ordinateurs :
 
 - **trois ordinateurs** au moins : Intel, AMD, NVIDIA. Sur chacun : installation complète, Wi-Fi, son, veille, une mise à jour, un retour à un instantané ;
 - **à côté de Windows** sur l'un d'eux : Windows démarre encore, ses fichiers sont intacts ;
@@ -77,9 +77,8 @@ Un matériel qu'on n'a pas pu essayer est écrit dans les notes de version. **Un
 
 ## 6. Ce qui attend le propriétaire
 
-1. Confirmer ou changer : la session Omarchy en secours, Grassfield sur Omarchy pour les testeurs, les lignes ◦ du § 3, les seuils du § 5.
-2. Créer `grassfieldhq/grassfield-iso`, un fork de `omacom/omarchy-iso` (étape 3).
-3. Trouver un ordinateur AMD et un NVIDIA (déjà demandés pour la 1.0), et un avec Windows.
-4. Choisir où héberger l'image : celle d'Omarchy pèse 6,45 Go.
-5. Écrire aux mainteneurs d'Omarchy (étape 10).
-6. Décider d'un avis juridique avant de distribuer l'image (étape 9).
+1. Créer `grassfieldhq/grassfield-iso`, un fork de `omacom/omarchy-iso` (étape 3).
+2. Trouver un ordinateur AMD et un NVIDIA (déjà demandés pour la 1.0), et un avec Windows.
+3. Choisir où héberger l'image : celle d'Omarchy pèse 6,45 Go.
+4. Écrire aux mainteneurs d'Omarchy (étape 10).
+5. Décider d'un avis juridique avant de distribuer l'image (étape 9).
