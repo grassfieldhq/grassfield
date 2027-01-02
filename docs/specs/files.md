@@ -119,7 +119,8 @@ selection").
    **The list's columns** (R-6.13.10): Name first, always, then any of Date Modified, Size, Kind, Date Created, Date Last Opened, Tags
    and Application, in the order and with the widths chosen for the folder (`columns` in `files-views.json`: `[{id, width}]`, a width
    left out is the column's own; none: Name alone). A folder without columns of its own shows Date Modified, Size and Kind; Recents
-   shows Date Last Opened, the date it is sorted by, in place of Date Modified. Name takes the width the others leave. The edge between
+   shows Date Last Opened, the date it is sorted by, in place of Date Modified; the apps, which have no date, no size and one kind, show
+   their name alone, in Files and in Choose Application (VQ-083). Name takes the width the others leave. The edge between
    two headers moves with the pointer: the column it goes towards gives its width to the other, then the next one gives, down to
    `files.listColumnMinWidth`, so the table never outgrows the window (`Nav.moveListEdge`); a double-click on it fits the column at its
    left to what it shows (Name's edge: the first column), at Name's expense. A header dragged sideways moves its column, an upright

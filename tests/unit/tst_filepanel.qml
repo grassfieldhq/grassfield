@@ -1243,6 +1243,7 @@ TestCase {
         tryVerify(() => tab.isApplications, 2000);
         const m = tab.folder;
         compare(test.rowOf(m, "org.example.Other"), -1, "not listed yet: nothing to choose");
+        compare(tab.listColumns, [], "an app's name alone: it has no date, no size, and every one is an app (VQ-083)");
         panel.filterIndex = 1;
         tryVerify(() => test.rowOf(m, "org.example.Other") >= 0 && !m.get(test.rowOf(m, "org.example.Other")).dimmed, 2000, "Show all apps");
         tab.activate(test.rowOf(m, "org.example.Other"), m, 0);

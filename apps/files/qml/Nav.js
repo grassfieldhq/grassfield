@@ -123,10 +123,13 @@ function defaultListColumns(isRecents) {
 }
 
 // A folder's columns: its own ones when they were chosen for it (`stored`: folderView's {columns: [{id, width}]}), else the person's
-// default ones (`chosen`: FilesApp.defaultView, but in Recents, which has its own), else the first ones.
-function listColumnsFor(stored, isRecents, chosen) {
+// default ones (`chosen`: FilesApp.defaultView, but in Recents, which has its own), else the first ones. The apps have neither a date nor a
+// size, and all are of one kind: their name alone.
+function listColumnsFor(stored, isRecents, chosen, isApplications) {
     if (stored && stored.columns !== undefined)
         return stored.columns;
+    if (isApplications)
+        return [];
     return !isRecents && chosen && chosen.columns !== undefined ? chosen.columns : defaultListColumns(isRecents);
 }
 
