@@ -225,6 +225,7 @@ TestCase {
             {tag: "Quick Settings", file: "shell/overlay/Overlay.qml", region: "id: quickSettingsRegion", place: "holder.x + panel.x"},
             {tag: "the Dock's veil", file: "shell/dock/Dock.qml", region: "id: veilRegion", place: "win.veilItem.place"},
             {tag: "What's New", file: "shell/whatsnew/WhatsNewWindow.qml", region: "id: blur\n", place: "panel.frameItem.drawn", fade: "Appearance.blurShown(panel.opacity * panel.frameItem.opacity)"},
+            {tag: "safe mode", file: "shell/security/safemode/SafeModeNotice.qml", region: "id: blurRegion", place: "card.frameItem.drawn", fade: "Appearance.blurShown(card.frameItem.opacity)"},
             {tag: "the layout editor's question", file: "shell/layouts/LayoutEditorWindow.qml", region: "x: Math.round(editorItem.questionBox.x)", place: "editorItem.questionBox.x"}
         ];
     }
