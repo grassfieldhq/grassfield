@@ -100,6 +100,7 @@ published = re.findall(r'\{"([a-z]+)", 0x', header)
 expected = [f"Grassfield-{n}{hc}{dark}" for n in published for hc in ("", "-hc") for dark in ("", "-dark")]
 check(sorted(expected) == sorted(names), f"every theme the portal backend publishes exists, and only those [{len(published)} accents]")
 
+# A dark theme stays dark in each: GTK 4.20 to 4.22 ask for gtk-hc.css in the dark appearance too (ADR-0130).
 VARIANTS4 = {"gtk-dark.css": ("", "-dark"), "gtk-hc.css": ("-hc", ""), "gtk-hc-dark.css": ("-hc", "-dark")}
 
 
@@ -123,8 +124,8 @@ with tempfile.TemporaryDirectory() as out:
     bad_variant = []
     for name in names:
         accent = name.split("-")[1]
-        hc = "-hc" if "-hc" in name else ""
-        wants = [("4", f, f"Grassfield-{accent}{h}{d}") for f, (h, d) in VARIANTS4.items()] + [("3", "gtk-dark.css", f"Grassfield-{accent}{hc}-dark")]
+        hc, dark = "-hc" if "-hc" in name else "", "-dark" if name.endswith("-dark") else ""
+        wants = [("4", f, f"Grassfield-{accent}{h}{d or dark}") for f, (h, d) in VARIANTS4.items()] + [("3", "gtk-dark.css", f"Grassfield-{accent}{hc}-dark")]
         for version, filename, target in wants:
             text = (root / name / f"gtk-{version}.0" / filename).read_text()
             imports = re.findall(r'@import url\("([^"]+)"\)', text)
@@ -140,7 +141,8 @@ with tempfile.TemporaryDirectory() as out:
             want = (gen.GTK3_IMPORT if version == "3" else gen.GTK4_IMPORT)[name.endswith("-dark"), "-hc" in name]
             if imports != [want] or not want.startswith("resource:///org/gtk/libgtk/theme/"):
                 bad_import.append(f"{name} gtk{version}")
-            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 20000:
+            # GTK's own stylesheets are 171 000 characters and more: a copy of one cannot hide under 90 000.
+            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 90000:
                 copied.append(f"{name} gtk{version}")
             if re.search(r"\b(shade|mix|lighter|darker|alpha|color-mix|hsl|hwb)\(|\bfrom\s+#", text):
                 functions.append(f"{name} gtk{version}")
@@ -161,13 +163,14 @@ with tempfile.TemporaryDirectory() as out:
             text = (pathlib.Path(out) / name / path).read_text()
             if not all(p[k] in text for k in ("groundWindow", "groundView", "groundCard", "groundTitlebar", "ink")):
                 missing.append(f"{name} {path}")
-            # Increase Contrast keeps the grounds and GTK's own high-contrast widgets: no token widget rules in -hc.
-            if hc_theme and "/* Widgets from the tokens" in text:
+            # Increase Contrast keeps the grounds and the widgets, with an edge on what has none (owner decision Q-196).
+            edge = gen.surface_colours(tokens, gen.palette(tokens, name.split("-")[1], dark, hc_theme), hc_theme)["edge"]
+            if "/* Widgets from the tokens" not in text or (edge == "transparent") == hc_theme or edge not in text:
                 hc_grounds.append(f"{name} {path}")
     # Owner decision Q-48 and the UI audit of 2026-12-12 (C4, A2): every theme, -hc included, lays the Grassfield grounds: the
     # window and views on windowBackground, cards and popovers on groupFill.
     check(not missing, f"every theme lays the warm grounds and text from the tokens, -hc included {missing}")
-    check(not hc_grounds, f"the -hc themes keep GTK's high-contrast widgets {hc_grounds}")
+    check(not hc_grounds, f"every theme draws the fields, buttons and menus from the tokens, the -hc ones with an edge {hc_grounds[:3]}")
     windows = [n for n in names if gen.palette(tokens, n.split("-")[1], n.endswith("-dark"))["groundWindow"]
                != gen.palette(tokens, n.split("-")[1], n.endswith("-dark"))["window"]]
     check(not windows, f"the window ground is the Grassfield apps' windowBackground (Q-48) {windows}")
@@ -197,7 +200,7 @@ check(not low, f"colour pairs hold their contrast on the Grassfield window and G
 rings = {gen.palette(tokens, n, d)["focusRing"] for n in gen.accent_names(tokens) for d in (False, True)}
 check(gen.value(tokens["control"]["focusOutlineOpacity"]) == 1.0 and all(r.endswith(", 1.0)") for r in rings),
       f"the GTK 4 focus ring is drawn opaque, the colour its contrast is checked at [{sorted(rings)[:2]}...]")
-# The thin marks (progress bars, sliders, level bars, the selected tab) are the shell's horizon line (docs/design-system.md section
+# The thin marks (progress bars, sliders, level bars) are the shell's horizon line (docs/design-system.md section
 # 12.22, Q-53; GF-RQ-103): Accent.js apply()'s accentLine, a shade of its own for the light yellow and green, never those accents
 # themselves (1.91:1 and 2.33:1 until 29 December 2026).
 colours = tokens["color"]
@@ -222,9 +225,9 @@ with tempfile.TemporaryDirectory() as out:
         for path in ("gtk-3.0/gtk.css", "gtk-4.0/gtk.css"):
             text = (pathlib.Path(out) / name / path).read_text()
             block = text[text.index("/* Progress bars, sliders and level bars */"):text.index("/* Menu items under the pointer")]
-            if block.count(p["accentLine"]) < 6 or (p["accentLine"] != p["accent"] and p["focus"] != p["accent"] and p["accent"] in block):
+            if block.count(p["accentLine"]) < 2 or (p["accentLine"] != p["accent"] and p["focus"] != p["accent"] and p["accent"] in block):
                 drawn.append(f"{name} {path}")
-    check(not drawn, f"every theme draws its progress bars, sliders, level bars and selected tab in accentLine {drawn[:3]}")
+    check(not drawn, f"every theme draws its progress bars, sliders and level bars in accentLine {drawn[:3]}")
 
 # The capsule (cahier des charges R-4.1; ADR-0068 lot 2): every theme, -hc and dark included, styles the title buttons of GTK 3's
 # header bars and GTK 4's window controls as the capsule of the compositor plugin and the apps, from the window.* tokens: the box
@@ -294,7 +297,8 @@ with tempfile.TemporaryDirectory() as out:
                      f"box's hover; GTK 4: windowcontrols with its hover) with backdrop and hover, after the import {shape[:3]}")
     check(not low_spec, f"every button rule outranks the GTK rule that reaches the same node (Default's .image-button, Adwaita's "
                         f"default-decoration rule) {low_spec[:3]}")
-    hc_ring = [n for n in names if ("-hc" in n) != ("inset 0 0 0 2px" in (pathlib.Path(out) / n / "gtk-4.0/gtk.css").read_text())]
+    capsule = {n: re.search(r"\nwindowcontrols \{[^}]*\}", (pathlib.Path(out) / n / "gtk-4.0/gtk.css").read_text()) for n in names}
+    hc_ring = [n for n in names if not capsule[n] or ("-hc" in n) != ("inset 0 0 0 2px" in capsule[n].group())]
     check(not hc_ring, f"only the -hc themes double the capsule's outline in the ink {hc_ring}")
 # The white symbol on Terre holds 4.5:1 (R-4.1.3: 6.1:1).
 close_ratio = gen.contrast(gen.value(tokens["window"]["closeColor"]), gen.value(tokens["window"]["capsuleCloseGlyph"]))
@@ -376,6 +380,91 @@ check(gen.symbol_colour(p, "close", "hover")[0] == gen.value(w["capsuleCloseGlyp
       inactive == (p["capsuleInk"], gen.value(w["capsuleInactiveGlyphOpacity"])),
       f"the symbols are white on Terre, the accent's text colour on the accent, the ink at {inactive[1]} in the backdrop")
 
+# The shapes of the controls (docs/design-system.md sections 12.7 and 12.22), without a display; tests/integration/gtk_controls.sh measures
+# them drawn. The marks are the symbols the apps' CheckBox draws, read from their files, and RadioButton's dot.
+bad_mark = []
+mark_side, mark_inset, mark_scale = gen.mark_box(tokens)
+size = {name: gen.value(token) for name, token in tokens["control"].items()}
+
+
+def polygon_surface(points):
+    return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1])) / 2
+
+
+if (mark_side, mark_inset) != (size["checkBoxSize"] - 2 * size["borderWidth"], size["checkMarkInset"] - size["borderWidth"]):
+    bad_mark.append(f"box {mark_side}, inset {mark_inset}")
+for name in gen.MARKS:
+    path = gen.mark_path(tokens, name)
+    if name != "dot" and f'd="{path}"' not in (ROOT / "branding" / "icons" / "symbolic" / "16" / f"{name}.svg").read_text():
+        bad_mark.append(f"{name} is not the symbol's outline")
+    surface = abs(sum(polygon_surface(shape) for shape in gen.outline(path))) * mark_scale ** 2
+    for scale in (1, 2):
+        side, _, pixels = read_png(gen.mark_png(tokens, name, "#F8F5F0", scale))
+        drawn = sum(px[3] for px in pixels) / 255 / scale ** 2
+        if side != mark_side * scale or {px[:3] for px in pixels if px[3]} != {(0xF8, 0xF5, 0xF0)} or abs(drawn / surface - 1) > 0.03:
+            bad_mark.append(f"{name} @{scale}: {side} px, ink {drawn:.2f} for {surface:.2f}")
+        svg = ET.fromstring(gen.mark_svg(tokens, name, "#F8F5F0", 0.5, scale))
+        if svg[0].get("d") != path or svg[0].get("fill") != "#F8F5F0" or svg[0].get("fill-opacity") != "0.5":
+            bad_mark.append(f"{name} @{scale} svg")
+dot_surface = math.pi * (gen.check_dot(size["checkBoxSize"]) / 2) ** 2
+if abs(abs(polygon_surface(gen.outline(gen.mark_path(tokens, "dot"))[0])) * mark_scale ** 2 / dot_surface - 1) > 0.01:
+    bad_mark.append("the dot is not a disc of a third of the box")
+check(not bad_mark, f"the marks of the check boxes are the apps' symbols, as SVG for GTK 3 and PNG for GTK 4, sharp at 1x and 2x {bad_mark[:3]}")
+
+# A2 (3:1 for a glyph, an edge, a knob): what tells on from off, in every accent and both appearances, on the three grounds of a window.
+low_shape = []
+
+
+def over(ground, colour):
+    """An rgba() of the generator laid on a ground, as #RRGGBB."""
+    r, g, b, a = (float(n) for n in re.findall(r"[\d.]+", colour))
+    return gen.mix(ground, "#%02X%02X%02X" % (int(r), int(g), int(b)), a)
+
+
+for accent, dark, hc in ((accent, dark, hc) for accent in gen.accent_names(tokens) for dark in (False, True) for hc in (False, True)):
+    p = gen.palette(tokens, accent, dark)
+    c, case = gen.control_colours(tokens, p, hc), f"{accent} dark={dark} hc={hc}"
+    for ground in (p["groundWindow"], p["groundCard"], p["groundTitlebar"]):
+        low_shape += [f"{case} {what} {ratio:.2f}" for what, ratio in
+                      (("edge of what is off", gen.contrast(over(ground, c["offEdge"]), ground)), ("line", gen.contrast(c["line"], ground))) if ratio < 3]
+    # A knob that holds less on its fill is outlined in the mark's colour (control.knobMinContrast); Increase Contrast outlines every knob.
+    for where, fill, outline in (("theme", p["selection"], c["knobOnEdge"]), ("sheet", p["selection"], gen.sheet_knob(tokens, p)["knobOnEdge"])):
+        seen = [p["knob"]] + ([over(fill, outline) if outline.startswith("rgba") else outline] if outline else [])
+        if max(gen.contrast(colour, fill) for colour in seen) < 3 or (hc and where == "theme" and len(seen) == 1):
+            low_shape.append(f"{case} {where} knob")
+    low_shape += [f"{case} mark" for mark, fill in ((c["mark"], p["selection"]), (p["ink"], over(p["groundWindow"], gen.surface_colours(tokens, p, hc)["idle"]))) if gen.contrast(mark, fill) < 3]
+check(not low_shape, f"the edge of what is off, the line, the knob and the marks hold 3:1 in every accent and appearance, with Increase Contrast too (A2) {low_shape[:3]}")
+
+# A2 (4.5:1 for a text): what the other widgets write, on what they write it, over the grounds of a window.
+low_text = []
+
+
+def laid(ground, *colours):
+    """The colour seen when `colours` lie one over the other on a ground."""
+    for colour in colours:
+        ground = over(ground, colour) if colour.startswith("rgba") else colour
+    return ground
+
+
+for accent, dark, hc in ((accent, dark, hc) for accent in gen.accent_names(tokens) for dark in (False, True) for hc in (False, True)):
+    p = gen.palette(tokens, accent, dark, hc)
+    c = gen.surface_colours(tokens, p, hc)
+    pairs = [("on a field", c["fieldText"], c["field"]), ("selected", c["onText"], c["on"]), ("highlighted", c["highlightText"], c["highlight"]),
+             ("selected in a window behind", c["ink"], c["off"]), ("on a red fill", p["destructiveText"], p["destructive"]),
+             ("on a yellow fill", p["warnFillText"], p["warnFill"]), ("on a green fill", p["doneFillText"], p["doneFill"])]
+    for where in ("ground", "card", "bar"):
+        ground = c[where]
+        pairs += [(f"{what} over the {where}", colour, laid(ground, *below)) for what, colour, below in
+                  (("a button", c["ink"], (c["fill"],)), ("a button under the pointer", c["ink"], (c["fill"], c["hover"])),
+                   ("a pressed button", c["ink"], (c["fill"], c["pressed"])), ("a button that destroys", c["danger"], (c["fill"],)),
+                   ("a button that destroys, under the pointer", c["danger"], (c["fill"], c["hover"])), ("a button of a bar", c["ink"], (c["capsule"],)),
+                   ("a pressed button of a bar", c["ink"], (c["capsule"], c["pressed"])), ("a field of a bar", c["ink"], (c["well"],)),
+                   ("a tab", c["tabText"], (c["track"],)), ("a tab under the pointer", c["tabText"], (c["track"], c["tabHover"])), ("the current tab", c["ink"], (c["track"], c["tab"])), ("the chosen segment", c["ink"], (c["fill"], c["pill"])),
+                   ("a softer text", c["soft"], ()), ("what failed", c["danger"], ()), ("what warns", c["warnInk"], ()), ("what is done", c["doneInk"], ()),
+                   ("a message that warns", c["ink"], (c["warned"],)), ("a message of a failure", c["ink"], (c["failed"],)))]
+    low_text += [f"{accent} dark={dark} hc={hc} {what} {gen.contrast(colour, ground):.2f}" for what, colour, ground in pairs if gen.contrast(colour, ground) < 4.5]
+check(not low_text, f"every text of the buttons, fields, tabs, lists and messages holds 4.5:1 in every accent and appearance, with Increase Contrast too (A2) {low_text[:6]}")
+
 # Each stylesheet holds only what its GTK version reads (GTK 3.24.52 printed 70 parse errors in every GTK 3 and Qt process for
 # border-spacing and -gtk-icon-size); GTK 3 reads no data: URL (measured: the image is dropped without a word), so its symbols
 # are files of the theme, every one present.
@@ -409,21 +498,60 @@ with tempfile.TemporaryDirectory() as out:
     said = [str(f.relative_to(root)) for f in root.rglob("*") if f.is_file() and "macos" in f.read_text().lower()]
     said += ["ui/tools/gen-gtk-themes.py"] if "macos" in (ROOT / "ui" / "tools" / "gen-gtk-themes.py").read_text().lower() else []
     check(not said, f"no generated file and not the generator names macOS {said[:3]}")
-    # The widgets from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.8), not in -hc: fields, the control, menu and
-    # highlight radii, the menu row's highlight in the accent and its text colour.
+    # The widgets from the tokens (docs/design-system.md sections 6.1, 12.6 to 12.9), -hc included: fields, the control, menu and highlight
+    # radii, the menu row's highlight in the accent and its text colour, and the current tab as a raised pill on its track.
     radius = tokens["radius"]
     widgets = []
     for name in names:
-        if "-hc" in name:
-            continue
-        p = gen.palette(tokens, name.split("-")[1], name.endswith("-dark"))
+        p = gen.palette(tokens, name.split("-")[1], name.endswith("-dark"), "-hc" in name)
+        c = gen.surface_colours(tokens, p, "-hc" in name)
         for v in (3, 4):
             text = (root / name / f"gtk-{v}.0" / "gtk.css").read_text()
             needs = [p["fieldBg"], f"border-radius: {gen.value(radius['control'])}px", f"border-radius: {gen.value(radius['menu'])}px",
                      f"border-radius: {gen.value(radius['highlight'])}px", f"color: {p['highlightText']}; background-color: {p['highlight']}",
-                     p["buttonBg"], p["buttonHover"]]
+                     p["buttonBg"], p["buttonHover"], c["track"], c["tab"], c["capsule"], c["rim"]]
             widgets += [f"{name} gtk{v} {n}" for n in needs if n not in text]
-    check(not widgets, f"fields, buttons, menus and their rows take the tokens in every theme but -hc {widgets[:3]}")
+    check(not widgets, f"fields, buttons, menus and their rows take the tokens in every theme, and so do the tabs and what is in a header bar {widgets[:3]}")
+    # The shapes: in every theme and in the sheet, each with its Increase Contrast values (the edge of what is off, the line's track).
+    shapes, title = [], "/* The shapes of the controls"
+    room = (gen.value(tokens["density"]["minHit"]) - size["toggleHeight"]) / 2
+    needs = [f"border: {gen.num(room)}px solid transparent", f"min-width: {size['toggleKnobWidth']}px; min-height: {size['toggleKnobHeight']}px",
+             f"min-width: {size['sliderKnobWidth']}px; min-height: {size['sliderKnob']}px", f"border-radius: {size['checkRadius']}px",
+             f"min-width: {size['scrollbarWidth']}px; min-height: {size['scrollbarWidth']}px", f"min-height: {gen.value(tokens['horizon']['thickness'])}px"]
+    for name in names:
+        for v in (3, 4):
+            text = (root / name / f"gtk-{v}.0" / "gtk.css").read_text()
+            drawn = text.partition(title)[2]
+            shapes += [f"{name} gtk{v} {n}" for n in needs if n not in drawn]
+            p = gen.palette(tokens, name.removeprefix("Grassfield-").removesuffix("-dark").removesuffix("-hc"), name.endswith("-dark"))
+            level = "increaseContrast" if "-hc" in name else "value"
+            edge = gen.with_alpha("#FFFFFF" if p["dark"] else "#000000", tokens["control"]["offEdgeOpacity"][level])
+            track = gen.with_alpha(p["accentLine"], tokens["horizon"]["trackOpacity"][level])
+            shapes += [f"{name} gtk{v} {what}" for what, n in (("edge", f"px {edge};"), ("track", f"background-color: {track};")) if n not in drawn]
+    for sheet in root.glob("Grassfield-*/gtk-4.0/libadwaita.css"):
+        text = sheet.read_text()
+        shapes += [f"{sheet.parent.parent.name} sheet {n}" for n in needs if n not in text.partition(title)[2]]
+        more = re.search(r"@media \(prefers-contrast: more\) \{ :root \{([^}]*--grassfield-off-edge[^}]*)\}", text)
+        for variable, token in (("off-edge", tokens["control"]["offEdgeOpacity"]), ("track", tokens["horizon"]["trackOpacity"]), ("edge", tokens["material"]["borderOpacity"])):
+            if not more or f"--grassfield-{variable}: {gen.percent(token['increaseContrast'])};" not in more.group(1):
+                shapes.append(f"{sheet.parent.parent.name} sheet: {variable} with Increase Contrast")
+    check(not shapes, f"the controls take their shapes from the tokens in GTK 3, GTK 4 and the libadwaita sheet, -hc included {shapes[:3]}")
+    # libadwaita pads its header bar, GTK 4's Default gives the widgets in it their margins: the sheet leaves both as they are (a button
+    # stretched over the whole bar once), and the theme says which of them the capsule is in.
+    bars = [n for n in names if "--grassfield-bar-padding: 0px;" not in (root / n / "gtk-4.0" / "gtk.css").read_text()]
+    bars += [s.parent.parent.name for s in root.glob("Grassfield-*/gtk-4.0/libadwaita.css")
+             if re.search(r"windowhandle > box\s*[,{]", s.read_text()) or f"- {gen.ADW_BAR_PADDING})" not in s.read_text()]
+    check(not bars, f"the sheet leaves a header bar its own metrics, and fits the capsule to them {bars[:3]}")
+    # Where GTK's own selector outranked the theme's, its blue came back: a selected row under the pointer, a selection that has the focus,
+    # the edges of GTK 3's high-contrast controls on a selected row. And the progress of a field filled it, over its text.
+    blue = []
+    for name in names:
+        for v in (3, 4):
+            text = (root / name / f"gtk-{v}.0" / "gtk.css").read_text()
+            wanted = ["row.activatable:selected:hover", "treeview.view:selected:focus"] + (["columnview.view:selected:focus"] if v == 4 else [])
+            wanted += [f"row:selected:not(:backdrop) {node}{gen.OWN}" for node in ("switch", "scale", "progressbar")] if v == 3 and "-hc" in name else []
+            blue += [f"{name} gtk{v} {selector}" for selector in wanted if selector not in text]
+    check(not blue, f"no state of a selected row is left to GTK's blue {blue[:3]}")
     light_field = gen.palette(tokens, "multicolor", False)["fieldBg"]
     check(light_field == gen.value(tokens["color"]["light"]["fieldFill"]), f"the light fields are fieldFill [{light_field}]")
 
@@ -462,14 +590,14 @@ with tempfile.TemporaryDirectory() as out:
         head, _, tail = text.partition("@media (prefers-color-scheme: dark) {")
         darkblock = tail.split("}", 1)[0]
         for where, p in ((head, light), (darkblock, dark)):
-            for key, want in (("accent_bg_color", p["accent"]), ("accent_fg_color", p["accentText"]),
+            for key, want in (("accent_bg_color", p["selection"]), ("accent_fg_color", p["selectionText"]),
                               ("window_bg_color", p["groundWindow"]), ("view_bg_color", p["groundView"]),
                               ("headerbar_bg_color", p["groundTitlebar"]), ("card_bg_color", p["groundCard"]),
-                              ("popover_bg_color", p["groundCard"]), ("grassfield_inactive_selection", p["inactiveSelection"]),
+                              ("popover_bg_color", p["groundCard"]), ("grassfield_off", p["inactiveSelection"]),
                               ("accent_color", p["accentInk"]), ("grassfield_accent_line", p["accentLine"])):
                 if f"@define-color {key} {want};" not in where:
                     sheets.append(f"{accent} {'dark' if p['dark'] else 'light'} {key}")
-            on = gen.contrast(p["accent"], p["accentText"])
+            on = gen.contrast(p["selection"], p["selectionText"])
             text_on = min(gen.contrast(p["accentInk"], p["groundWindow"]), gen.contrast(p["accentInk"], p["groundView"]),
                           gen.contrast(p["accentInk"], p["groundCard"]))
             if on < 4.5 or text_on < 4.5:
@@ -480,11 +608,21 @@ with tempfile.TemporaryDirectory() as out:
                  "@media (prefers-contrast: more)"]
         # libadwaita 1.6 and later read no accent_color: its variable is set (GF-RQ-107), and the marks take the line (GF-RQ-103);
         # what libadwaita makes of it is tests/integration/libadwaita_sheet.sh.
-        needs += [":root { --accent-color: @accent_color; }", ":root { --grassfield-line: @grassfield_accent_line; }",
+        needs += [":root { --accent-color: @accent_color; --destructive-color: @destructive_color; ", ":root { --grassfield-line: var(--theme-accent-line, @grassfield_accent_line); }",
                   "{ --accent-bg-color: var(--grassfield-line); }", "{ --grassfield-line: var(--accent-bg-color); }",
                   "tabbar tab indicator, dnd tab indicator { background: var(--grassfield-line); }"]
         # The focus libadwaita draws on another widget than the focused one takes the ring's colour, in both appearances.
-        needs += [f"{', '.join(gen.FOCUS_ELSEWHERE)} {{ outline-color: {p['focusRing']}; }}" for p in (light, dark)]
+        needs += [f"{', '.join(gen.FOCUS_ELSEWHERE)} {{ outline-color: {gen.from_theme('focusRing', p['focusRing'])}; }}" for p in (light, dark)]
+        # An application that forces an appearance: the theme follows its name and the sheet what the application asks for. The sheet takes
+        # its colours and images from the theme where there is one (a dark theme's text stood on the sheet's light fields).
+        rules = re.sub(r"@define-color[^;]*;|:root \{[^}]*\}|^\.osd [^{]*\{[^}]*\}", "", text, flags=re.M)  # over a picture: dark in both
+        for name in names:
+            if name.split("-")[1] == accent:
+                given = set(re.findall(r"(--theme-[\w-]+):", (root / name / "gtk-4.0" / "gtk.css").read_text()))
+                if given != set(re.findall(r"var\((--theme-[\w-]+)", text)):
+                    sheets.append(f"{name}: what the theme gives is not what the sheet asks for")
+        loose = re.findall(r"(?<!, )@\w+_\w+", rules) + re.findall(r"(?:background|outline|border)[\w-]*color: #\w+", rules)
+        sheets += [f"{accent}: {x} is not the theme's to give" for x in loose if x[-7:].upper() not in (gen.value(tokens["color"]["light"][k]).upper() for k in ("knob", "knobPressed"))]
         sheets += [f"{accent} {n}" for n in needs if n not in text]
         if "GTK_THEME" in text:
             sheets.append(f"{accent} names GTK_THEME")

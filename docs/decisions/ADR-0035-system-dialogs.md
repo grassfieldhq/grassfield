@@ -1436,6 +1436,8 @@ for it (`--no-block`), then the shell. `ui/tools/gen-gtk-themes.py` generates th
   every theme but `-hc` also lays the warm grounds: the window the appearance's `groupFill`, views, lists, menus and
   popovers its `windowBackground`, header bars the plugin's title bar colour (`titlebar.background*`), text its `text`;
   the `-hc` themes keep GTK's high-contrast grounds. Libadwaita apps do not read `gtk-theme` and keep their own.
+  **Amended 2027-01-02 (Q-196)**: every widget is drawn from the tokens, in the `-hc` themes too; the selected tab is a pill, and
+  `gtk.tabIndicatorWidth` is retired (`docs/specs/system-dialogs.md` AP4).
 - **Tests.** Unit (`tests/unit/portal-settings`, 12 tests, plain and ASan/UBSan): values, the `auto` schedule, the accents
   from the tokens, the 36 theme names, the namespace filter, file changes signalled key by key, a malformed file keeping the
   last good settings, a FIFO (at start and later), a device symlink, a directory, a file over 1 MiB and an unreadable file

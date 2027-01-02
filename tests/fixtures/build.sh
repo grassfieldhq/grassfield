@@ -6,7 +6,9 @@
 #   .dev/build/appmenu-client   tests/fixtures/appmenu-client (C, wayland-client + wayland-scanner)
 #   .dev/build/qt-theme-probe   tests/fixtures/qt-theme-probe (Qt6Widgets + Qt's private QtGui headers, ADR-0054)
 #   .dev/build/kde-scheme-probe tests/fixtures/kde-scheme-probe (Qt6Widgets + KF6 ColorScheme and Config; not in `all`)
-# Usage: tests/fixtures/build.sh [qt-theme-probe|kde-scheme-probe|menu-demo|fake-registrar|appmenu-client|huge-menu|all]   (default all)
+#   .dev/build/qt-controls      tests/fixtures/qt-controls    (Qt6Widgets and Qt6Test; the controls of the Qt widget style, ADR-0129)
+#   .dev/build/kde-style-probe  tests/fixtures/kde-style-probe (Qt6Widgets + KF6 ConfigWidgets and WidgetsAddons; not in `all`)
+# Usage: tests/fixtures/build.sh [qt-theme-probe|kde-scheme-probe|qt-controls|kde-style-probe|menu-demo|fake-registrar|appmenu-client|huge-menu|all]   (default all)
 set -euo pipefail
 
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
@@ -40,6 +42,20 @@ if [[ $what == kde-scheme-probe ]]; then
     "$root/tests/fixtures/kde-scheme-probe/main.cpp" $(pkg-config --libs Qt6Widgets) -lKF6ColorScheme -lKF6ConfigGui -lKF6ConfigCore \
     -o "$out/kde-scheme-probe"
   echo "built $out/kde-scheme-probe"
+fi
+
+if [[ $what == qt-controls || $what == all ]]; then
+  # shellcheck disable=SC2046
+  g++ "${flags[@]}" $(pkg-config --cflags Qt6Widgets Qt6Test) "$root/tests/fixtures/qt-controls/main.cpp" $(pkg-config --libs Qt6Widgets Qt6Test) -o "$out/qt-controls"
+  echo "built $out/qt-controls"
+fi
+
+if [[ $what == kde-style-probe ]]; then
+  # The style a KDE application has after KDE's own code chose one (ADR-0129).
+  # shellcheck disable=SC2046
+  g++ "${flags[@]}" -I/usr/include/KF6/KConfigWidgets -I/usr/include/KF6/KWidgetsAddons $(pkg-config --cflags Qt6Widgets) "$root/tests/fixtures/kde-style-probe/main.cpp" \
+    $(pkg-config --libs Qt6Widgets) -lKF6ConfigWidgets -lKF6WidgetsAddons -o "$out/kde-style-probe"
+  echo "built $out/kde-style-probe"
 fi
 
 if [[ $what == appmenu-client || $what == all ]]; then

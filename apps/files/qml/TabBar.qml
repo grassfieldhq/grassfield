@@ -181,7 +181,8 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     text: DisplayName.text(tabItem.modelData.title)
                     elide: Text.ElideMiddle
-                    color: tabItem.current || tabItem.beside ? Appearance.colors.text : Appearance.windowSecondary
+                    // The track is a fill: the window's softer grey (windowSecondary) is under 4.5:1 on it.
+                    color: tabItem.current || tabItem.beside || Appearance.increaseContrast ? Appearance.colors.text : Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
                     font.weight: Tokens.typographyMenuWeight

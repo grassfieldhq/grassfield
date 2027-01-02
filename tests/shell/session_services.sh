@@ -253,7 +253,7 @@ LUA
   FINALIZE_RC=1 run_auto
   check grep -q -- "--no-block grassfield-shell.service grassfield-security.service" "$tmp/auto/log"
   desc="autostart: every unit of ours that starts by itself is in it, once"
-  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 17 ]]' _ "$tmp/auto/log"
+  check bash -c '[[ $(sed -n "s/.*--no-block //p" "$1" | tr " " "\n" | sort | uniq -d | wc -l) == 0 && $(sed -n "s/.*--no-block //p" "$1" | wc -w) == 19 ]]' _ "$tmp/auto/log"
   desc="autostart: every unit it names is installed"
   missing=""
   for u in $(sed -n 's/.*--no-block //p' "$tmp/auto/log"); do [[ -f $pk/systemd/$u ]] || missing+=" $u"; done

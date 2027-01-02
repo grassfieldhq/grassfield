@@ -1,0 +1,16 @@
+# Flatpak touches .changed after each installation, update and removal; grassfield-portal-settings replaces its link of the
+# libadwaita sheet when the accent changes; a new folder in ~/.var/app is an application's first start (ADR-0130).
+[Unit]
+Description=Grassfield: the look of Flatpak applications (watches the applications and the accent)
+Documentation=file:///usr/share/doc/grassfield/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+ConditionEnvironment=GRASSFIELD_SESSION=1
+
+[Path]
+PathChanged=/var/lib/flatpak/.changed
+PathChanged=%h/.local/share/flatpak/.changed
+PathChanged=%h/.var/app
+PathChanged=%t/grassfield-libadwaita
+Unit=grassfield-flatpak-look.service

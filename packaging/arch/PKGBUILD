@@ -291,7 +291,8 @@ build() {
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DGRASSFIELD_BUILD_TESTS=ON
   cmake --build "$srcdir/prompter-build"
   # Qt platform-theme plugin (ADR-0054): "grassfield", the base theme of Qt's xdgdesktopportal theme, built on Qt's private API
-  # against the qt6-base this build records in BUILD-DEPS; the session uses it only with the same Qt major.minor.
+  # against the qt6-base this build records in BUILD-DEPS; the session uses it only with the same Qt major.minor. With it, the
+  # widget style of the same name (ADR-0129), on Qt's public API.
   cmake -S "$(_root)/packaging/qt-platform-theme" -B "$srcdir/qt-platform-theme-build" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
   cmake --build "$srcdir/qt-platform-theme-build"
@@ -624,13 +625,15 @@ package_grassfield-desktop() {
     -exec install -m644 -t "$pkgdir/usr/share/grassfield/greeter/ui/" {} +
   _no_hidden "$pkgdir/usr/share/grassfield/greeter" || return 1
   # (helper-failed: the unit that tells when one of the helpers stopped for good, stability audit ST-L09)
-  for unit in crash-watch battery-watch migrate-notify automount helper-failed server-documents secrets-handover portal-settings portal file-manager file-manager-name shell-failed security pacman-watch login-language shell-watchdog; do
+  for unit in crash-watch battery-watch migrate-notify automount helper-failed server-documents secrets-handover portal-settings portal file-manager file-manager-name shell-failed security pacman-watch login-language flatpak-look flatpak-look-session shell-watchdog; do
     install -Dm644 "$root/packaging/systemd/grassfield-$unit.service" "$pkgdir/usr/lib/systemd/user/grassfield-$unit.service"
   done
   # ADR-0041 step 2b (U31): the path unit that starts grassfield-pacman-watch.service when pacman's local database changes.
   install -Dm644 "$root/packaging/systemd/grassfield-pacman-watch.path" "$pkgdir/usr/lib/systemd/user/grassfield-pacman-watch.path"
   # The login screen speaks the language chosen in Settings: the path unit that starts grassfield-login-language.service when it changes.
   install -Dm644 "$root/packaging/systemd/grassfield-login-language.path" "$pkgdir/usr/lib/systemd/user/grassfield-login-language.path"
+  # ADR-0130: the path unit that starts grassfield-flatpak-look.service when a Flatpak application comes or goes, or the accent changes.
+  install -Dm644 "$root/packaging/systemd/grassfield-flatpak-look.path" "$pkgdir/usr/lib/systemd/user/grassfield-flatpak-look.path"
   # ADR-0041 step 6a (SQ-5 A): the timer that starts the shell's liveness probe, grassfield-shell-watchdog.service, every 30 s.
   install -Dm644 "$root/packaging/systemd/grassfield-shell-watchdog.timer" "$pkgdir/usr/lib/systemd/user/grassfield-shell-watchdog.timer"
   # ADR-0104: the hourly backup's timer and its two units, whose names give their progress to Settings (ADR-0052 D2).
@@ -655,7 +658,8 @@ package_grassfield-desktop() {
   # /usr/lib/grassfield/grassfield-askpass (run by udiskie in grassfield-automount.service, step 9c).
   DESTDIR="$pkgdir" cmake --install "$srcdir/prompter-build"
   # Qt platform-theme plugin (ADR-0054): /usr/lib/qt6/plugins/platformthemes/libgrassfield-qt-theme.so and the Qt release it was
-  # built for, /usr/share/grassfield/qt-platform-theme/qt-version (config/hypr/grassfield/qttheme.lua reads both at login).
+  # built for, /usr/share/grassfield/qt-platform-theme/qt-version (config/hypr/grassfield/qttheme.lua reads both at login); the
+  # widget style it names (ADR-0129): /usr/lib/qt6/plugins/styles/libgrassfield-qt-style.so.
   DESTDIR="$pkgdir" cmake --install "$srcdir/qt-platform-theme-build"
 
   # Grassfield Settings app (M4).
@@ -702,6 +706,19 @@ package_grassfield-desktop() {
   # The GTK themes: /usr/share/themes/Grassfield-<accent>[-hc][-dark] (named by the portal backend for GTK 3 and GTK 4).
   install -dm755 "$pkgdir/usr/share/themes"
   cp -r --no-preserve=ownership "$srcdir/gtk-themes/." "$pkgdir/usr/share/themes/"
+  # The same themes in the sandboxes of Flatpak (ADR-0130): extensions of its system installation that are links to them, which flatpak
+  # shows, read-only, in every runtime that has the extension point org.gtk.Gtk3theme. One for each theme's GTK 3 part, which GTK 3
+  # applications find by themselves, and one for the GTK 4 parts of all of them, which grassfield-flatpak-look (packaging/bin) leads
+  # each GTK 4 application to. That one is a folder of its own, of hard links, so that no sandbox sees the computer's other themes.
+  local theme ext="$pkgdir/var/lib/flatpak/extension"
+  install -dm755 "$pkgdir/usr/share/grassfield/flatpak-themes" "$ext/org.gtk.Gtk3theme.Grassfield/x86_64"
+  ln -s /usr/share/grassfield/flatpak-themes "$ext/org.gtk.Gtk3theme.Grassfield/x86_64/3.22"
+  for theme in "$srcdir"/gtk-themes/Grassfield-*/; do
+    theme=$(basename "$theme")
+    install -dm755 "$pkgdir/usr/share/grassfield/flatpak-themes/$theme" "$ext/org.gtk.Gtk3theme.$theme/x86_64"
+    cp -rl "$pkgdir/usr/share/themes/$theme/gtk-4.0" "$pkgdir/usr/share/grassfield/flatpak-themes/$theme/"
+    ln -s "/usr/share/themes/$theme/gtk-3.0" "$ext/org.gtk.Gtk3theme.$theme/x86_64/3.22"
+  done
   # The editors' styles, where GtkSourceView looks for them; chosen in the Grassfield session only (dconf/grassfield.d/50-text-editor.conf).
   install -Dm644 -t "$pkgdir/usr/share/gtksourceview-5/styles/" "$srcdir"/source-styles/*.xml
   # The KDE colour schemes: /usr/share/grassfield/color-schemes, outside KDE's own color-schemes directory (no scheme list of
@@ -770,8 +787,9 @@ package_grassfield-desktop() {
 
   # The session icon theme grassfield-icons (ADR-0017) is its own package (a dependency): it also carries Grassfield's own
   # generic phone, tablet and media player glyphs under the names of the Apple device pictures of Breeze and Adwaita (E27).
-  # Session environment for uwsm (Grassfield desktop name only): Qt icon theme, the GTK dconf profile, the fontconfig file and
-  # the session's kwalletrc (read through XDG_CONFIG_DIRS; ADR-0035 Q17-b).
+  # Session environment for uwsm (Grassfield desktop name only): Qt icon theme, the GTK dconf profile, the fontconfig file, the
+  # session's kwalletrc and the kdeglobals that names the widget style to KDE apps (both read through XDG_CONFIG_DIRS, below the
+  # user's own; ADR-0035 Q17-b, ADR-0129).
   install -Dm644 "$root/packaging/uwsm/env-grassfield" "$pkgdir/usr/share/uwsm/env-grassfield"
   # Sticky Keys (ADR-0097): an extension folder of xkeyboard-config, which libxkbcommon 1.13 reads after the rules in use.
   install -Dm644 "$root/packaging/xkb/grassfield/compat/grassfield" "$pkgdir/usr/share/xkeyboard-config.d/grassfield/compat/grassfield"
@@ -780,6 +798,7 @@ package_grassfield-desktop() {
   install -Dm644 "$root/packaging/dconf/profile-local" "$pkgdir/usr/share/grassfield/dconf/profile-local"
   install -Dm644 "$root/packaging/fontconfig/fonts.conf" "$pkgdir/usr/share/grassfield/fontconfig/fonts.conf"
   install -Dm644 "$root/packaging/xdg-config/kwalletrc" "$pkgdir/usr/share/grassfield/xdg-config/kwalletrc"
+  install -Dm644 "$root/packaging/xdg-config/kdeglobals" "$pkgdir/usr/share/grassfield/xdg-config/kdeglobals"
   # fcitx5's quick phrases and clipboard list open on no key in this session (Super+; is Emoji & Characters).
   install -Dm644 -t "$pkgdir/usr/share/grassfield/xdg-config/fcitx5/conf" "$root"/packaging/xdg-config/fcitx5/conf/*.conf
   # Text opens in a graphical editor in this session, whatever a person chose winning (owner decision Q-63).
