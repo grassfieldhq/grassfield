@@ -57,7 +57,7 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 | The browser gives up | the window and the sheet go | `KEEPALIVE_CANCEL` |
 
 ### The consent and the proof
-- PK14. The window is the permission alert (`docs/specs/system-dialogs.md`, section 2): its delay before an answer counts, no default button, Esc and the window closed say no. It names the site alone on its line, whole, in ASCII, and the account. The menu bar names Passwords, the app that lists the passkeys, while it is there; the Dock and its recent apps leave it out (`docs/specs/dock.md`, 3b).
+- PK14. The window is the permission alert (`docs/specs/system-dialogs.md`, section 2): its delay before an answer counts, no default button, Esc and the window closed say no. It follows the settings as every window does (`AppearanceSettings`: appearance, accent, Increase Contrast, Reduce Motion, Text Size; VQ-049). It names the site alone on its line, whole, in ASCII, and the account. The menu bar names Passwords, the app that lists the passkeys, while it is there; the Dock and its recent apps leave it out (`docs/specs/dock.md`, 3b).
 - PK15. Then polkit, each time: the person's password or fingerprint, in the sheet of the session. A system that lets the action through without asking is refused, and the journal says so.
 - PK16. The session must be the active one and unlocked (`Active` and `LockedHint` of logind): before anything is looked for, again before each question (PK17), and again after the proof. What cannot be read counts as locked.
   Locked, every request gets the same answer whether something is here for the site or not: `OPERATION_DENIED` when it comes; when it was locked while a question waited, keepalives until the browser

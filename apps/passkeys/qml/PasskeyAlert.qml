@@ -13,6 +13,12 @@ AccessAlert {
     required property var question
     // answer(place of the account), -1 for no.
     required property var asker
+    // The settings, as every window reads them (AppearanceSettings): appearance, accent, Increase Contrast, Reduce Motion, Text Size. Without
+    // them the window was dark on a light desktop (VQ-049).
+    required property var look
+    readonly property FilesAppearance theme: FilesAppearance {
+        app: root.look
+    }
     // Dev plumbing (GRASSFIELD_PASSKEYS_TEST_ANSWER, dev sessions only): "accept" or "cancel", once it has drawn.
     property string testAnswer: ""
 

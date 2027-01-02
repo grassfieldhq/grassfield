@@ -397,7 +397,7 @@ Aucun banc ne peut le montrer. Il faut un vrai ordinateur, ou une autre personne
 - **Messages et Téléphone** avec un téléphone relié, leurs sons ; **Store** avec son catalogue.
 - **La luminosité**, la batterie, la musique en cours : la machine virtuelle n'a ni écran réglable, ni batterie, ni lecteur. Vus sur le banc A, ouverts à vide.
 - **Le thème d'arrêt sur un vrai ordinateur** : vu dans la machine virtuelle, pas dans une image de démarrage.
-- **La relecture R12** : VQ-002, 003, 027, 029, 034, 043, 044 et 045 touchent le verrou, la connexion ou un mot de passe. Personne d'autre ne les a relus.
+- **La relecture R12** : VQ-002, 003, 027, 029, 034, 043, 044, 045 et 049 touchent le verrou, la connexion ou un mot de passe. Personne d'autre ne les a relus.
 - Les scénarios imbriqués écrits ou étendus ici (`top_clamp.sh`, cas H ; `window_edge.sh`) et les couches `nested` et `visual` : pas lancés.
 - `check-secrets` et clang-tidy : pas lancés.
 

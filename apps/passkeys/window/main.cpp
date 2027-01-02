@@ -3,6 +3,7 @@
 // of the account. Anything else (refused, closed, stopped) says nothing and ends with 1.
 //
 // It holds no secret and decides nothing: the proof that it is the person comes after it, from polkit.
+#include "appearance.h"
 #include "inputcolors.h"
 #include "inputsecrets.h"
 #include "runmode.h"
@@ -92,6 +93,7 @@ int main(int argc, char **argv)
     QGuiApplication::setDesktopFileName(QStringLiteral("org.grassfield.Passkeys"));
 
     Asker asker;
+    AppearanceSettings look;
     QQmlApplicationEngine engine;
     GrassfieldInput::keepSecrets();
     GrassfieldInput::followColors(&engine);
@@ -100,6 +102,7 @@ int main(int argc, char **argv)
     for (auto it = devPaths.crbegin(); it != devPaths.crend(); ++it)
         engine.addImportPath(*it);
     engine.setInitialProperties({{QStringLiteral("asker"), QVariant::fromValue(&asker)},
+                                 {QStringLiteral("look"), QVariant::fromValue(&look)},
                                  {QStringLiteral("question"), asked.toVariantMap()},
                                  {QStringLiteral("testAnswer"), grassfield::apps::runmode::devValue("PASSKEYS_TEST_ANSWER")}});
     QObject::connect(

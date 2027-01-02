@@ -19,10 +19,25 @@ TestCase {
         }
     }
 
+    // What AppearanceSettings reads of grassfield.json.
+    QtObject {
+        id: settings
+        property bool dark: true
+        property bool reduceMotion: false
+        property bool increaseContrast: false
+        property real textScale: 1
+        property string density: "comfort"
+        property string controlsSide: "left"
+        property string accentColor: "multicolor"
+        property string accentHighlight: "automatic"
+        property string shortcutStyle: "pc"
+    }
+
     Component {
         id: alertComponent
         PasskeyAlert {
             asker: listener
+            look: settings
         }
     }
 
@@ -55,6 +70,30 @@ TestCase {
         verify(button !== null, words);
         mouseClick(button, button.width / 2, button.height / 2);
         tryVerify(() => listener.answers.length === 1);
+    }
+
+    // VQ-049: the window read no setting, and was dark on a light desktop.
+    function test_the_window_follows_the_settings(): void {
+        const alert = openAlert({kind: "create", site: "example.org", accounts: ["a@example.org"]});
+        const dark = alert.color.toString();
+        settings.dark = false;
+        settings.increaseContrast = true;
+        settings.textScale = 1.3;
+        settings.accentColor = "purple";
+        verify(!Appearance.dark);
+        verify(alert.color.toString() !== dark, "its paper follows");
+        verify(Appearance.increaseContrast);
+        compare(Appearance.textScale, 1.3);
+        compare(Appearance.accentSetting, "purple");
+        compare(Appearance.iconMode, "default", "no icon setting here: the default");
+        settings.dark = true;
+        settings.increaseContrast = false;
+        settings.textScale = 1;
+        settings.accentColor = "multicolor";
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../apps/passkeys/window/main.cpp"), false);
+        xhr.send();
+        verify(/AppearanceSettings look;/.test(xhr.responseText) && /QStringLiteral\("look"\), QVariant::fromValue\(&look\)/.test(xhr.responseText), "the program gives them");
     }
 
     function test_each_kind_says_what_it_is_for_data(): var {
