@@ -35,7 +35,8 @@ Item {
     // A Return waits for the completions of the text it was pressed on.
     property bool returnWaiting: false
     property string errorText: ""
-    readonly property bool shown: root.visible
+    // Open: it has the keyboard. Closed, it takes nothing while it fades.
+    property bool shown: false
     readonly property bool showingRecents: field.text === ""
     readonly property var rows: root.showingRecents ? root.app.recentFolders.map(r => ({url: r.url, parts: root.partsOf(r.url), name: ""})) : root.current
     // The rest of the chosen match's name after what is typed of it ("~/D" + "ownloads").
@@ -48,7 +49,8 @@ Item {
     }
 
     anchors.fill: parent
-    visible: false
+    visible: root.shown || panel.opacity > 0
+    enabled: root.shown
     z: 900
 
     function open(): void {
@@ -59,7 +61,7 @@ Item {
         root.chosen = 0;
         root.picked = false;
         field.text = "";
-        root.visible = true;
+        root.shown = true;
         field.forceActiveFocus();
     }
 
@@ -67,7 +69,7 @@ Item {
         root.stopWaiting();
         if (root.focusBack)
             root.focusBack.forceActiveFocus();
-        root.visible = false;
+        root.shown = false;
     }
 
     function partsOf(url: url): var {
@@ -173,17 +175,27 @@ Item {
         onWheel: wheel => wheel.accepted = true
     }
 
-    Rectangle {
+    // A sheet's surface (docs/design-system.md section 12.10): the Mist of the panel class with the sheets' shadow. It comes down from the
+    // toolbar into its place as it fades in, and fades out; under Reduce Motion it only fades.
+    Material {
         id: panel
+        objectName: "goToFolderSheet"
+        mistClass: "panel"
+        elevation: "alert"
         width: Math.min(Tokens.filesGoPanelWidth, root.width - 2 * Tokens.spacingLg)
         height: Tokens.filesGoPanelHeight
         x: (root.width - width) / 2
-        y: Tokens.filesToolbarHeight
+        y: Tokens.filesToolbarHeight - (Appearance.reduceMotion ? 0 : (1 - panel.opacity) * Tokens.spacingLg)
         radius: Tokens.filesGoPanelRadius
-        color: Appearance.colors.windowBackground
-        border.width: root.hairline
-        border.color: Appearance.withAlpha(Appearance.colors.separator, Appearance.separatorOpacity)
-        clip: true
+        opacity: root.shown ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Appearance.duration(root.shown ? Tokens.motionNormal : Tokens.motionFast)
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: root.shown ? Appearance.curveEnter : Appearance.curve
+            }
+        }
         Accessible.role: Accessible.Dialog
         Accessible.name: qsTr("Go to Folder")
 
@@ -248,7 +260,7 @@ Item {
                     x: field.cursorRectangle.x + field.cursorRectangle.width
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.suffix
-                    color: Appearance.windowSecondary
+                    color: Appearance.colors.textSecondary
                     font: field.font
                 }
 
@@ -274,7 +286,7 @@ Item {
                         CloseGlyph {
                             anchors.centerIn: parent
                             variant: "field"
-                            ink: clear.hovered ? Appearance.colors.text : Appearance.windowSecondary
+                            ink: clear.hovered ? Appearance.colors.text : Appearance.colors.textSecondary
                         }
                     }
                 }
@@ -292,6 +304,8 @@ Item {
             anchors.top: fieldRow.bottom
             anchors.bottom: parent.bottom
             width: parent.width
+            bottomLeftRadius: panel.radius
+            bottomRightRadius: panel.radius
             color: Appearance.withAlpha(Appearance.colors.text, Tokens.filesGoListOpacity)
 
             Text {
@@ -300,7 +314,7 @@ Item {
                 y: Tokens.filesGoHeaderCenter - height / 2
                 visible: root.rows.length > 0 || root.errorText !== ""
                 text: root.errorText !== "" ? root.errorText : root.showingRecents ? qsTr("Recents") : qsTr("Go to:")
-                color: Appearance.windowSecondary
+                color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
                 font.weight: root.errorText !== "" ? Tokens.typographyMenuWeight : Tokens.typographyTitleWeight
@@ -373,7 +387,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         name: "chevron-right"
                                         size: Tokens.menuIconSize
-                                        color: row.chosen ? Appearance.highlightText : Appearance.windowSecondary
+                                        color: row.chosen ? Appearance.highlightText : Appearance.colors.textSecondary
                                     }
 
                                     // The typed start in bold, the rest regular: two plain runs side by side (no rich text for a
