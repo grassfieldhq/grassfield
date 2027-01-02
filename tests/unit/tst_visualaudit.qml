@@ -121,6 +121,8 @@ TestCase {
         compare(Tokens.overviewBackdropOpacity, 0);
         // Reduce Transparency keeps its opaque dim.
         verify(Tokens.overviewBackdropOpacityOpaque > 0.8);
+        // And as sharp as before the opening (VQ-103): a full-screen blur used to come at once when the opening ended.
+        verify(!/^\s*BackgroundEffect\.|\bRegion \{\s*id:/m.test(readFile(Qt.resolvedUrl("../../shell/overview/OverviewBackdrop.qml"))));
         verify(Tokens.overviewMiniMaxWindows >= 4);
         verify(Tokens.overviewMiniIconScale > 0 && Tokens.overviewMiniIconScale < 1);
     }

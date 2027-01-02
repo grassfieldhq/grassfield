@@ -5,8 +5,9 @@ import Quickshell
 import Quickshell.Wayland
 import Grassfield.Ui
 
-// Overview v2 backdrop (docs/specs/overview.md "Shell contract" 2), one per screen: the dim (and the blur, through
-// BackgroundEffect) of the wallpaper and the desktop on the Bottom layer, namespace grassfield-overview-backdrop.
+// Overview v2 backdrop (docs/specs/overview.md "Shell contract" 2), one per screen: the dim of the wallpaper and the desktop on the
+// Bottom layer, namespace grassfield-overview-backdrop (nothing but at the Opaque level: overview.backdropOpacity). No blur: the
+// desktops stay the same place, the wallpaper as sharp as before the opening (it used to blur at once when the opening ended, VQ-103).
 // The compositor draws the real windows between the Bottom and the Top layers, so they stay crisp above this dim, and
 // the Dock and the menu bar (Top) stay above them. No input: the click on empty space is taken by the chrome surface.
 // Mapped when the overview opens (same-layer surfaces stack in mapping order: above the Bottom-layer desktop widgets)
@@ -44,16 +45,6 @@ Variants {
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.namespace: "grassfield-overview-backdrop"
-        // qmllint disable missing-type
-        // As the v1 overlay: blur only once fully dimmed (the compositor re-blurs the region every frame while the
-        // surface animates), dropped when the fade-out starts.
-        BackgroundEffect.blurRegion: Appearance.effectiveTransparency > 0 && shown && progress >= 1 ? blur : null
-        // qmllint enable missing-type
-
-        Region {
-            id: blur
-            item: dim
-        }
 
         Behavior on progress {
             NumberAnimation {
@@ -65,7 +56,6 @@ Variants {
         }
 
         Rectangle {
-            id: dim
             anchors.fill: parent
             color: Appearance.withAlpha(Appearance.colors.shadow, Appearance.effectiveTransparency > 0 ? Tokens.overviewBackdropOpacity : Tokens.overviewBackdropOpacityOpaque)
             opacity: win.progress
