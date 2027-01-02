@@ -945,8 +945,8 @@ QtObject {
     readonly property int panelHelpWidth: 720
     // the column of the Help sheet's topics, px: the longest one on one line in French beside its glyph (« Vue d’ensemble et bureaux », 173 px, and 48 for the glyph and the margins), on the 4 px grid [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
     readonly property int panelHelpTopicsWidth: 224
-    // the height of the Help sheet's topics and page, px: its twelve topics in sidebar rows without scrolling, the sheet with its title and footer inside 1280 x 720 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
-    readonly property int panelHelpHeight: 408
+    // the height of the Help sheet's topics and page, px: its thirteen topics in sidebar rows, with the room of the focus ring above and below, without scrolling, the sheet with its title and footer inside 1280 x 720 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers]
+    readonly property int panelHelpHeight: 432
     // the visible part of the shortcut list, px: about fifteen rows of menu.itemHeight, the sheet with its field and footer inside 1366 x 768 [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; ADR-0098]
     readonly property int panelShortcutsListHeight: 360
     // the width of the panel that lists another computer's session (Resume Its Session…), px: a document's name with its app and what becomes of it on a second line, in French too; wider than panel.forceQuitWidth, whose rows hold a name only [ref: docs/cahier-des-charges.md; docs/design-system.md § 12.10 Sheets, alerts, popovers; docs/specs/connect.md § Behaviour]

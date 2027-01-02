@@ -35,6 +35,14 @@ TestCase {
             verify(ids.indexOf(id) >= 0, id);
     }
 
+    // Every topic is in view without scrolling (docs/design-system.md section 12.10), with the list's own margins (HelpPanel's topics): José's
+    // came after the height was set, and the last topic was cut in two (audit of January 2027, VQ-077).
+    function test_theTopicsFit() {
+        const panel = source("shell/overlay/HelpPanel.qml");
+        verify(/topMargin: Tokens\.spacingSm\s+bottomMargin: Tokens\.spacingSm/.test(panel));
+        compare(Tokens.panelHelpHeight, guide.pages.length * Tokens.sidebarRowHeight + 2 * Tokens.spacingSm);
+    }
+
     // A page names an action by its description in the session's binds (tests/shell/key_layouts.py keeps the file): one that is renamed
     // or removed there, or has no key on a French keyboard, fails here.
     function test_theKeysAreTheSessions_data() {
