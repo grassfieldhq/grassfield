@@ -46,6 +46,9 @@ def export(path, plate, phase, folder, width):
     lit = dict(look, shadows=0)
     p = D.compose(sun, sky, place, z, cover, bare, lit, 0.0, plate, parts=True)
     gain, veil = D.response(p["full"], look)
+    # The sky stays while the clouds move over it: it is exposed as if they were not there, or it would keep their print.
+    empty = D.compose(sun, sky, place, z, cover, bare, lit, 0.0, None, parts=True)
+    gain0, veil0 = D.response(empty["full"], look)
     h = gain.shape[0]
     share = p["share"]
 
@@ -65,28 +68,40 @@ def export(path, plate, phase, folder, width):
     solid = solid[iy, ix]
     land = D.expose(solid + p["beams"], gain, veil, look)
     put("land.webp", land, share, size, 86)
-    put("sky.webp", D.expose(p["clear"] + p["beams"], gain, veil, look), None, size if look.get("stars") else (1280, 720), 90)
+    open_sky = share[..., 0] < 0.5
+    part = np.mean(p["beams"][open_sky]) / max(np.mean(empty["beams"][open_sky]), 1e-6) if look["rays"] else 0.0
+    _, (sy, sx) = distance_transform_edt(~open_sky, return_indices=True)
+    put("sky.webp", D.expose(empty["clear"] + empty["beams"] * part, gain0, veil0, look)[sy, sx], None, size if look.get("stars") else (1280, 720), 90)
     put("mist.webp", D.expose(p["mist"] + p["beams"], gain, veil, look), None, (320, 180), 92)
 
     # The clouds move: they take each row's mean response, not the one of the place they started from.
     rows = int(h * 0.70)
     at = np.linspace(0, rows - 1, plate.shape[0])
-    row = lambda a: np.stack([np.interp(at, np.arange(rows), a[:rows].mean(1)[:, i]) for i in range(3)], -1)[:, None]
+    held = open_sky[:rows].any(1)
+    count = np.maximum(open_sky[:rows].sum(1), 1)[:, None]
+
+    def row(a):
+        mean = (a[:rows] * open_sky[:rows, :, None]).sum(1) / count
+        return np.stack([np.interp(at, np.flatnonzero(held), mean[held, i]) for i in range(3)], -1)[:, None]
+
     plate = ring(plate)
     lit_c, sky_c, through, far = (plate[..., i:i + 1] for i in range(4))
     c = lit_c * np.array(look["cloud_sun"]) + sky_c * np.array(look["cloud_sky"])
     hazed = 1 - np.exp(-far * np.array([0.80, 1.0, 1.25]) * look["cloud_haze"])
-    behind, g, f = row(p["clear"]), row(gain), row(veil)
+    behind, g, f, g0, f0 = (row(a) for a in (p["clear"], gain, veil, gain0, veil0))
     c = c * (1 - hazed) + behind * hazed * (1 - through)
-    # What the film shows with the cloud and without it, as light; then the colour and the cover that lead from the one to the other.
+    # The light with the cloud and without it; then the colour and the cover that lead from the one to the other.
     # A thin veil the sun shines through covers more than it hides: its cover is what its brightness needs.
-    light = lambda a: D.expose(a, g, f, look) ** 2.2
-    seen, bare_sky = light(c + behind * through), light(behind)
-    need = ((seen - bare_sky) / np.maximum(1 - bare_sky, 0.02)).max(-1, keepdims=True)
-    alpha = np.clip(np.maximum(1 - through, need), 0, 1)
-    alpha = np.where(alpha < 0.008, 0, alpha)
-    c = np.clip((seen - bare_sky * (1 - alpha)) / np.maximum(alpha, 0.008), 0, 1) ** (1 / 2.2)
-    put("clouds.webp", c, alpha, (2432, round(2432 / LAP / 16 * 9 * 0.70)), 88)
+    light = lambda a, g, f: D.unfilm(D.expose(a, g, f, look) ** 2.2)
+    seen = light(c + behind * through, g0 * through + g * (1 - through), f0 * through + f * (1 - through))
+    bare_sky = light(behind, g0, f0)
+    # No colour much brighter than what shows, the sky's own where there is nothing, and a cover rounded at random: a vivid colour
+    # on a hair of cover would not survive the file's eight bits.
+    more = seen - bare_sky
+    alpha = np.clip(np.maximum(1 - through, (more / np.maximum(0.5, more * 1.05)).max(-1, keepdims=True)), 0, 1)
+    c = np.where(alpha > 0.002, bare_sky + more / np.maximum(alpha, 0.002), bare_sky)
+    c = np.clip(D.film(np.maximum(c, 0)), 0, 1) ** (1 / 2.2)
+    put("clouds.webp", c, np.floor(alpha * 255 + np.random.default_rng(6).random(alpha.shape)) / 255, None, 88)
 
     y = np.where(z < 50000, place[..., 1], 12000.0)
     y = np.where(share[..., 0] < 0.5, y[iy, ix], y)

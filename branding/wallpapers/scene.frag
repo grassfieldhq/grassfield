@@ -10,9 +10,14 @@ uniform vec4 fog;                 // density, top, relief, lid
 uniform vec2 dark;                // what is left of the light, of the colour
 const float FOCAL = 1.728, HORIZON = 0.70, ASPECT = 16.0 / 9.0, LAP = 1.23;          // LAP: plates.py
 
-// The layers are kept as the screen shows them, and mixed as light: a fifth of bright mist over dark trees is a lot of light.
+// The layers are kept as the screen shows them, and mixed as the light there was before the film (film and unfilm in develop.py):
+// a fifth of bright mist over dark trees is a lot of light.
 vec3 light(vec3 c) {
-    return pow(c, vec3(2.2));
+    vec3 y = pow(c, vec3(2.2)), q = 2.51 - 2.43 * y, r = 0.03 - 0.59 * y;
+    return (sqrt(r * r + 0.56 * q * y) - r) / (2.0 * q);
+}
+vec3 film(vec3 x) {
+    return x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14);
 }
 float value(vec2 p) {
     vec2 i = floor(p), f = p - i;
@@ -76,7 +81,7 @@ void main() {
     }
 
     // The dark appearance: the same hour, less of its light.
-    c *= dark.x;
+    c = film(c) * dark.x;
     c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, dark.y);
     c = pow(max(c, 0.0), vec3(1.0 / 2.2));
     c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + time) * 43758.5453) - 0.5) * 0.012;

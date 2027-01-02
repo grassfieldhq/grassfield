@@ -67,6 +67,13 @@ def film(x):
     return y
 
 
+def unfilm(y):
+    """The light film() was given, from what it shows: the layers are mixed there, as they were before the camera."""
+    a, b, c, d, e = 2.51, 0.03, 2.43, 0.59, 0.14
+    q, r = a - c * y, b - d * y
+    return (np.sqrt(r * r + 4 * q * e * y) - r) / (2 * q)
+
+
 def encode(x):
     return np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - 0.055)
 
