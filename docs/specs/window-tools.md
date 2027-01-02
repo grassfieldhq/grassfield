@@ -30,7 +30,8 @@ for the window** (ADR-0079 section 4: Wayland gives no way to do so).
 - **WT12.** A new one is `miniature.side` (320) on its longer side, in the shape of what it shows, at the bottom right of the window's
   display, above the Dock and above the others. It is dragged anywhere on a display, or to another one; the wheel over it and its
   buttons **Smaller** and **Larger** change its size between `miniature.sideMin` and `miniature.sideMax`, the corner nearest to the display's
-  staying in place. Close is at its top left, on hover.
+  staying in place. Close is at its top left, on hover. Its blur comes from the layer rule
+  `gf-fading-blur`, over its shadow: at the first pixel the shadow was a halo round it (VQ-048).
 - **WT13.** A click brings the window forward, on its desktop.
 - **WT14.** It shows over the windows of every desktop, under a full-screen window (it then reads nothing) and under the Overview, Search and the menus.
   It takes no keyboard: Search and the menus open and close it.

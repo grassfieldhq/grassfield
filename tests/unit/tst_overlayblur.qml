@@ -195,6 +195,8 @@ TestCase {
             // The Plateaus: the hover's veil over a group's live window (VQ-046: the window under the pointer was blurred), under the Mist
             // of the plates.
             "stages": [Tokens.materialHoverOpacity, panel],
+            // A live miniature (VQ-048: its shadow was a halo round it for as long as it was open).
+            "miniature": [base, panel],
             "widgets-menu": [menu, clearest(Tokens.mistClassMenuLight, Tokens.mistClassMenuDark)],
             "banners": [banner, clearest(Tokens.mistClassNotificationLight, Tokens.mistClassNotificationDark)],
             "polkit": [over(Tokens.shadowOpacity, alert), over(Tokens.shadowOpacity, panel)],
@@ -212,6 +214,34 @@ TestCase {
             verify(seen[name] > limits[name][0] && seen[name] < limits[name][1], name + ": " + seen[name] + " between " + limits[name].map(v => v.toFixed(3)).join(" and "));
         for (const name of ["menubar", "dock", "overlay", "overview", "search", "notification-center", "apps", "widgets", "layouts"])
             compare(seen[name], 0.01, name + " keeps its blur");
+    }
+
+    // A surface whose rule blurs from 0.01 gives the shape to blur (BackgroundEffect); without it the rule blurs everything it draws, its
+    // shadow and its hover included (VQ-046, VQ-048).
+    function test_aSurfaceBlurredFromTheFirstPixelGivesItsShape() {
+        const files = {
+            "menubar": "menubar/MenuBar.qml",
+            "dock": "dock/Dock.qml",
+            "overlay": "overlay/Overlay.qml",
+            "overview": "overview/OverviewWindow.qml",
+            "search": "search/SearchPanel.qml",
+            "notification-center": "notifications/Feed.qml",
+            "apps": "apps/AppsWindow.qml",
+            "widgets": "desktop/DesktopWidgets.qml",
+            "layouts": "layouts/LayoutEditorWindow.qml",
+            "capture": "capture/CaptureToolbar.qml",
+            "capture-countdown": "capture/CaptureCountdown.qml",
+            "capture-thumbnail": "capture/CaptureThumbnailCard.qml",
+            "miniature-part": "miniature/PartPickerHost.qml"
+        };
+        const rule = source("config/hypr/grassfield/windows.lua").split("\n").find(l => /^hl\.layer_rule\(\{ name = "gf-shell-blur"/.test(l));
+        const names = /\^grassfield-\(([a-z|-]+)\)\$/.exec(rule)[1].split("|");
+        compare(names.slice().sort(), Object.keys(files).sort(), "the surfaces of the rule");
+        for (const name of names) {
+            const text = source("shell/" + files[name]);
+            verify(text.indexOf("grassfield-" + name + "\"") >= 0, name + " is that file's surface");
+            verify(/\bBackgroundEffect\.blurRegion:/.test(text), name + " gives its shape");
+        }
     }
 
     function test_everyDialogKindHasItsShape_data() {
