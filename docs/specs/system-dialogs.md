@@ -1312,6 +1312,8 @@ apply to every app.
   - a button is the control fill without an edge, with the hover and pressed overlays; the default one is the selection with its text colour,
     a button that destroys keeps the neutral fill under a label in `danger`; buttons, fields and lists joined side by side share their
     inner corners, with a line between them;
+    In libadwaita an ordinary button keeps the library's fill, a tenth of its text (one step darker in light): the sheet outranks the
+    applications' own stylesheets, and a fill of its own would erase the colours they give their buttons;
   - a field is `fieldFill` (light; the control fill in dark) at `radius.control`, with an edge in the light appearance;
   - a menu is at `radius.menu` with rows at `radius.highlight` in the accent and its text colour, and a chosen row wears the check alone; a
     popover is at `radius.popover`;
@@ -1324,6 +1326,10 @@ apply to every app.
     row heights, the radii and the separators of the apps;
   - a window that is not active selects in `inactiveSelection`, and what is on in it (a switch, a box, a slider, the default button) goes grey
     with its mark in the ink.
+  - where two of these meet, the text keeps 4.5:1 and the state still shows: a default button deep in a header bar or in a group there is in
+    the accent, a button on a selected row stands on the window's ground, a stepper at its limit is dimmed, a header bar in GTK 3's selection
+    mode keeps its ground (GTK's is blue), and over a picture (`.osd`, `.app-notification`) buttons and fields are the dark appearance's, on
+    opaque grounds, in a window that is not active too (`over_css`).
   With Increase Contrast the same widgets have an edge of `material.borderOpacity`, and the softer text is the ink (GTK's own high-contrast
   fields, buttons, tabs and menus, kept until 2027-01-02, are retired).
   Every theme, `-hc` included, draws the shapes of the controls as the apps' components of `Grassfield.Ui` do (Q-26, Q-53, R-5.4.3; design system
@@ -1414,7 +1420,9 @@ apply to every app.
   appearance, with Increase Contrast too; what a GTK 4 theme gives is exactly what the sheet asks for (`tests/ci/gtk_themes.py`). Drawn by GTK 3, GTK 4 and libadwaita in
   light, in dark and with Increase Contrast, the switch, its knob, the boxes, the slider, the lines and the scroll bar measure the tokens to the pixel, and a switch
   answers over `density.minHit` and not outside it; a button in a header bar is as high as a toolbar's and the capsule its own height; a button, a field, a selected row, the tabs and a choice
-  among a few have the same colours in the three toolkits; an app of GTK 4 that asks for the light appearance under the dark theme keeps the theme's colours; GTK's own switch fails the same measure (`tests/integration/gtk_controls.sh`).
+  among a few have the same colours in the three toolkits (an ordinary button in GTK 3 and 4 alone: libadwaita keeps its own fill); what a
+  header bar, a selected row or a picture does to the buttons and fields on it is measured too, and a measure that stops before its end
+  fails; an app of GTK 4 that asks for the light appearance under the dark theme keeps the theme's colours; GTK's own switch fails the same measure (`tests/integration/gtk_controls.sh`).
 - A-AP3a (L0) the 36 KDE colour schemes: the tokens' colours, every text role 4.5:1 on its set's grounds, the selection's text on
   the selection, Increase Contrast's secondary text and frame contrast, no Breeze colour, the plugin's lookup and the
   PKGBUILD's install agree (`tests/ci/kde_colors.py`). (L0) on a scratch Xvfb under Qt's portal theme with KDE's colour scheme

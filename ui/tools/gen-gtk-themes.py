@@ -144,6 +144,17 @@ def with_alpha(hex_colour, alpha):
     return f"rgba({r}, {g}, {b}, {alpha})"
 
 
+def laid(ground, *colours):
+    """The opaque colour that CSS colours (surface_colours) make, one over the other, on a ground."""
+    for colour in colours:
+        if colour.startswith("rgba"):
+            r, g, b, a = (float(n) for n in re.findall(r"[\d.]+", colour))
+            ground = mix(ground, f"#{int(r):02X}{int(g):02X}{int(b):02X}", a)
+        elif colour != "transparent":
+            ground = colour
+    return ground
+
+
 def num(x):
     """A number as CSS and SVG write it: at most four decimals, no trailing zeros."""
     text = f"{x:.4f}".rstrip("0").rstrip(".")
@@ -884,6 +895,10 @@ row:selected button:not(.flat) {{ border-color: {edge}; }}
         inner = f"spinbutton{OWN}:not(.vertical) > text"
         wrong = lambda kind: f"entry.{kind}, spinbutton.{kind}:not(.vertical), spinbutton.vertical > text.{kind}"  # noqa: E731
         icons, ring = "entry > image, spinbutton:not(.vertical) > image", "box-shadow: none;"
+    # A stepper at its limit: GTK 4 dims its sign by itself, and the field that is off dims as a whole. In GTK 3 the steppers are no widgets and
+    # CSS gives them no opacity: the sign's colour is the dimmed one, unless the field dims.
+    spent = (f"""spinbutton{OWN} button:disabled {{ color: {with_alpha(c['soft'], value(tokens['material']['disabledOpacity']))}; }}
+spinbutton{OWN}:not(.vertical):disabled button {{ color: {c['soft']}; }}""" if version == 3 else f"spinbutton{OWN} > button:disabled {{ filter: none; }}")
     steppers = f"spinbutton{OWN} {'' if version == 3 else '> '}button"
     out += f"""{fields} {{
   color: {ftext}; background-color: {field}; background-image: none; border-color: {fborder}; border-radius: {control}px; {ring}
@@ -894,7 +909,8 @@ row:selected button:not(.flat) {{ border-color: {edge}; }}
 {wrong("warning")} {{ border-color: {p["statusWarn"]}; }}
 {hints}{icons} {{ color: {c["soft"]}; }}
 {inner} {{ background: none; border: none; box-shadow: none; }}
-{steppers}, {steppers}:backdrop, {steppers}:disabled {{ color: {c["soft"]}; background-color: transparent; border-color: {sep}; {plain} {"opacity: 1;" if version == 3 else "filter: none;"} }}
+{steppers}, {steppers}:backdrop, {steppers}:disabled {{ color: {c["soft"]}; background-color: transparent; border-color: {sep}; {plain} }}
+{spent}
 {steppers}:hover {{ color: {ink}; background-color: {c["hover"]}; }}
 {steppers}:active {{ color: {ink}; background-color: {c["pressed"]}; }}
 """
@@ -968,8 +984,6 @@ def surfaces_css(version, tokens, c):
     pitch = lambda role: "" if v3 else f" margin-top: -{line}px; margin-bottom: -{line}px;"  # noqa: E731
     single, groups, nested = bar_items(version)
     every = single + nested
-    # Where an application puts a button that says what it does: at a side of the bar itself.
-    main = [item for item in every if "*" not in item]
 
     def of(items, state=""):
         return ", ".join(item + state for item in items)
@@ -977,6 +991,11 @@ def surfaces_css(version, tokens, c):
     # A field that an application put in a box of its own keeps its height: what it holds may need it (the search of GNOME Files).
     entries = ", ".join([f"headerbar{OWN} entry"] if v3 else [f"headerbar{OWN} box.start > entry", f"headerbar{OWN} box.end > entry"])
     members = [f"{group} > {kind}" for group in groups for kind in ("button", "menubutton > button")]
+
+    def saying(name, state=""):
+        """The buttons of a bar that say what they do, wherever they are in it: over every rule for their place."""
+        kinds = ("button{}",) if v3 else ("button{}", "menubutton{} > button", "splitbutton{} > button", "splitbutton{} > menubutton > button")
+        return ", ".join(f"headerbar{OWN}{OWN} {kind.format(f'.{name}{state}')}" for kind in kinds)
     rim = f"inset 0 0 0 {line}px {c['rim']}"
     out = f"""
 /* What is in a header bar: a flat capsule as high as the title buttons' (docs/design-system.md section 12.9) */
@@ -990,8 +1009,6 @@ def surfaces_css(version, tokens, c):
     out += f"""{of(every, '.image-button')} {{ min-width: {wide}px; padding: 0; }}
 {of(every, ':hover')} {{ background-image: image({c['hover']}); }}
 {of(every, ':active')}, {of(every, ':checked')} {{ background-image: image({c['pressed']}); }}
-{of(main, '.suggested-action:not(:backdrop)')} {{ color: {c['onText']}; background-color: {c['on']}; box-shadow: none; }}
-{of(main, '.destructive-action')} {{ color: {c['danger']}; }}
 {of(groups)} {{ margin: {around} 0; border-radius: {high // 2}px; background-color: {c['capsule']}; box-shadow: {rim}; }}
 {of(members)} {{
   min-height: {high - 2 * inset}px; min-width: {GTK_BAR_ICON}px; margin: {inset}px; padding: 0 {push - inset}px; {plain}
@@ -1000,6 +1017,9 @@ def surfaces_css(version, tokens, c):
 {of(members, '.image-button')} {{ min-width: {wide - 2 * inset}px; padding: 0; }}
 {of(members, ':hover')} {{ background-color: {c['hover']}; }}
 {of(members, ':active')}, {of(members, ':checked')} {{ background-color: {c['pressed']}; box-shadow: none; }}
+{saying('suggested-action', ':not(:backdrop)')} {{ color: {c['onText']}; background-color: {c['on']}; box-shadow: none; }}
+{saying('suggested-action', ':not(:backdrop):hover')} {{ background-image: image({c['hover']}); }}
+{saying('destructive-action')} {{ color: {c['danger']}; }}
 headerbar{OWN} entry {{ border: none; border-radius: {high // 2}px; background-color: {c['well']}; box-shadow: inset 0 0 0 {line}px {c['edge']}; }}
 {entries} {{ min-height: {high}px; margin-top: {around}; margin-bottom: {around}; }}
 {of([f'{group} > entry' for group in groups])} {{ min-height: {high - 2 * inset}px; margin: {inset}px; background-color: transparent; box-shadow: none; }}
@@ -1124,22 +1144,32 @@ calendar{OWN} > header > button:hover {{ background-color: {c['hover']}; }}
     bars = "actionbar > revealer > box, searchbar > revealer > box" + (", toolbar, .toolbar:not(.osd), .inline-toolbar, .location-bar" if v3 else ", .toolbar:not(.osd)" if not sheet else "")
     if not sheet:
         away = ", ".join(s + ":backdrop" for s in bars.split(", "))
-        status = "statusbar, " if v3 else ""
+        status, lines = "statusbar, " if v3 else "", "separator:not(.spacer):not(.selection-mode)"
+        # GTK 3 paints the line between two panes twice: an opaque colour stays itself.
+        between = laid(c["ground"], c["separator"]) if v3 else c["separator"]
         frames = ("frame > border, frame > border:backdrop, scrolledwindow.frame, scrolledwindow.frame:backdrop, .frame, .frame:backdrop, viewport.frame"
                   if v3 else "frame, .frame, scrolledwindow.frame")
         out += f"""
 /* Bars, frames and lines */
 {bars}, {away} {{ color: {c['ink']}; background-color: {c['bar']}; background-image: none; border-color: {c['separator']}; }}
 {status}{frames} {{ border-color: {c['separator']}; }}
-separator:not(.spacer):not(.selection-mode), paned > separator {{ background-color: {c['separator']}; background-image: image({c['separator']}); }}
+{lines}{", separator.sidebar.selection-mode" if v3 else ""} {{ background-color: {c['separator']}; background-image: none; }}
+paned > {lines} {{ background-color: transparent; background-image: image({between}); }}
+paned > {lines}.wide {{ background-color: {c['ground']}; background-image: image({between}), image({between}); }}
+paned > {lines}:selected {{ background-image: image({c['line']}); }}
 separator.spacer{"" if version == 3 else f", button.font{OWN} separator"} {{ background: none; }}
 headerbar, headerbar:backdrop, .titlebar:not(headerbar) {{ border-color: {c['separator']}; box-shadow: none; }}
-.dim-label {{ opacity: {value(tokens['opacity']['o70'])}; }}
 label.error, label.error:disabled, label.error:backdrop {{ color: {c['danger']}; }}
 label.warning, label.warning:backdrop {{ color: {c['warnInk']}; }}
 label.success, label.success:backdrop {{ color: {c['doneInk']}; }}
 {ROW} label.error, {ROW} label.warning, {ROW} label.success {{ color: {c['onText']}; }}
 row.activatable:hover {{ background-color: {c['hover']}; }}
+"""
+        if v3:
+            choosing = ", ".join(bar + state for bar in ("headerbar.selection-mode", ".titlebar.selection-mode:not(headerbar)") for state in ("", ":backdrop"))
+            out += f"""/* A header bar while things are chosen in the page: the page shows it, the bar keeps its ground (GTK's is blue, under white texts) */
+{choosing} {{ color: {c['ink']}; background-color: {c['bar']}; background-image: none; border-color: {c['separator']}; box-shadow: none; text-shadow: none; }}
+headerbar.selection-mode button, headerbar.selection-mode button:backdrop {{ text-shadow: none; -gtk-icon-shadow: none; }}
 """
         if not v3:
             out += f"frame, .frame {{ border-radius: {value(radius['group'])}px; }}\n"
@@ -1479,6 +1509,37 @@ def sheet_hints_css(tokens, p, hc):
 """
 
 
+def over_css(version, tokens, over, hc):
+    """Buttons and fields over a picture or a video (GTK's .osd and its message over a page): the dark appearance's, on its opaque grounds, so
+    that they read on every picture (`over`: its palette). The rules of an ordinary button would lay a light one there in some states."""
+    c = surface_colours(tokens, over, hc)
+    places = (OSD, ".app-notification")
+    plain = "background-image: none; box-shadow: none;" + (" text-shadow: none; -gtk-icon-shadow: none;" if version == 3 else "")
+    title = ("titlebutton",) if version == 3 else ("minimize", "maximize", "close")
+    own = OWN + "".join(f":not(.{name})" for name in title)
+    buttons = [f"{place} button{own}" for place in places] + [f"button{OSD}{own}"]
+    clear, neutral = ("transparent", c["hover"], c["pressed"]), (over["buttonBg"], over["buttonHover"], over["buttonActive"])
+
+    def put(name, state):
+        return ", ".join(button + name + state for button in buttons)
+
+    out = "\n/* Over a picture */\n"
+    for name, ink, (rest, hover, down) in (("", over["ink"], neutral), (".destructive-action", c["danger"], neutral),
+                                           (".suggested-action", over["selectionText"], (over["selection"], over["selectionHover"], over["selectionActive"])),
+                                           (".flat", over["ink"], clear), (".link", over["link"], ("transparent",) * 3)):
+        edge = "transparent" if rest == "transparent" else c["edge"]
+        out += (f"{put(name, '')} {{ color: {ink}; background-color: {rest}; border-color: {edge}; {plain} }}\n"
+                f"{put(name, ':hover')} {{ background-color: {hover}; }}\n{put(name, ':active')}, {put(name, ':checked')} {{ background-color: {down}; }}\n")
+    child = "" if version == 3 else "> "
+    fields = [f"{place} {kind}" for place in places for kind in ("entry", "spinbutton:not(.vertical)", f"spinbutton.vertical {child}{'entry' if version == 3 else 'text'}")]
+    steppers = [f"{place}{OWN}{OWN} spinbutton {child}button" for place in places]
+    return out + f"""{', '.join(field + state for field in fields for state in ('', ':backdrop'))} {{ color: {c['fieldText']}; background-color: {c['field']}; background-image: none; border-color: {c['fieldEdge']}; {plain} }}
+{', '.join(steppers)} {{ color: {c['soft']}; background-color: transparent; border-color: {c['separator']}; }}
+{', '.join(s + ':hover' for s in steppers)} {{ color: {c['ink']}; background-color: {c['hover']}; }}
+{', '.join(s + ':active' for s in steppers)} {{ color: {c['ink']}; background-color: {c['pressed']}; }}
+"""
+
+
 def line_css(places):
     """The horizon line's two colours by place: (an ancestor's selector and a space or nothing, the filled part, the rest or None)."""
     fills = (f"scale{OWN}:not(.color) highlight", f"progressbar{OWN}:not(.osd) progress", f"levelbar{OWN} block.filled")
@@ -1614,7 +1675,8 @@ def theme_controls_css(version, tokens, p, over, hc):
     row, line, edge = ROW, p["selectionText"], value(tokens["control"]["borderWidth"])
     if version != 3:
         out += f"{KNOB_FOCUS} {{ outline-color: {p['focusRing']}; }}\n"
-    return out + f"""{row} switch{OWN}:checked, {OSD} switch{OWN}:checked {{ box-shadow: inset 0 0 0 {edge}px {line}; }}
+    return out + over_css(version, tokens, over, hc) + f""".dim-label {{ opacity: {1 if hc else value(tokens['opacity']['o70'])}; }}
+{row} switch{OWN}:checked, {OSD} switch{OWN}:checked {{ box-shadow: inset 0 0 0 {edge}px {line}; }}
 {check_boxes(version, ':checked', where=f'{row} ', in_cells=False)}, {', '.join(f'treeview{OWN} {n}:selected' for n in ('check', 'radio')) if version == 3 else cells(':selected:not(:backdrop)')} {{ border-color: {line}; }}
 {OSD} switch{OWN}:not(:checked) {{ background-color: {o['offTrack']}; box-shadow: inset 0 0 0 {edge}px {o['offEdge']}; }}
 {check_boxes(version, ':not(:checked):not(:indeterminate)', where=f'{OSD} ', in_cells=False)} {{ background-color: {o['offFill']}; border-color: {o['offEdge']}; }}
@@ -1912,12 +1974,21 @@ def sheet_controls_css(tokens, light, dark):
                 f"--grassfield-edge: {percent(material['borderOpacity'][name])}; --grassfield-thumb: {percent(value(control[thumb]))};")
 
     more = "--grassfield-on-more: color-mix(in srgb, @window_fg_color var(--grassfield-edge), transparent);"
+    # libadwaita draws every line in the text colour at this strength: the separators'.
+    lines = lambda name, which: f":root {{ --border-opacity: {percent(material[name][which])}; }}"  # noqa: E731
+    o = surface_colours(tokens, dark)
     return (f":root {{ {levels('value', 'scrollbarThumbOpacity')} }}\n"
-            f"@media (prefers-contrast: more) {{ :root {{ {levels('increaseContrast', 'scrollbarPressedOpacity')} {more} }} }}"
+            f"{lines('separatorOpacityLight', 'value')}\n@media (prefers-color-scheme: dark) {{ {lines('separatorOpacity', 'value')} }}\n"
+            f"@media (prefers-contrast: more) {{ :root {{ {levels('increaseContrast', 'scrollbarPressedOpacity')} {more} }} {lines('separatorOpacityLight', 'increaseContrast')} }}\n"
+            f"@media (prefers-contrast: more) and (prefers-color-scheme: dark) {{ {lines('separatorOpacity', 'increaseContrast')} }}\n"
             f"{controls_css('sheet', tokens, sheet_colours(tokens), image(light['selectionText']))}"
             f"{marks_css('sheet', tokens, light)}"
             f"@media (prefers-color-scheme: dark) {{\n{marks(dark['selectionText'])}{marks_css('sheet', tokens, dark)}}}\n"
-            f"{marks(light['ink'], '.osd ')}{marks(light['ink'], '.osd ', ':backdrop')}")
+            f"{marks(light['ink'], '.osd ')}{marks(light['ink'], '.osd ', ':backdrop')}"
+            f"/* Over a picture the fields and the buttons that this sheet colours take the dark appearance's */\n"
+            f".osd entry:not(.flat), .osd spinbutton:not(.flat) {{ color: {o['fieldText']}; background-color: {o['field']}; }}\n"
+            f".osd button.destructive-action, .osd menubutton.destructive-action > button {{ color: {o['danger']}; background-color: {o['fill']}; }}\n"
+            f".osd button.suggested-action:backdrop {{ color: {o['ink']}; background-color: {o['fill']}; }}\n")
 
 
 def status_colours(p):
@@ -1950,6 +2021,9 @@ def sheet_widgets_css(tokens, p):
     active = ", ".join(s + ":not(:backdrop)" for s in SELECTED)
     behind = ", ".join("window:backdrop " + s for s in SELECTED)
     on = "@grassfield_onText"
+    # A button that is not flat, on a row filled with the accent: on the window's ground, as in the themes, or its text falls to 4.0:1 and
+    # the red one's to 1.8:1.
+    on_row = f"row{OWN}:selected:not(:backdrop) button:not(.flat):not(.suggested-action):not(.link):not(.osd):not(.sidebar-button)"
     menus = ("popover.menu list > row", "popover.menu listview > row")
     # The rule above would round every corner of what is joined to its neighbour: these are square again.
     joined = ("button", "entry", "spinbutton", "menubutton > button", "dropdown > button", "combobox > box > button", "fontbutton > button", "colorbutton > button")
@@ -1991,6 +2065,11 @@ button, menubutton, splitbutton, toggle-group > toggle, button.font > box > box 
   --dim-opacity: 100%; --grassfield-line: {on}; --grassfield-on-line: {on}; --grassfield-cell-ink: {on};
 }}
 row:selected:not(:backdrop) button.suggested-action {{ box-shadow: inset 0 0 0 {line}px {on}; }}
+{on_row} {{ color: @grassfield_ink; background-color: @grassfield_ground; background-image: image(@grassfield_fill); }}
+{on_row}:hover {{ background-image: image(@grassfield_hover), image(@grassfield_fill); }}
+{on_row}:active, {on_row}:checked {{ background-image: image(@grassfield_pressed), image(@grassfield_fill); }}
+{on_row}.destructive-action {{ color: @destructive_color; }}
+{', '.join(f'{on_row.rsplit(" ", 1)[0]} {kind} > {on_row.rsplit(" ", 1)[1]}' for kind in ("menubutton.flat", "splitbutton.flat", "dropdown.flat", "spinbutton"))} {{ color: inherit; background: none; }}
 row:selected:not(:backdrop) popover > contents {{
   --accent-color: @accent_color; --error-color: @error_color; --warning-color: @warning_color; --success-color: @success_color;
   --dim-opacity: {percent(value(tokens['opacity']['o70']))}; --grassfield-line: @grassfield_accent_line; --grassfield-on-line: var(--grassfield-on-more, transparent);

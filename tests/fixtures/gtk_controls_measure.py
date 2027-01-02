@@ -123,7 +123,92 @@ for what, name, dx, names in (
         ("the track of a choice", "segment-other", 8, ("fill",)), ("the chosen segment", "segment-chosen", 8, ("fill", "pill")),
         ("a choice in a header bar", "bar-other", 8, ("bar", "capsule")), ("what is chosen in a header bar", "bar-chosen", 8, ("bar", "capsule", "pressed"))):
     got, want = inside(name, dx), laid(*names)
+    if toolkit == "adw" and name == "button":
+        # libadwaita's own fill, a tenth of the text: the sheet outranks the applications' stylesheets, and a fill of its own would take away
+        # the colours they give their buttons (the keys of GNOME Calculator).
+        want, names = tint(ink, 0.1), ("libadwaita's",)
     same = all(abs(a - b) <= 3 for a, b in zip(got, want))
     failed |= not same
     print(f"{'PASS' if same else 'FAIL'}: {toolkit} {scheme}: {what} has the tokens' colour [#{got.hex()}, {' over '.join(reversed(names))} #{want.hex()}]")
+
+
+# Where two rules meet: the texts are full blocks, so the pixel furthest from the ground of a place is the text's own colour.
+def pixels(name):
+    x, y, w, h = places[name]
+    for row in range(max(0, y), min(height, y + h)):
+        for col in range(max(0, x), min(width, x + w)):
+            at = 3 * (row * width + col)
+            yield data[at:at + 3]
+
+
+def contrast(one, other):
+    return gen.contrast("#" + one.hex(), "#" + other.hex())
+
+
+def text_on(name, dx=3):
+    """(the text, its ground, their contrast) of a button or a label."""
+    under = inside(name, dx)
+    text = max(pixels(name), key=lambda px: contrast(px, under))
+    return text, under, contrast(text, under)
+
+
+def holds(what, name, dx=3, colour=None, least=4.5, far=None):
+    """The text of a place reads on its ground, which is `colour` (names of surface_colours laid over the window's ground)."""
+    global failed
+    text, under, ratio = text_on(name, dx)
+    same = colour is None or all(abs(a - b) <= 3 for a, b in zip(under, laid(*colour)))
+    good = ratio >= least and same
+    failed |= not good
+    wanted = "" if colour is None else f", the ground {' over '.join(reversed(colour))} #{laid(*colour).hex()}"
+    print(f"{'PASS' if good else 'FAIL'}: {toolkit} {scheme}: {what} reads on its ground [#{text.hex()} on #{under.hex()} {ratio:.2f}:1{wanted}]")
+    return text
+
+
+def told(what, good, seen):
+    global failed
+    failed |= not good
+    print(f"{'PASS' if good else 'FAIL'}: {toolkit} {scheme}: {what} [{seen}]")
+
+
+holds("the default button deep in a header bar, in the accent,", "bar-deep", 6, ("on",))
+holds("the default button of a group in a header bar, in the accent,", "bar-member", 6, ("on",))
+red = bytes.fromhex(surface["danger"].lstrip("#"))
+loss = holds("a button that destroys deep in a header bar", "bar-deep-loss", 6)
+told("its label says so in red", loss == red, f"#{loss.hex()}, danger #{red.hex()}")
+holds("a button on a selected row", "row-button", 6)
+holds("a button that destroys on a selected row", "row-loss", 6)
+holds("the default button on a selected row", "row-main", 6)
+# The two steppers are the last squares of the field: the strength of each sign on it.
+x, y, w, h = places["spin-full"]
+step = next((n for n in (30, 24) if w > 4 * n), 24)
+ground_of = inside("field", 30)
+strong = []
+for n in (2, 1):
+    places["step"] = (x + w - n * step + 4, y + 4, step - 8, h - 8)
+    strong.append(max(contrast(px, ground_of) for px in pixels("step")))
+told("the stepper that has nowhere to go is dimmed, the other is not", strong[1] < 0.75 * strong[0], f"- {strong[0]:.2f}:1, + {strong[1]:.2f}:1")
+for what, name in (("a line", "line"), ("the line between two panes", "panes")):
+    x, y, w, h = places[name]
+    column = [data[3 * (row * width + x + w // 2):3 * (row * width + x + w // 2) + 3] for row in range(y, y + h)]
+    drawn, want = [px for px in column if px != ground], laid("separator")
+    if toolkit == "adw":  # libadwaita draws its lines in the text colour, at the separators' strength
+        want = tint(ink, float(re.findall(r"[\d.]+", surface["separator"])[-1]))
+    good = len(drawn) == 1 and all(abs(a - b) <= 2 for a, b in zip(drawn[0], want))
+    told(f"{what} is drawn once, one pixel", good, f"{' '.join('#' + px.hex() for px in drawn) or 'nothing'}, separator #{want.hex()}")
+dim = text_on("dim", -4)[0]
+want = tint(ink, 1 if more else gen.value(tokens["opacity"]["o70"]))
+told("a softer label" + (" is in the ink" if more else ""), all(abs(a - b) <= 3 for a, b in zip(dim, want)), f"#{dim.hex()}, #{want.hex()}")
+for what, name in (("a button", "over-button"), ("a button of a window that is not active", "over-behind"), ("a button that is on, under the pointer,", "over-pressed")):
+    text, under, ratio = text_on(name, 6)
+    if toolkit == "adw" and name == "over-pressed":
+        continue  # libadwaita's own, which the sheet does not touch
+    told(f"{what} over a picture is light on dark", ratio >= 4.5 and contrast(under, b"\0\0\0") < contrast(text, b"\0\0\0"), f"#{text.hex()} on #{under.hex()} {ratio:.2f}:1")
+x, y, w, h = places["over-spin"]
+places["step"] = (x + w - step + 4, y + 4, step - 8, h - 8)
+under = inside("step", 0)
+ratio = max(contrast(px, under) for px in pixels("step"))
+told("a stepper over a picture reads on its field", ratio >= 3, f"on #{under.hex()} {ratio:.2f}:1")
+if "choosing-title" in places:
+    for what in ("title", "subtitle"):
+        holds(f"the {what} of a header bar in selection mode", "choosing-" + what, -6, ("bar",))
 sys.exit(failed)

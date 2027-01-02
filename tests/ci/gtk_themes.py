@@ -140,8 +140,8 @@ with tempfile.TemporaryDirectory() as out:
             want = (gen.GTK3_IMPORT if version == "3" else gen.GTK4_IMPORT)[name.endswith("-dark"), "-hc" in name]
             if imports != [want] or not want.startswith("resource:///org/gtk/libgtk/theme/"):
                 bad_import.append(f"{name} gtk{version}")
-            # GTK's own stylesheets are 171 000 characters and more: a copy of one cannot hide under 80 000.
-            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 80000:
+            # GTK's own stylesheets are 171 000 characters and more: a copy of one cannot hide under 90 000.
+            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 90000:
                 copied.append(f"{name} gtk{version}")
             if re.search(r"\b(shade|mix|lighter|darker|alpha|color-mix|hsl|hwb)\(|\bfrom\s+#", text):
                 functions.append(f"{name} gtk{version}")
@@ -614,7 +614,7 @@ with tempfile.TemporaryDirectory() as out:
         needs += [f"{', '.join(gen.FOCUS_ELSEWHERE)} {{ outline-color: {gen.from_theme('focusRing', p['focusRing'])}; }}" for p in (light, dark)]
         # An application that forces an appearance: the theme follows its name and the sheet what the application asks for. The sheet takes
         # its colours and images from the theme where there is one (a dark theme's text stood on the sheet's light fields).
-        rules = re.sub(r"@define-color[^;]*;|:root \{[^}]*\}", "", text)
+        rules = re.sub(r"@define-color[^;]*;|:root \{[^}]*\}|^\.osd [^{]*\{[^}]*\}", "", text, flags=re.M)  # over a picture: dark in both
         for name in names:
             if name.split("-")[1] == accent:
                 given = set(re.findall(r"(--theme-[\w-]+):", (root / name / "gtk-4.0" / "gtk.css").read_text()))

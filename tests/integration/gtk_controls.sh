@@ -8,6 +8,8 @@
 #  * in a header bar of GTK 4 and of libadwaita a button is as high as a toolbar's (toolbar.groupButton) and the capsule keeps its own
 #    height (window.capsuleHeight);
 #  * a button, a field, a selected row, the tabs and a choice among a few have the same colours in the three toolkits;
+#  * where two rules meet (a button deep in a header bar or on a selected row, a stepper at its limit, a line between panes, what lies over a
+#    picture, a header bar in selection mode) the text holds 4.5:1 on its ground and the state still shows;
 #  * an application of GTK 4 that asks for the light appearance under the dark theme keeps the theme's colours throughout;
 #  * a switch answers a click in the room around its track (density.minHit, R-5.4.3), not outside it;
 #  * the toolkit reports no error in the stylesheet.
@@ -39,7 +41,8 @@ run() { # run <toolkit> <light|dark|contrast|together|forced> <own|stock>: PASS 
   mkdir -p "$dir/config/gtk-4.0" "$dir/run"
   chmod 700 "$dir/run"
   exec 5>"$dir/display"
-  Xvfb -displayfd 5 -screen 0 660x600x24 -nolisten tcp >"$dir/xvfb.log" 2>&1 &
+  # The pointer starts at the centre of the screen: under the window, not on a widget.
+  Xvfb -displayfd 5 -screen 0 1160x1400x24 -nolisten tcp >"$dir/xvfb.log" 2>&1 &
   xvfb=$!
   wait_until 20 test -s "$dir/display" || { echo "FAIL: $tk $scheme: Xvfb starts [$(head -n 1 "$dir/xvfb.log")]"; return; }
   display=:$(head -n 1 "$dir/display")
@@ -59,7 +62,8 @@ run() { # run <toolkit> <light|dark|contrast|together|forced> <own|stock>: PASS 
   if wait_until 20 grep -q READY "$dir/log"; then
     sleep 0.6 # the toolkits' own fades
     DISPLAY=$display magick import -window root -depth 8 "$dir/shot.ppm"
-    python3 -I "$root/tests/fixtures/gtk_controls_measure.py" "$root/ui/tools/gen-gtk-themes.py" "$tk" "$scheme" "$dir/shot.ppm" "$dir/log"
+    python3 -I "$root/tests/fixtures/gtk_controls_measure.py" "$root/ui/tools/gen-gtk-themes.py" "$tk" "$scheme" "$dir/shot.ppm" "$dir/log" 2>"$dir/measure.err"
+    [[ -s $dir/measure.err ]] && echo "FAIL: $tk $scheme: every control is measured [$(tail -n 1 "$dir/measure.err")]"
     [[ $3 == own ]] && command -v xdotool >/dev/null && clicks "$tk $scheme" "$dir/log" "$display"
   else
     echo "FAIL: $tk $scheme: the window is drawn [$(tail -n 1 "$dir/log")]"

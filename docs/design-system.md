@@ -1784,7 +1784,8 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   answers, and the height of a button in a header bar). No new token.
 - Third-party apps, the other widgets (Q-196; sections 12.6 to 12.9; 2027-01-02): `tests/ci/gtk_themes.py` (fields, buttons, menus, tabs and header bars
   from the tokens, `-hc` included; 4.5:1 for every text on what it is written on, in every accent; what a GTK 4 theme gives the sheet) and
-  `tests/integration/gtk_controls.sh` (the same colours in the three toolkits; the theme and the sheet together, and where an app forces an appearance).
+  `tests/integration/gtk_controls.sh` (the same colours in the three toolkits, libadwaita's ordinary button excepted; buttons and fields in a header bar, on a selected row and over a
+  picture; the theme and the sheet together, and where an app forces an appearance).
   Retired: `gtk.tabIndicatorWidth` (the current tab is a pill, no longer underlined), GTK's own high-contrast fields, buttons and menus, and the theme
   test's ceiling of 20 000 characters a stylesheet, 80 000 now (GTK's own has 171 000).
 

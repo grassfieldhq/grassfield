@@ -2,9 +2,11 @@
 """One of each control whose shape the Grassfield themes draw, alone on the window's ground, for tests/integration/gtk_controls.sh: a
 switch on and off, a check box on and off, a radio button on, a slider, a progress bar and a scroll bar, then, in GTK 4, a header bar with
 a button and the title buttons. Beside them the widgets whose colours are the same in the three toolkits: a button, one that destroys, a
-field, a list with its selected row, two tabs, a choice of two and a choice of two in a header bar. It prints where each one is
-(`AT name x y width height`, in the window), then READY, then `SWITCHED on|off` each time the first switch changes, and quits after
-argv[2] seconds.
+field, a list with its selected row, two tabs, a choice of two and a choice of two in a header bar. In a third column
+what they meet in applications: buttons deep in a header bar, buttons on a selected row, a stepper at its limit, a line between two panes, a
+softer label, what lies over a picture, a header bar in selection mode. Their texts are full blocks, whose colour a screenshot shows whole.
+It prints where each one is (`AT name x y width height`, in the window), then READY, then `SWITCHED on|off` each time the first switch
+changes, and quits after argv[2] seconds.
 
     gtk-controls.py 3|4|adw SECONDS        (GTK 4: GF_SPECIMEN_THEME, GF_SPECIMEN_DARK=1, GF_SPECIMEN_CONTRAST=1; libadwaita:
                                             GF_SPECIMEN_DARK=1, and its own ADW_DEBUG_HIGH_CONTRAST=1)
@@ -16,6 +18,7 @@ import gi
 
 TOOLKIT, SECONDS = sys.argv[1], float(sys.argv[2])
 FOUR = TOOLKIT != "3"
+BLOCK = "\u2588\u2588"
 gi.require_version("Gtk", "4.0" if FOUR else "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
@@ -98,9 +101,92 @@ def surfaces():
     yield "bar-other", None, lambda: button_of(switchers[1], 1)
 
 
+def classed(widget, *names):
+    for name in names:
+        widget.get_style_context().add_class(name)
+    return widget
+
+
+def meetings():
+    """(name, widget, the part whose place is said): the widgets where two rules meet."""
+    def block(*classes):
+        button = classed(Gtk.Button(label=BLOCK), *classes)
+        return button
+
+    def line(*widgets, spacing=12):
+        box = Gtk.Box(spacing=spacing)
+        for widget in widgets:
+            pack(box, widget)
+        return box
+
+    bar, deep, loss, first, member = Gtk.HeaderBar(), block("suggested-action"), block("destructive-action"), block(), block("suggested-action")
+    bar.pack_start(line(deep, loss))
+    bar.pack_start(classed(line(first, member, spacing=0), "linked"))
+    yield "bar-deep", bar, lambda: deep
+    yield "bar-deep-loss", None, lambda: loss
+    yield "bar-member", None, lambda: member
+    rows, on_row = Gtk.ListBox(), [block(), block("destructive-action"), block("suggested-action")]
+    rows.append(line(*on_row)) if FOUR else rows.add(line(*on_row))
+    rows.select_row(rows.get_row_at_index(0))
+    yield "row-button", rows, lambda: on_row[0]
+    yield "row-loss", None, lambda: on_row[1]
+    yield "row-main", None, lambda: on_row[2]
+
+    def stepper(spin):
+        """The + of a spin button."""
+        if FOUR:
+            return spin.get_last_child()
+        found = []
+        spin.forall(found.append)
+        return found[-1] if found else spin
+
+    full, over = Gtk.SpinButton.new_with_range(0, 10, 1), Gtk.SpinButton.new_with_range(0, 10, 1)
+    full.set_value(10)
+    over.set_value(5)
+    yield "spin-full", full, lambda: full
+    panes = Gtk.Paned(orientation=Gtk.Orientation.VERTICAL)
+    for add in ("set_start_child", "set_end_child") if FOUR else ("add1", "add2"):
+        page = Gtk.Box()
+        page.set_size_request(200, 16)
+        getattr(panes, add)(page)
+    yield "panes", panes, lambda: panes
+    rule = Gtk.Separator()
+    rule.set_size_request(200, -1)
+    yield "line", rule, lambda: rule
+    dim = classed(Gtk.Label(label=BLOCK), "dim-label")
+    dim.set_halign(Gtk.Align.START)
+    yield "dim", dim, lambda: dim
+    # Over a picture, in a window that is not active (the state is given: the test has one window)
+    shown, behind, pressed = block(), block(), Gtk.ToggleButton(label=BLOCK)
+    pressed.set_active(True)
+    behind.set_state_flags(Gtk.StateFlags.BACKDROP, False)
+    pressed.set_state_flags(Gtk.StateFlags.PRELIGHT, False)
+    yield "over-button", classed(line(shown, behind, pressed, over), "osd"), lambda: shown
+    yield "over-behind", None, lambda: behind
+    yield "over-pressed", None, lambda: pressed
+    yield "over-spin", None, lambda: over
+    if not FOUR:
+        bar = classed(Gtk.HeaderBar(), "selection-mode")
+        bar.set_title(BLOCK)
+        bar.set_subtitle(BLOCK)
+        names = {}
+
+        def find(widget):
+            if isinstance(widget, Gtk.Label):
+                names["subtitle" if widget.get_style_context().has_class("subtitle") else "title"] = widget
+            if isinstance(widget, Gtk.Container):
+                widget.forall(find)
+
+        def label(name):
+            find(bar)
+            return names[name]
+        yield "choosing-title", bar, lambda: label("title")
+        yield "choosing-subtitle", None, lambda: label("subtitle")
+
+
 window = Gtk.Window()
 window.set_title("gtk-controls")
-window.set_default_size(620, 520)
+window.set_default_size(1100, 560)
 if TOOLKIT == "4":
     settings = Gtk.Settings.get_default()
     settings.set_property("gtk-interface-color-scheme", Gtk.InterfaceColorScheme.DARK if DARK else Gtk.InterfaceColorScheme.LIGHT)
@@ -122,38 +208,43 @@ if FOUR:
     bar.pack_start(in_bar)
     column.append(bar)
     placed.append(("bar-button", in_bar))
-    nodes = [bar]
+    first_bar = bar
+both, parts = Gtk.Box(spacing=16), []
+pack(both, column)
+for widgets in (surfaces, meetings):
+    beside = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+    for side in ("top", "bottom", "end"):
+        getattr(beside, f"set_margin_{side}")(24)
+    beside.set_size_request(280, -1)
+    for name, widget, part in widgets():
+        if widget is not None:
+            pack(beside, widget)
+        if name:
+            parts.append((name, part))
+    pack(both, beside)
+placed[0][1].connect("notify::active", lambda switch, _: print("SWITCHED", "on" if switch.get_active() else "off", flush=True))
+window.set_child(both) if FOUR else window.add(both)
+
+
+def capsule():
+    """The title buttons of the first header bar, which has them once its window is shown."""
+    nodes = [first_bar]
     for node in nodes:
         child = node.get_first_child()
         while child:
             nodes.append(child)
             child = child.get_next_sibling()
-    placed += [("capsule", node) for node in nodes if node.get_css_name() == "windowcontrols" and not node.has_css_class("empty")][:1]
-beside, parts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16), []
-for side in ("top", "bottom", "end"):
-    getattr(beside, f"set_margin_{side}")(24)
-beside.set_size_request(280, -1)
-for name, widget, part in surfaces():
-    if widget is not None:
-        pack(beside, widget)
-    if name:
-        parts.append((name, part))
-both = Gtk.Box(spacing=16)
-pack(both, column)
-pack(both, beside)
-placed[0][1].connect("notify::active", lambda switch, _: print("SWITCHED", "on" if switch.get_active() else "off", flush=True))
-window.set_child(both) if FOUR else window.add(both)
+    return [("capsule", node) for node in nodes if node.get_css_name() == "windowcontrols" and not node.has_css_class("empty")][:1]
 
 
 def say_where():
-    for name, widget in placed + [(name, part()) for name, part in parts]:
+    for name, widget in placed + (capsule() if FOUR else []) + [(name, part()) for name, part in parts]:
         if FOUR:
             _, r = widget.compute_bounds(window)
             at = r.get_x(), r.get_y(), r.get_width(), r.get_height()
         else:
             r = widget.get_allocation()
-            x, y = widget.get_parent().translate_coordinates(window, 0, 0) if widget.get_parent().get_has_window() else (0, 0)
-            at = r.x + x, r.y + y, r.width, r.height
+            at = *widget.translate_coordinates(window, 0, 0), r.width, r.height
         print("AT", name, *(round(v) for v in at), flush=True)
     print("READY", flush=True)
     return False
