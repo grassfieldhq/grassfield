@@ -577,8 +577,9 @@ Each requirement says what is built. The payloads and the token values are fixed
   person's first, the active one always among them; a zone the window does not fit is greyed and takes nothing. Never for a
   window that cannot be tiled, over a special workspace, nor with Alt or Shift held. Esc sends it back up and the drag goes on; it comes
   down again once the pointer has left the band. That Esc and its release reach no one else: the only key the plugin takes.
-  `tests/shell/layout_strip_service.sh` runs the host offscreen. Not verified yet on a compositor: the zones drawn under a drag, the
-  strip's timing against a real pointer, its blur, Esc.
+  `tests/shell/layout_strip_service.sh` runs the host offscreen. Seen on Hyprland 0.57.2 in a virtual machine (2027-01-02): the
+  strip under a drag, the zone lit and its preview, a greyed zone, the placement at the release, Esc while the drag goes on. Not verified yet: its timing
+  under a real pointer, its blur.
 - **TL41** A display that returns (8d, amends TL11). The record keeps the identity of the display that went away and the zone held there;
   when it returns, a window still where the removal put it takes that zone again. A window moved, tiled, resized or closed since is
   left alone.
@@ -593,8 +594,8 @@ Each requirement says what is built. The payloads and the token values are fixed
   showed. Nothing is placed on an output just connected before its menu bar is up (or 3 s without a shell): its work area is not
   known before. Its output is the one its Desktop is on, never the one under the window (the raw offset can leave a window on a
   neighbour). When the only display goes away, a Desktop has none: its tiles wait as they are, and its other windows are gathered
-  (D67) only once it has one again. `tiling.sh` case `return` (the same connector, on a headless output). Not verified yet: a real display unplugged and
-  plugged again, another connector, the only display unplugged, the lock in between.
+  (D67) only once it has one again. `tiling.sh` case `return` (the same connector, on a headless output). Seen in a virtual machine (2027-01-02): a display
+  unplugged and plugged again, one plugged in while locked. Not verified yet: a real display, another connector, the only display unplugged.
 - **TL42** The person changes the place of the Dock or of the menu bar (owner report of 2026-12-31, Q-189; amends TL1). A window filled
   while the Dock hides was left under it once the Dock stayed, and one filled above the Dock kept the empty strip once it hid. The
   settings that count: hide automatically, position, size, form, all displays, the values of each display, and the menu bar's hiding.

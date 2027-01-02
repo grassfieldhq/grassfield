@@ -20,35 +20,35 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-50 constats : 0 P0, 0 P1, 25 P2, 25 P3.
+58 constats : 0 P0, 1 P1, 29 P2, 28 P3.
 
-Sur les 233 cases du tableau qui s'appliquent, **90 % sont vérifiées** (210), et **76 % de celles-là étaient tenues**
-(159) avant correction. 24 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
+Sur les 234 cases du tableau qui s'appliquent, **92 % sont vérifiées** (215), et **73 % de celles-là étaient tenues**
+(157) avant correction. 22 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
 les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinateur.
 
 `S`, `T` : tenu, avec sa preuve. Un **numéro** : un écart, le constat VQ du même numéro. `?` : non vérifié. `·` : sans objet.
 
 | Surface | Géométrie | Typographie | Couleur | Matière | Symboles | Composants | Mouvement | Interaction | Mots | Disposition | Performance | Session | Apps tierces | Son |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Barre des menus et ses menus | S T | S T | S T | S T | S T | **007** | S T | S T | **024, 036** | S T | ? | S | · | · |
+| Barre des menus et ses menus | S T | S T | S T | S T | S T | **007** | S T | **053** | **024, 036** | S T | ? | S | · | · |
 | Dock, ses menus, ses dossiers | S T | S T | **039** | S T | **001** | **007** | S T | S T | S T | S T | ? | S | · | T |
 | Bureau et widgets | S T | S T | S T | **026** | S T | S T | T | T | S T | S T | ? | S | · | · |
-| Réglages rapides, menus Réseau et Son | **008** | S T | S T | S T | S T | **006** | S T | S T | **024, 038** | **009** | ? | · | · | T |
+| Réglages rapides, menus Réseau et Son | **008** | S T | S T | S T | S T | **006** | S T | S T | **024, 038, 056** | **009** | ? | · | · | T |
 | Le Fil et bannières | S T | **005** | S T | **004, 034** | S T | **033** | S T | T | S T | **005, 035** | ? | · | · | T |
 | Recherche | **030** | S T | S T | S T | **001** | S T | S T | S T | S T | S T | ? | · | · | · |
 | Apps (le lanceur) | S T | S T | S T | S T | **001** | S T | S T | S T | S T | S T | ? | · | · | · |
 | Vue d'ensemble, Plateaux, sélecteur | S T | S T | **028** | **034, 046, 047** | S T | S T | S T | S T | S T | S T | ? | · | · | · |
-| Volume, capture, alertes, aide, miniature | S T | S T | S T | **002, 048** | S T | **037** | S T | S T | S T | S T | ? | · | · | T |
+| Volume, capture, alertes, aide, miniature | S T | S T | S T | **002, 048** | S T | **037** | S T | **058** | S T | S T | **054** | · | · | T |
 | José | S T | S T | S T | S T | S T | S T | T | T | S T | S T | ? | · | · | · |
 | Réglages | **017, 020, 021, 031** | S T | **015, 016** | · | **019** | **022, 023** | S T | S T | **014, 018, 024** | S T | ? | · | · | T |
 | Fichiers | **013** | S T | **010, 011** | · | S T | **027** | T | S T | S T | S T | ? | · | · | T |
 | Terminal | S T | S T | S T | · | **001** | **027** | T | T | S T | S T | ? | · | · | · |
 | Visionneuse, Activité, Mémos, Captures | **012** | S T | S T | S T | S T | **027** | T | T | S T | S T | ? | · | · | · |
 | Mots de passe | **013** | S T | **003** | · | **001** | S T | T | T | S T | S T | ? | · | · | · |
-| Messages, Téléphone, Agenda | **013** | S T | S T | · | **001** | S T | T | T | S T | ? | ? | · | · | ? |
-| Store | **013** | S T | S T | · | S T | S T | T | T | S T | ? | ? | · | · | · |
-| Fenêtres : titre, capsule, ombre, bord, dispositions | S T | S T | S T | · | **050** | S T | S T | T | S T | **032, 042** | ? | · | S T | · |
-| Démarrage, connexion, verrou, mots de passe demandés | **044** | **045** | **049** | **034** | S T | **003** | **043** | S T | **029** | S T | ? | S | · | · |
+| Messages, Téléphone, Agenda | **013** | S T | S T | · | **001** | S T | T | S T | S T | **051** | ? | · | · | T |
+| Store | **013** | S T | S T | · | S T | S T | T | **052** | S T | S T | ? | · | · | · |
+| Fenêtres : titre, capsule, ombre, bord, dispositions | S T | S T | S T | **055** | **050** | S T | S T | S T | S T | **032, 042** | ? | · | S T | · |
+| Démarrage, connexion, verrou, mots de passe demandés | **044** | **045** | **049** | **034** | S T | **003** | **043** | **057** | **029** | S T | ? | S | · | · |
 | Portail : fichiers, impression, choix d'une app, autorisations | S T | S T | S T | S T | S T | S T | T | S T | **040** | S T | ? | · | S T | · |
 | Apps GTK, Qt, Chromium, Firefox | S | S | **041** | · | S | · | · | S | · | **032, 042** | · | · | S T | · |
 
@@ -65,12 +65,17 @@ renforcé, transparence réduite, Texte 1,3, densité Dense. Banc A, sauf mentio
 | Ce que seul un événement ouvre : confirmations, avis, reprise de session, demande d'un agent, téléphone comme caméra, choix de l'écran partagé, menus Fichier et Fenêtre, menu « … », choix d'une place, En cours | clair en français à l'échelle 1, sombre en anglais à 1,25 ; ouverts avec de fausses données | A |
 | Réglages | les 52 pages en clair et en sombre ; une partie en Dense, 18 à Texte 1,3 | A |
 | Apps | clair et sombre, la base | A |
-| Messages, Téléphone, Store | sans téléphone relié, sans catalogue | A |
+| Messages, Téléphone, Connecter | avec un téléphone simulé : conversations, appel reçu, en cours, hors de portée ; et sans téléphone | A |
+| Store | avec le catalogue d'Arch, clair et sombre : accueil, catégorie, fiche, recherche ; et sans catalogue | A |
+| Batterie pleine, faible, critique ; luminosité ; musique en cours | avec une fausse batterie et un faux lecteur | A |
 | Portail : ouvrir, enregistrer, imprimer, choisir une app, autoriser | clair en français, sombre en anglais à 1,25 | A |
 | Bureau, fenêtres, Dock, Réglages rapides, Recherche, Apps, Le Fil, Vue d'ensemble, sélecteur d'apps | clair et sombre, anglais, 1366 × 768, avec le vrai flou | B |
 | Démarrage et arrêt | le thème de Plymouth, dessiné par Plymouth : attente, mot de passe du disque, arrêt | B |
 | Connexion (un ou deux comptes), verrou, demandes de mot de passe (système, trousseau, Git), mise à jour | repos, frappe, mot de passe faux, réussite | B |
 | José, volume, Plateaux | avec le vrai flou, sur une image chargée | B |
+| Écran figé d'une capture, partie d'une fenêtre, assombrissement avant la veille, marques du pointeur, éclair du bord, bande de dispositions, fenêtres jointes | à leur place, clair, anglais | B |
+| Deux écrans (échelles 1 et 2) | barres, Docks, fenêtres, Vue d'ensemble, Recherche, Apps, verrou ; un écran débranché, rebranché, ajouté pendant le verrou | B |
+| Lecteur d'écran (Orca, en français) | Fichiers, Réglages, Store, Activité, Mémos, Terminal, Visionneuse, Mots de passe ; menus de la barre, Réglages rapides, Recherche, Apps, Émojis, capture ; demande de mot de passe et verrou | A, B |
 | GTK 4, GTK 3, Qt, Chromium, Firefox | la fenêtre, sa barre de titre, clair ou sombre | B |
 | La Brume | trois niveaux sur un fond blanc, noir, rayé et sur une image, en clair et en sombre | B |
 
@@ -92,8 +97,8 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Réglages rapides | repos, survol, actif, désactivé, détail, attente | A B | `controlcenter`, `controlcenter-detail`, `controlcenter-reopen` |
 | Son | repos, muet, sans sortie | A B | aucune |
 | Réseau | repos, survol, sélection au clavier, désactivé, hors ligne, attente | A B | aucune |
-| Batterie | repos, survol, sélection au clavier, désactivé, charge, faible | A (sans batterie) | aucune |
-| Lecture en cours | repos, pause, sans pochette | A (sans lecteur) | aucune |
+| Batterie | repos, survol, sélection au clavier, désactivé, charge, faible, critique | A | aucune |
+| Lecture en cours | repos, pause, sans pochette | A | aucune |
 | Clavier | repos, survol, sélection au clavier, désactivé | A | `flow-inputsource` |
 | Rester éveillé | repos, survol, sélection au clavier, désactivé, actif | A | aucune |
 | Horloges | repos, vide | A | aucune |
@@ -125,11 +130,11 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Sélecteur d'apps | repos, sélection, une seule app | B | aucune |
 | Mise en Place, et l'enregistrer | repos, vide, erreur | A | aucune |
 | Éditeur de dispositions | repos, désactivé | B | aucune |
-| Bande de dispositions, pendant un glisser | repos, zone visée | A (dessin seul) | aucune |
-| Onglet de fenêtres réunies | repos, choix d'une disposition | A (dessin seul) | aucune |
+| Bande de dispositions, pendant un glisser | repos, zone visée | B | aucune |
+| Onglet de fenêtres réunies | repos, choix d'une disposition | B | aucune |
 | Miniature vivante | repos, survol | B | aucune |
-| Choisir une partie d'une fenêtre | zone | aucun | aucune |
-| Marques du pointeur (clic, le retrouver) | visible | A (dessin seul) | aucune |
+| Choisir une partie d'une fenêtre | zone | B | aucune |
+| Marques du pointeur (clic, le retrouver) | visible | B | aucune |
 | Écran de veille | image | A | aucune |
 | Curseurs | flèche, main, texte, attente, redimensionner | B (flèche, main, texte) | aucune |
 
@@ -145,9 +150,9 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Capture : la barre | repos, sélection, zone, compte à rebours | A | `capture-suite` |
 | Capture : la vignette | repos | B | `capture-suite` |
 | Capture : dessiner sur l'écran | repos, désactivé | A | `capture-suite` |
-| Capture : l'écran figé | zone, loupe | aucun | `capture-suite` |
-| Éclair du bord de l'écran (alerte) | visible | A (dessin seul) | aucune |
-| Emoji et caractères | repos, recherche, sélection, vide | A (sans la liste) | aucune |
+| Capture : l'écran figé | zone, loupe | B | `capture-suite` |
+| Éclair du bord de l'écran (alerte) | visible | B | aucune |
+| Emoji et caractères | repos, recherche, sélection, vide | A | aucune |
 
 **Dialogues du shell**
 
@@ -178,7 +183,7 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Demande de mot de passe (trousseau, Git, SSH) | repos, frappe, nouveau mot de passe, faux | A B | aucune |
 | Écran de sortie | attente | A | aucune |
 | Mode sans échec | repos | A | aucune |
-| Assombrir avant la veille | visible | aucun | aucune |
+| Assombrir avant la veille | visible | B | aucune |
 
 **Portail et apps tierces**
 
@@ -201,11 +206,11 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Fichiers | icônes, liste, colonnes, galerie, sélection, vide, attente, erreur, inactive | A B | `files` |
 | Visionneuse, Coup d'œil | image, texte, PDF, sans aperçu | A | `flow-preview` |
 | Mémos | repos, vide, replié, translucide | A B | aucune |
-| Messages | sans téléphone | A | aucune |
-| Téléphone | sans téléphone | A | aucune |
+| Messages | sans téléphone, conversations, premier message, hors de portée | A | aucune |
+| Téléphone | sans téléphone, appel reçu, en cours, clavier, journal | A | aucune |
 | Mots de passe | verrouillé, liste, sélection, modification, vide | A | aucune |
 | Activité | liste, sélection, graphiques, inactive | A | aucune |
-| Store | sans catalogue | A | aucune |
+| Store | accueil, catégorie, fiche, recherche, sans catalogue | A | aucune |
 | Terminal | repos, onglets, sélection, recherche, inactive | A B | aucune |
 | Captures : l'éditeur | repos, annotation, rogner | A | aucune |
 | Agenda | jour, semaine, mois, vide | A | aucune |
@@ -280,6 +285,11 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | VQ-046 | P2 | **Plateaux : sous le pointeur, la miniature devient un carré flou.** Le voile du survol passe sur la fenêtre, et Hyprland floute tout ce que cette surface dessine : on ne reconnaît plus la fenêtre au moment où on la vise. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | Un seuil entre le voile du survol et la Brume la plus claire : les plateaux restent flous, la miniature reste nette. | S C | Corrigé (`73f26e0e`) |
 | VQ-047 | P3 | **Éditeur de dispositions : les plateaux se voient à travers une zone.** Leurs plaques et leurs noms, pâles, restent sous la zone de gauche. Les fenêtres, elles, sont cachées. | `shell/plateaus/Plateaus.qml`, `Tiers.js` | Les plateaux s'effacent tant que l'éditeur est ouvert sur leur écran. | S C | Corrigé (`1f8864b6`) |
 | VQ-048 | P2 | **Miniature vivante : un halo de 12 px l'entoure** tant qu'elle est ouverte. Hyprland floute aussi son ombre : cette surface ne dit pas où s'arrête sa forme. | `config/hypr/grassfield/windows.lua` (`gf-shell-blur`) | La règle dont le seuil est au-dessus de l'ombre. Un test refuse toute surface sous l'autre règle qui ne donne pas sa forme. | S C | Corrigé (`d671bcc7`) |
+| VQ-053 | P3 | **Deux écrans : Recherche est allumée sur les deux barres de menus.** Elle n'est ouverte que sur un écran, et les autres menus n'allument que la barre de leur écran. | `shell/menubar/MenuBar.qml`, `shell/shell.qml` | L'élément s'allume sur l'écran où Recherche est ouverte. | S C T | Corrigé (`a0b99850`) |
+| VQ-054 | P2 | **Miniature vivante : l'écran se redessine sans arrêt, même quand rien ne bouge.** Hyprland recopie la fenêtre à chaque image de l'écran, pas à chaque changement. Chaque copie redessine la miniature, ce qui fait une image de plus, et ainsi de suite. Un test avec le vrai fichier compte 139 images en 3 secondes pour une fenêtre immobile. Sur un portable, la carte graphique ne se repose plus. | `shell/miniature/MiniaturePicture.qml` | La miniature demande ses images à son rythme (20 par seconde au plus), puis une par seconde au repos. | S T | Corrigé (`8f64a3fe`) |
+| VQ-055 | P2 | **Fenêtres jointes : le pont de Brume se casse juste avant la jonction.** De loin il est beau, pincé au milieu. À moins de 20 px, la Brume coule le long des deux fenêtres, s'arrête coupée net en haut et en bas, et garde deux taches sombres. C'est l'image que l'on voit au moment de relâcher. | `compositor/src/core/Join.cpp` (`bridgeAt`), `DropProgram.cpp` | Deux formes fondent l'une dans l'autre jusqu'à 26 px : à moins, les fenêtres fondaient entre elles, sans le pont. La portée suit l'écart. | S C T | Corrigé (`a5452f70`) |
+| VQ-056 | P3 | **Réglages rapides : « Batterie · Sur batterie ».** Sans durée estimée (juste après avoir débranché, par exemple), la ligne dit deux fois la même chose. | `shell/services/Battery.qml` (`description`) | L'état seul quand il dit déjà d'où vient le courant. | S C | Corrigé (`8d967764`) |
+| VQ-058 | P2 | **Capture : Échap ne ferme plus après Tab.** Dès que le clavier est sur un bouton de la barre, Échap ne fait rien et l'écran reste couvert par la prise de vue. | `shell/capture/CaptureToolbar.qml` | Échap ferme Capture où que soit le clavier dans la barre ; un menu ouvert se ferme d'abord. | S C | Corrigé (`a7d79173`) |
 
 ### Apps
 
@@ -289,6 +299,8 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | VQ-011 | P3 | **« Afficher plus » pâlit avec la fenêtre** quand une autre est au premier plan, alors que le reste du contenu ne change pas : presque illisible. | `apps/files/qml/PreviewPane.qml:348` | `dimsWithWindow: false` : ce n'est pas un bouton de la barre d'outils. | S C | Corrigé (`4c08e9c7`) |
 | VQ-012 | P3 | **Visionneuse : 12 px entre les groupes de sa barre d'outils et au bord**, 8 dans les autres apps. | `apps/preview/qml/Viewer.qml` | `window.itemsGap`. | M | Corrigé (`824727e4`) |
 | VQ-013 | P3 | **Les barres latérales n'ont pas la même marge** : 18 px dans Réglages et Fichiers, 16 dans Mots de passe et Messages, 10 dans la Store. | `apps/store/qml/Sidebar.qml`, `apps/passwords/qml/Main.qml`, `apps/messages/qml/Main.qml` | Une seule marge, un seul jeton. | M | Corrigé (`ac2551cc`) |
+| VQ-051 | P2 | **Messages : le dernier message est coupé à la première ouverture d'une conversation.** Il arrive seul, avec la date au-dessus ; quand les plus anciens le rejoignent, la date part et le message glisse de 26 px sous le champ de saisie. | `apps/messages/qml/Main.qml` | La liste reste sur le dernier message tant qu'on n'a pas remonté. | S T | Corrigé (`a06104ef`) |
+| VQ-052 | P3 | **Store : une catégorie reste choisie pendant une recherche.** « Graphisme » est allumé à côté de « Résultats pour « imp » », alors que les résultats viennent de toute la Store (LibreOffice, Impression). | `apps/store/qml/Main.qml` (`search`) | Aucune ligne choisie sur la page des résultats, comme sur celle d'un type de document. | S C | Corrigé (`ba132f5d`) |
 
 ### Réglages
 
@@ -318,11 +330,13 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | VQ-044 | P3 | **Mot de passe : les points se touchent.** Dans tous les champs (connexion, verrouillage, demandes, Réglages), un pixel les sépare et le curseur colle au dernier. Au démarrage, aucun écart, et le premier point bute contre l'arrondi du champ. | `ui/Grassfield/Ui/PasswordField.qml`, `ui/Grassfield/Ui/Field.qml`, `packaging/plymouth/build.sh`, `ui/tokens/tokens.json` | Un écart commun entre les points (`control.passwordDotGap`), repris par le thème de démarrage. | S C | Corrigé (`064abb2b`) |
 | VQ-045 | P2 | **Connexion : texte à franges orange et bleues.** La session et l'écran de verrouillage dessinent leur texte en gris (ADR-0003). L'écran de connexion n'a pas reçu ce réglage : ses lettres et ses points ont des bords colorés. | `packaging/greetd/greeter` | L'écran de connexion reçoit le même réglage que la session. | S M C | Corrigé (`a91b22e2`) |
 | VQ-049 | P2 | **Question d'une clé d'accès : toujours sombre.** La fenêtre qui demande « Se connecter avec votre clé d'accès ? » ne lit aucun réglage : sombre sur un bureau clair, sans l'accent choisi, ni Augmenter le contraste, ni Réduire les animations, ni la taille du texte. | `apps/passkeys/window/main.cpp`, `apps/passkeys/qml/PasskeyAlert.qml` | Elle lit les réglages comme les autres fenêtres, avec le même code. | S C | Corrigé (`ad46e2cd`) |
+| VQ-057 | P1 | **Champ de mot de passe muet au lecteur d'écran, et frappe épelée.** Le clavier est dans le champ, mais Orca n'en est pas averti : il reste sur le champ d'avant, n'annonce pas « Mot de passe », et dit à voix haute chaque lettre tapée. Le composant est celui du verrouillage, de la connexion, des autorisations, du trousseau et du Wi-Fi. | `ui/Grassfield/Ui/PasswordField.qml` | Le champ dit qu'il a le clavier ; son texte reste caché aux technologies d'assistance. Commit (R12). | S C | Corrigé (`e5fe1a57`) |
 
 ### Captures
 
-Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, et 026 à 050. Les autres constats ont
-un test qui échouait avant la correction.
+Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, 026 à 050, et 055 (après). Les autres
+constats ont un test qui échouait avant la correction. `vu-surfaces.png`, `vu-mouvements.png` (Goutte, Pli, Pousse), `vu-mouvements-2.png`
+(mot de passe faux, avancement, alerte, changement de bureau) et `vu-deux-ecrans.png` montrent ce que le premier passage n'avait pas ouvert.
 
 ### Regardé, et laissé tel quel
 
@@ -340,8 +354,11 @@ un test qui échouait avant la correction.
 - Les dossiers bleus : le thème d'icônes de la décision Q-154.
 - Un mémo ouvert fait travailler Hyprland tant que son curseur clignote : le flou derrière lui est une règle écrite (les mémos peuvent être
   translucides). Sans carte graphique, cela prend trois cœurs. À mesurer sur le portable, avec P1.
-- Des plantages de Hyprland sur le banc B, tous à mes arrêts brutaux du service de connexion. « Fermer la session » n'en a donné aucun, et rien de
-  Grassfield n'est dans leur pile.
+- Des plantages de Hyprland sur le banc B : mon script remplaçait l'extension pendant que Hyprland s'en servait encore. Arrêté sans rien remplacer, il ne
+  plante pas.
+- Un écran resté noir une fois, rebranché pendant que les écrans étaient éteints. Pas revu en deux autres essais.
+- Deux écrans verrouillés ont chacun leur champ. Le clavier suit le pointeur : s'il change d'écran après la frappe, Entrée agit sur le
+  champ vide et rien ne se passe. Gênant, sans danger ; y toucher demande une relecture R12. À décider par le propriétaire.
 - Un voile resté sur une icône du Dock après le départ du pointeur : le pointeur du banc A disparaît sans le dire. Rien de tel avec celui du banc B.
 
 ## Mouvement
@@ -366,10 +383,32 @@ multipliées, rien d'autre. C'est leur forme qui est vue, pas leur cadence.
 | **Réduire les animations** : Réglages rapides, menu Grassfield, Recherche, Apps, Le Fil, bannière, volume, Dock | un fondu sur place, sans déplacement, fini en 100 ms | `tst_reducemotion` |
 | Vue d'ensemble | l'ordre d'entrée seulement : bande, bureau, noms | `tst_overviewmotion`, `OverviewTest` |
 | Goutte du volume | une seule image : elle part du bon symbole | `tst_motionroles` |
-| Goutte des panneaux, Pousse, Pli et retour | non vu : la machine virtuelle dessine une image toutes les trois secondes | `DropTest`, `SproutTest`, `FoldTest`, `MinimizeTest` |
-| Changer de bureau, avancement, alerte, mot de passe faux | non vu | `tst_minimized`, `tst_horizonprogress`, `tst_dockattention`, `tst_shakecue` |
+| Goutte, Pli et leur retour, Pousse depuis la Dock | sur le banc B, ralentis trente fois : pas de saut, de coin coupé ni de reste à la fin | `DropTest`, `SproutTest`, `FoldTest`, `MinimizeTest` |
+| Pont entre deux fenêtres que l'on rapproche | sur le banc B, à six distances (**055**) | `DropProgramTest`, `JoinTest` |
+| Changer de bureau | sur le banc B, ralenti : les fenêtres glissent, le fond, la barre et le Dock ne bougent pas | `tst_minimized` |
+| Alerte du Dock | trois battements du fond, puis il reste ; l'icône ne bouge pas (état forcé : le banc A n'a pas Hyprland) | `tst_dockattention` |
+| Avancement, mot de passe faux | ralentis douze fois : la ligne avance sans recul, le champ revient à sa place, et sous Réduire les animations il pâlit sans bouger | `tst_horizonprogress`, `tst_shakecue` |
 
 À faire sur le portable : `just gate-frames --real`.
+
+## Coût, comparé à `main`
+
+Le shell de cette branche et celui de `main`, tour à tour sur le banc A, six fois chacun, jamais ensemble. Une série : Réglages rapides, menu Grassfield,
+Recherche, Apps et luminosité, ouverts et fermés cinq fois. **Seul l'écart se lit** : le dessin est logiciel, les chiffres ne disent rien d'un vrai ordinateur
+et ne remplacent pas les portes P1 à P5.
+
+| Médiane (étendue) | `main` | Cette branche | Écart |
+|---|---|---|---|
+| Du lancement à l'usage (7 fois) | 2299 ms (2221 à 2317) | 2286 ms (2218 à 2317) | -0,6 % |
+| Au repos, 30 s : images dessinées | 0 (0 à 0) | 0 (0 à 0) | = |
+| Au repos, 30 s : processeur | 20 ms (20 à 30) | 25 ms (20 à 30) | le pas de la mesure est de 10 ms |
+| Mémoire du shell, au repos | 447 Mo (425 à 469) | 459 Mo (435 à 471) | +2,7 % |
+| Une série : processeur | 9300 ms (8330 à 9650) | 9190 ms (8200 à 9610) | -1,2 % |
+| Une série : images dessinées | 1459 (1425 à 1517) | 1445 (1434 à 1527) | -1,0 % |
+| Mémoire du shell, après la série | 576 Mo (564 à 591) | 564 Mo (556 à 593) | -1,9 % |
+
+Aucun écart ne dépasse la dispersion d'un essai à l'autre : sur cette série, les 58 corrections ne coûtent ni ne rapportent rien. Au repos, il ne dessine rien, avant comme après.
+VQ-054 (la miniature qui redessinait sans arrêt) n'est pas dans cette série : son test compte les images.
 
 ## Côte à côte
 
@@ -385,8 +424,8 @@ multipliées, rien d'autre. C'est leur forme qui est vue, pas leur cadence.
 | Mémos | bandeau de papier, coins carrés (ADR-0051) | sans | sans | = | = | = | = | = |
 | Captures | = | = | sans | = | = | = | = | = |
 | Mots de passe | = | = | **013** | **003** | = | = | = | = |
-| Messages | = | = | **013** | = | = | = | = (sans téléphone) | = |
-| Store | = | = | **013** | fonds par catégorie (ADR-0107) | = | = | = (sans catalogue) | = |
+| Messages | = | = | **013** | = | = | = | = (**051**) | = |
+| Store | = | = | **013** | fonds par catégorie (ADR-0107) | = | **052** | = | = |
 
 ### Ce que les autres publient, et ce que nous n'avions pas vérifié
 
@@ -397,25 +436,26 @@ Lu pour trouver nos oublis ; aucune de ces valeurs n'entre dans un jeton.
 - **Une infobulle se ferme sans bouger le pointeur et reste quand on la survole** ([WCAG 2.2, 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)) :
   les nôtres partent à un clic, pas à Échap. Idée pour après la 1.0 (Q-163), pas un constat.
 - **Tout champ se remplit avec un clavier à l'écran, et chaque écran se lit sans le voir** ([GNOME, Accessibility](https://developer.gnome.org/hig/guidelines/accessibility.html)) :
-  non vérifié ici.
+  lu avec Orca depuis (**057**) ; le clavier à l'écran n'est pas vérifié ici.
 - Contraste de 4,5:1 pour le texte et de 3:1 pour les symboles, cibles de 24 px : nos portes A2 et R-5.4.3 ont les seuils de WCAG 2.2 AA.
 - Lus aussi, sans rien y trouver de plus à vérifier : [Android et Material](https://developer.android.com/design/ui/mobile/guides/foundations/accessibility),
   [Windows](https://learn.microsoft.com/windows/apps/design/accessibility/accessibility-overview), [Apple](https://developer.apple.com/design/human-interface-guidelines/accessibility.md).
 
 ## Non vérifié
 
-Aucun banc ne peut le montrer. Il faut un vrai ordinateur, ou une autre personne.
+Ce que les bancs ne peuvent pas dire : il faut le portable, un vrai téléphone ou une autre personne.
 
-- **La fluidité et le coût** (P1, P2, P3, P5), le mouvement à sa vitesse, plusieurs écrans, un lecteur d'écran.
-- **Goutte, Pousse et Pli**, les mouvements de l'extension : tenus par leurs tests, pas regardés.
-- **Messages et Téléphone** avec un téléphone relié, leurs sons ; **Store** avec son catalogue.
-- **La luminosité**, la batterie, la musique en cours : la machine virtuelle n'a ni écran réglable, ni batterie, ni lecteur. Vus sur le banc A, ouverts à vide.
-- **Le thème d'arrêt sur un vrai ordinateur** : vu dans la machine virtuelle, pas dans une image de démarrage.
-- **La relecture R12** : VQ-002, 003, 027, 029, 034, 043, 044, 045 et 049 touchent le verrou, la connexion ou un mot de passe. Personne d'autre ne les a relus.
-- **Trois surfaces** qu'aucun banc n'ouvre : l'écran figé d'une capture, le cadre qui choisit une partie d'une fenêtre, l'assombrissement avant la veille.
-- **Quatre surfaces** dessinées seules, pas à leur place : la bande de dispositions, l'onglet de fenêtres réunies, les marques du pointeur, l'éclair du bord.
-- Les scénarios imbriqués écrits ou étendus ici (`top_clamp.sh`, cas H ; `window_edge.sh`) et les couches `nested` et `visual` : pas lancés.
-- `check-secrets` : les commits de la branche seulement, aucune fuite. clang-tidy : les quatre fichiers de l'extension changés ici, aucune remarque.
+- **La fluidité, et le coût en valeur absolue** (P1, P2, P3, P5, le clic) : seulement comparé à `main`, plus haut.
+- **Un vrai écran** : ses couleurs, sa luminosité, une fréquence variable ; deux vrais écrans.
+- **Un vrai téléphone** : la radio, un vrai appel et son micro. Messages et Téléphone n'ont pas de son à eux : un message joue celui des notifications, la
+  sonnerie reste sur le téléphone.
+- **Le catalogue signé de Grassfield** dans la Store : seul celui d'Arch a été chargé.
+- **Le démarrage et l'arrêt sur un vrai ordinateur** : vus dans la machine virtuelle, pas dans une image de démarrage.
+- **Une personne qui se sert vraiment d'Orca** : ce qu'il dit a été lu, pas vécu.
+- **La relecture R12** : VQ-002, 003, 027, 029, 034, 043, 044, 045, 049 et 057 touchent le verrou, la connexion ou un mot de passe. Personne d'autre ne les a relus.
+- Les scripts `top_clamp.sh` et `window_edge.sh`, tels quels : leurs cas ont été refaits à la main sur le banc B et tiennent (le titre sous la barre, le
+  redimensionnement, l'ombre et le bord mesurés des deux côtés). Les couches `nested` et `visual` n'ont pas été lancées en entier.
+- `tst_authdialog.qml` ne se charge que dans Quickshell. `check-secrets` : les commits de la branche seulement, aucune fuite.
 
 ## Ce que le propriétaire doit regarder
 
@@ -430,20 +470,20 @@ Aucun banc ne peut le montrer. Il faut un vrai ordinateur, ou une autre personne
 
 ## Où on en est
 
-**Tout ce que les deux bancs peuvent montrer a été regardé, et les 50 constats sont corrigés.** Il reste ce qui demande le portable, un téléphone ou une
-autre personne. Par partie du mandat :
+**Tout ce que les deux bancs peuvent montrer a été regardé, et les 58 constats sont corrigés.** Un second passage a pris ce que le premier laissait « non
+vérifié » : il a donné les constats 051 à 058, dont le seul P1. Il reste ce qui demande le portable, un vrai téléphone ou une autre personne. Par partie du mandat :
 
 | Partie | Fait | Manque |
 |---|---|---|
 | 1. Inventaire | une ligne par surface, avec ses états, son banc et sa capture | des scénarios de capture : beaucoup de surfaces n'en ont pas |
-| 2. Fondations | les contrôles ; la Brume à ses trois niveaux sur chaque fond | `window_edge.sh` dans une session imbriquée |
+| 2. Fondations | les contrôles ; la Brume à ses trois niveaux sur chaque fond | rien |
 | 3. Composants | la galerie, cinq échelles, clair, sombre, contraste renforcé | rien |
 | 4. Shell | la base et chaque variante, Dock à gauche et à droite, Dense, échelle 2 | rien |
-| 5. Apps et Réglages | 52 pages en clair et en sombre, toutes les apps | un téléphone relié, le catalogue de la Store |
+| 5. Apps et Réglages | 52 pages en clair et en sombre, toutes les apps, un téléphone simulé, le catalogue d'Arch | un vrai téléphone, le catalogue signé |
 | 6. Session et autres | arrêt, connexion, verrou, mots de passe, portail, mise à jour, GTK, Qt, Chromium, Firefox | rien |
-| 7. Mouvement | au ralenti, image par image, et sous Réduire les animations | la cadence ; les mouvements de l'extension |
-| 8. Entre les surfaces | le tableau des apps, les sources publiques | le coût, sur une vraie machine |
-| 9. Corriger | 50 constats sur 50 | rien |
+| 7. Mouvement | au ralenti, image par image, et sous Réduire les animations | la cadence |
+| 8. Entre les surfaces | le tableau des apps, les sources publiques, le coût comparé à `main` | le coût, sur une vraie machine |
+| 9. Corriger | 58 constats sur 58 | rien |
 | 10. Clore | ce document, § 16.3, la liste du propriétaire | la relecture R12, les captures approuvées |
 
 La pull request reste en brouillon.
