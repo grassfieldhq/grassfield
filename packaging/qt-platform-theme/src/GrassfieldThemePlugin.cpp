@@ -228,6 +228,13 @@ public:
     const QFont *font(Font type = SystemFont) const override
     {
         const QFont *plain = m_base ? m_base->font(type) : QPlatformTheme::font(type);
+        // A kind of widget whose font is the application's has none of its own: Qt Widgets keeps those it is given for a kind (a label's, a button's)
+        // from the start to the end, and a text size that changes later would not reach them.
+        if (m_base && plain != nullptr && type != SystemFont && type != FixedFont) {
+            const QFont *system = m_base->font(SystemFont);
+            if (system != nullptr && *plain == *system)
+                return nullptr;
+        }
         if (plain == nullptr || m_textScale == 1.0)
             return plain;
         // Never a default QFont: its constructor asks for the application's font, under the lock Qt holds while it asks for this one.

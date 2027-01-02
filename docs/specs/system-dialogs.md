@@ -1366,7 +1366,8 @@ apply to every app.
   colour, the borders their stronger opacity, and Qt is told that high contrast is asked for (GF-RQ-104).
 - AP6b Text Size (Accessibility > Display) reaches Qt apps from elsewhere: the theme's fonts are the base theme's multiplied by the
   portal's `text-scaling-factor` (GTK and Electron read it themselves, Qt does not), at the start and live (a theme change, then an
-  application font change, so what is on screen follows); a value that is no text size is 1. `tests/shell/qt_text_size.sh`.
+  application font change, so what is on screen follows, the labels and buttons of a Qt Widgets app too: a widget class has a font
+  of its own only where it differs from the application's); a value that is no text size is 1. `tests/shell/qt_text_size.sh`.
 - AP6a KDE apps under the same theme take Grassfield's KDE colour scheme for what they draw with KColorScheme (view and header
   grounds, link, negative, neutral and positive text, focus and hover, the selection of a window that is not active): the plugin
   names `/usr/share/grassfield/color-schemes/Grassfield-<accent>[-hc][-dark].colors` (`ui/tools/gen-kde-colors.py`, the GTK
