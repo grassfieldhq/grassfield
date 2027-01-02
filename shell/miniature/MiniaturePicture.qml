@@ -5,8 +5,12 @@ import Quickshell.Wayland
 import Grassfield.Ui
 import "../services/MiniaturesLogic.js" as Logic
 
-// What a live miniature shows: the picture of its window, or of the part of it, as Hyprland captures it each time the window changes.
-// The app's icon until the first picture is there.
+// What a live miniature shows: the picture of its window, or of the part of it, as Hyprland captures it. The app's icon until the first
+// picture is there.
+// Hyprland answers a capture at the display's next frame, whether the window changed or not, and a picture that comes draws the
+// miniature again, which is one more frame: a view that asks at once (ScreencopyView.live) keeps the display drawing for as long as it
+// is open. So the pictures are asked for at the miniature's own pace, after that frame; the one asked for while nothing is drawn
+// waits for the next change (VQ-054).
 Item {
     id: root
 
@@ -17,6 +21,28 @@ Item {
     readonly property bool shows: root.capture !== null && root.capture.hasContent
 
     readonly property var fit: Logic.fitted(root.entry.windowWidth, root.entry.windowHeight, root.entry.part, {w: root.width, h: root.height})
+
+    Timer {
+        interval: Tokens.miniatureIntervalMs
+        running: root.shows
+        repeat: true
+        onTriggered: root.capture.captureFrame()
+    }
+    // A change that fell between a picture and the next request shows at the display's next frame: one is made now and then, by drawing
+    // the miniature again (a point under it all changes its colour).
+    Timer {
+        interval: Tokens.miniatureRestIntervalMs
+        running: root.shows
+        repeat: true
+        onTriggered: point.turn = !point.turn
+    }
+    Rectangle {
+        id: point
+        property bool turn: false
+        width: 1
+        height: 1
+        color: point.turn ? Appearance.colors.materialTint : Appearance.colors.materialBorder
+    }
 
     // Opaque: a translucent window's picture would show the desktop through it.
     Rectangle {
@@ -52,7 +78,7 @@ Item {
             sourceComponent: ScreencopyView {
                 id: shot
                 captureSource: root.entry.toplevel
-                live: true
+                live: false
                 paintCursor: false
                 onSourceSizeChanged: Miniatures.windowResized(root.entry, shot.sourceSize.width, shot.sourceSize.height)
             }

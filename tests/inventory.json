@@ -1269,6 +1269,7 @@
  {"path": "tests/shell/share_picker_leave.sh", "layer": "headless"},
  {"path": "tests/shell/day_shown.sh", "layer": "headless"},
  {"path": "tests/shell/layout_strip_service.sh", "layer": "headless"},
+ {"path": "tests/shell/miniature_rest.sh", "layer": "headless"},
  {"path": "tests/shell/miniature_service.sh", "layer": "headless"},
  {"path": "tests/shell/window_sets_service.sh", "layer": "headless"},
  {"path": "compositor/tests/KeepOnTopTest.cpp", "layer": "logic"},

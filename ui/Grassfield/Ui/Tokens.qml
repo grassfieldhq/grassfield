@@ -4597,6 +4597,10 @@ QtObject {
     readonly property int miniaturePartMin: 64
     // R-6.14.9, ADR-0079 section 4: what an arrow key moves or resizes the frame of the part picker by, logical px [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
     readonly property int miniaturePartStep: 16
+    // R-6.14.9, ADR-0079 section 4: a live miniature asks for its next picture at most every this many ms (20 a second, enough to follow a video at a sixth of a display): three refreshes at 60 Hz, so that the frame its own drawing makes has passed before it asks again and a window that rests lets the display rest (VQ-054) [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureIntervalMs: 50
+    // R-6.14.9, ADR-0079 section 4: how often a live miniature looks again at a window nothing seems to change in, ms: the last change may fall between two pictures, and is shown within a second (VQ-054) [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 2. Live Miniature; ADR-0079]
+    readonly property int miniatureRestIntervalMs: 1000
 
     // R-6.14.9, ADR-0079 section 4: how long a set waits for the window of an app it started, ms: a large app's cold start on a slow disk; past it the app is left aside and named in the Feed [ref: docs/cahier-des-charges.md; docs/specs/window-tools.md § 3. Mise en place; ADR-0079]
     readonly property int windowSetAppWait: 30000
