@@ -140,7 +140,8 @@ with tempfile.TemporaryDirectory() as out:
             want = (gen.GTK3_IMPORT if version == "3" else gen.GTK4_IMPORT)[name.endswith("-dark"), "-hc" in name]
             if imports != [want] or not want.startswith("resource:///org/gtk/libgtk/theme/"):
                 bad_import.append(f"{name} gtk{version}")
-            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 20000:
+            # GTK's own stylesheets are 171 000 characters and more: a copy of one cannot hide under 40 000.
+            if "#3584e4" in text.lower() or len(without_data_urls(text)) > 40000:
                 copied.append(f"{name} gtk{version}")
             if re.search(r"\b(shade|mix|lighter|darker|alpha|color-mix|hsl|hwb)\(|\bfrom\s+#", text):
                 functions.append(f"{name} gtk{version}")
@@ -376,6 +377,61 @@ check(gen.symbol_colour(p, "close", "hover")[0] == gen.value(w["capsuleCloseGlyp
       inactive == (p["capsuleInk"], gen.value(w["capsuleInactiveGlyphOpacity"])),
       f"the symbols are white on Terre, the accent's text colour on the accent, the ink at {inactive[1]} in the backdrop")
 
+# The shapes of the controls (docs/design-system.md sections 12.7 and 12.22), without a display; tests/integration/gtk_controls.sh measures
+# them drawn. The marks are the symbols the apps' CheckBox draws, read from their files, and RadioButton's dot.
+bad_mark = []
+mark_side, mark_inset, mark_scale = gen.mark_box(tokens)
+size = {name: gen.value(token) for name, token in tokens["control"].items()}
+
+
+def polygon_surface(points):
+    return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1])) / 2
+
+
+if (mark_side, mark_inset) != (size["checkBoxSize"] - 2 * size["borderWidth"], size["checkMarkInset"] - size["borderWidth"]):
+    bad_mark.append(f"box {mark_side}, inset {mark_inset}")
+for name in gen.MARKS:
+    path = gen.mark_path(tokens, name)
+    if name != "dot" and f'd="{path}"' not in (ROOT / "branding" / "icons" / "symbolic" / "16" / f"{name}.svg").read_text():
+        bad_mark.append(f"{name} is not the symbol's outline")
+    surface = abs(sum(polygon_surface(shape) for shape in gen.outline(path))) * mark_scale ** 2
+    for scale in (1, 2):
+        side, _, pixels = read_png(gen.mark_png(tokens, name, "#F8F5F0", scale))
+        drawn = sum(px[3] for px in pixels) / 255 / scale ** 2
+        if side != mark_side * scale or {px[:3] for px in pixels if px[3]} != {(0xF8, 0xF5, 0xF0)} or abs(drawn / surface - 1) > 0.03:
+            bad_mark.append(f"{name} @{scale}: {side} px, ink {drawn:.2f} for {surface:.2f}")
+        svg = ET.fromstring(gen.mark_svg(tokens, name, "#F8F5F0", 0.5, scale))
+        if svg[0].get("d") != path or svg[0].get("fill") != "#F8F5F0" or svg[0].get("fill-opacity") != "0.5":
+            bad_mark.append(f"{name} @{scale} svg")
+dot_surface = math.pi * (gen.check_dot(size["checkBoxSize"]) / 2) ** 2
+if abs(abs(polygon_surface(gen.outline(gen.mark_path(tokens, "dot"))[0])) * mark_scale ** 2 / dot_surface - 1) > 0.01:
+    bad_mark.append("the dot is not a disc of a third of the box")
+check(not bad_mark, f"the marks of the check boxes are the apps' symbols, as SVG for GTK 3 and PNG for GTK 4, sharp at 1x and 2x {bad_mark[:3]}")
+
+# A2 (3:1 for a glyph, an edge, a knob): what tells on from off, in every accent and both appearances, on the three grounds of a window.
+low_shape = []
+
+
+def over(ground, colour):
+    """An rgba() of the generator laid on a ground, as #RRGGBB."""
+    r, g, b, a = (float(n) for n in re.findall(r"[\d.]+", colour))
+    return gen.mix(ground, "#%02X%02X%02X" % (int(r), int(g), int(b)), a)
+
+
+for accent in gen.accent_names(tokens):
+    for dark in (False, True):
+        p = gen.palette(tokens, accent, dark)
+        c = gen.control_colours(tokens, p)
+        for ground in (p["groundWindow"], p["groundCard"], p["groundTitlebar"]):
+            low_shape += [f"{accent} dark={dark} {what} {ratio:.2f}" for what, ratio in
+                          (("edge of what is off", gen.contrast(over(ground, c["offEdge"]), ground)), ("line", gen.contrast(c["line"], ground))) if ratio < 3]
+        # A knob that holds less on its fill is outlined in the mark's colour (control.knobMinContrast).
+        for where, fill, outline in (("theme", p["selection"], c["knobOnEdge"]), ("sheet", p["accent"], gen.sheet_knob(tokens, p)["knobOnEdge"])):
+            if max(gen.contrast(p["knob"], fill), gen.contrast(outline, fill) if outline else 0) < 3:
+                low_shape.append(f"{accent} dark={dark} {where} knob")
+        low_shape += [f"{accent} dark={dark} mark" for mark, fill in ((c["mark"], p["selection"]), (p["accentText"], p["accent"])) if gen.contrast(mark, fill) < 3]
+check(not low_shape, f"the edge of what is off, the line, the knob and the marks hold 3:1 in every accent and appearance (A2) {low_shape[:3]}")
+
 # Each stylesheet holds only what its GTK version reads (GTK 3.24.52 printed 70 parse errors in every GTK 3 and Qt process for
 # border-spacing and -gtk-icon-size); GTK 3 reads no data: URL (measured: the image is dropped without a word), so its symbols
 # are files of the theme, every one present.
@@ -424,6 +480,39 @@ with tempfile.TemporaryDirectory() as out:
                      p["buttonBg"], p["buttonHover"]]
             widgets += [f"{name} gtk{v} {n}" for n in needs if n not in text]
     check(not widgets, f"fields, buttons, menus and their rows take the tokens in every theme but -hc {widgets[:3]}")
+    # The shapes: in every theme but -hc, where GTK's high-contrast widgets stay, and in the sheet, with its Increase Contrast values. No
+    # other rule of ours gives a size to those nodes, so a shape has one place.
+    shapes, title = [], "/* The shapes of the controls"
+    room = (gen.value(tokens["density"]["minHit"]) - size["toggleHeight"]) / 2
+    needs = [f"border: {gen.num(room)}px solid transparent", f"min-width: {size['toggleKnobWidth']}px; min-height: {size['toggleKnobHeight']}px",
+             f"min-width: {size['sliderKnobWidth']}px; min-height: {size['sliderKnob']}px", f"border-radius: {size['checkRadius']}px",
+             f"min-width: {size['scrollbarWidth']}px; min-height: {size['scrollbarWidth']}px", f"min-height: {gen.value(tokens['horizon']['thickness'])}px"]
+    for name in names:
+        for v in (3, 4):
+            text = (root / name / f"gtk-{v}.0" / "gtk.css").read_text()
+            drawn = text.partition(title)[2]
+            if "-hc" in name:
+                shapes += [f"{name} gtk{v} draws shapes"] if drawn else []
+            else:
+                shapes += [f"{name} gtk{v} {n}" for n in needs if n not in drawn]
+    for sheet in root.glob("Grassfield-*/gtk-4.0/libadwaita.css"):
+        text = sheet.read_text()
+        shapes += [f"{sheet.parent.parent.name} sheet {n}" for n in needs if n not in text.partition(title)[2]]
+        more = re.search(r"@media \(prefers-contrast: more\) \{ :root \{([^}]*--grassfield-off-edge[^}]*)\}", text)
+        for variable, token in (("off-edge", tokens["control"]["offEdgeOpacity"]), ("track", tokens["horizon"]["trackOpacity"]), ("edge", tokens["material"]["borderOpacity"])):
+            if not more or f"--grassfield-{variable}: {gen.percent(token['increaseContrast'])};" not in more.group(1):
+                shapes.append(f"{sheet.parent.parent.name} sheet: {variable} with Increase Contrast")
+    check(not shapes, f"the controls take their shapes from the tokens in GTK 3, GTK 4 and the libadwaita sheet, not in -hc {shapes[:3]}")
+    # Where GTK's own selector outranked the theme's, its blue came back: a selected row under the pointer, a selection that has the focus,
+    # the edges of GTK 3's high-contrast controls on a selected row. And the progress of a field filled it, over its text.
+    blue = []
+    for name in names:
+        for v in (3, 4):
+            text = (root / name / f"gtk-{v}.0" / "gtk.css").read_text()
+            wanted = ["row.activatable:selected:hover", "treeview.view:selected:focus"] + (["columnview.view:selected:focus"] if v == 4 else [])
+            wanted += [f"row:selected:not(:backdrop) {node}{gen.OWN}" for node in ("switch", "scale", "progressbar")] if v == 3 and "-hc" in name else []
+            blue += [f"{name} gtk{v} {selector}" for selector in wanted if selector not in text]
+    check(not blue, f"no state of a selected row is left to GTK's blue {blue[:3]}")
     light_field = gen.palette(tokens, "multicolor", False)["fieldBg"]
     check(light_field == gen.value(tokens["color"]["light"]["fieldFill"]), f"the light fields are fieldFill [{light_field}]")
 
