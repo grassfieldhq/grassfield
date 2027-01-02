@@ -91,7 +91,8 @@ Item {
         const rest = root.sessions.filter(s => s !== session);
         if (at < 0 || rest.length === 0)
             return at < 0;
-        const had = root.session === session, active = root.activeFocus;
+        // The pane is the focus scope, not the tab: asked of the tab, the keyboard was lost with the pane (VQ-067).
+        const had = root.session === session, active = root.pane?.activeFocus ?? false;
         root.zoomed = root.zoomed && !had;
         if (had)
             root.session = rest[Math.max(0, at - 1)];

@@ -168,7 +168,9 @@ TestCase {
         second.finished(0);
         compare(tab.sessions.length, 2);
         verify(win.session === first || win.session === third);
+        tryVerify(() => tab.pane.activeFocus, 1000, "and the keyboard with it (VQ-067)");
         third.finished(0);
+        tryVerify(() => tab.pane.activeFocus);
         verify(win.session === first && win.tabs.length === 1);
         first.finished(0);
         compare(m.windows.length, 0, "with the last pane the tab and the window go");
