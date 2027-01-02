@@ -1564,8 +1564,9 @@ class WindowSurfacePairs(unittest.TestCase):
             group = self.tok.color("colors", ap, "groupFill")
             fill = self.tok.color("colors", ap, "fill")
             text = self.tok.color("colors", ap, "text")
-            for name in ("settings.soundTableStripeOpacity", "settings.soundTableSelectionOpacity"):
-                bg = over(fill, self.tok.path(name), group)
+            grounds = (("settings.soundTableStripeOpacity", over(fill, self.tok.path("settings.soundTableStripeOpacity"), group)),
+                       ("inactiveSelection", self.tok.color("colors", ap, "inactiveSelection")))
+            for name, bg in grounds:
                 self.assertGreaterEqual(wcag(text, bg), 7.0, "text on %s, %s: %.2f:1" % (name, ap, wcag(text, bg)))
 
     def test_row_secondary_on_the_hover_fill(self):

@@ -15,8 +15,8 @@ Item {
     readonly property real screenHeight: root.laptop ? height - Math.round(height * 0.08) : Math.round(height * 0.8)
     readonly property real bezel: Math.max(2, Math.round(width * 0.025))
 
-    implicitWidth: Tokens.settingsDisplayPictureWidth
-    implicitHeight: Tokens.settingsDisplayPictureHeight
+    implicitWidth: Tokens.devicePictureWidth
+    implicitHeight: Tokens.devicePictureHeight
     Accessible.ignored: true
 
     Rectangle {
@@ -25,7 +25,7 @@ Item {
         width: root.screenWidth
         height: root.screenHeight
         radius: root.bezel + 1
-        color: Tokens.settingsDeviceBezel
+        color: Tokens.devicePictureBezel
 
         Item {
             anchors.fill: parent
@@ -45,14 +45,14 @@ Item {
         width: root.width
         height: root.height - screen.height
         radius: height / 2
-        color: Tokens.settingsDeviceBody
+        color: Tokens.devicePictureBody
 
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.round(root.width * 0.16)
             height: Math.max(1, Math.round(parent.height * 0.35))
             radius: height / 2
-            color: Tokens.settingsDeviceBodyShade
+            color: Tokens.devicePictureBodyShade
         }
     }
 
@@ -63,7 +63,7 @@ Item {
         y: screen.height
         width: Math.round(root.width * 0.12)
         height: root.height - screen.height - foot.height
-        color: Tokens.settingsDeviceBodyShade
+        color: Tokens.devicePictureBodyShade
     }
 
     Rectangle {
@@ -72,8 +72,8 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         width: Math.round(root.width * 0.36)
-        height: Math.max(Tokens.settingsPictureMinimumPart, Math.round(root.height * 0.05))
+        height: Math.max(Tokens.devicePictureMinimumPart, Math.round(root.height * 0.05))
         radius: height / 2
-        color: Tokens.settingsDeviceBody
+        color: Tokens.devicePictureBody
     }
 }

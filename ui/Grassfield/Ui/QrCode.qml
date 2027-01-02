@@ -15,13 +15,13 @@ Rectangle {
     // The window's device pixels per logical pixel (PixelGrid, ADR-0073): every module takes the same whole number of them.
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property int size: root.code ? root.code.size : 0
-    readonly property real module: root.size > 0 ? Math.max(1, Math.floor(Math.min(Tokens.settingsQrModule, root.room / root.size) * root.pixelRatio)) / root.pixelRatio : 0
+    readonly property real module: root.size > 0 ? Math.max(1, Math.floor(Math.min(Tokens.qrModule, root.room / root.size) * root.pixelRatio)) / root.pixelRatio : 0
 
     visible: root.code !== null
     width: root.size * root.module
     height: root.width
-    radius: Tokens.settingsQrRadius
-    color: Tokens.settingsQrLight
+    radius: Tokens.qrRadius
+    color: Tokens.qrLight
     Accessible.role: Accessible.Graphic
     Accessible.name: root.accessibleName
 
@@ -34,7 +34,7 @@ Rectangle {
             y: modelData.y * root.module
             width: modelData.w * root.module
             height: root.module
-            color: Tokens.settingsQrDark
+            color: Tokens.qrDark
             antialiasing: false
         }
     }

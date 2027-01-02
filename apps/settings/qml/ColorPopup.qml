@@ -29,7 +29,7 @@ Item {
     }
 
     Rectangle {
-        x: combo.x + combo.width - (Tokens.settingsPopupIndicatorGap + Tokens.settingsPopupIndicatorSize + Tokens.settingsPopupInset)
+        x: combo.x + combo.width - (Tokens.controlPopupIndicatorGap + Tokens.controlPopupIndicatorSize + Tokens.controlPopupInset)
             - Math.ceil(valueMetrics.advanceWidth) - Tokens.settingsColorDotGap - width
         anchors.verticalCenter: parent.verticalCenter
         width: Tokens.settingsColorDotSize

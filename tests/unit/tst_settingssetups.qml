@@ -612,7 +612,7 @@ TestCase {
         verify(sheet.code !== null);
         const card = findChild(sheet, "qr");
         verify(card.visible);
-        compare([card.size, card.width], [29, 29 * Tokens.settingsQrModule]);
+        compare([card.size, card.width], [29, 29 * Tokens.qrModule]);
         verify(sheet.message.indexOf("password") >= 0, "it says the code holds the password; it never shows it");
         sheet.close();
         compare(sheet.code, null, "the matrix (it encodes the password) is dropped on close");

@@ -162,7 +162,7 @@ TestCase {
         // One of the two icon-button sizes (UI audit of 2026-12-12, K14: it was 26).
         compare(Tokens.panelCcTransportButton, Tokens.controlToolButtonCompactSize);
         // At least density.minHit (R-5.4.3; UI audit of 2026-12-12, K4: it was 22).
-        compare(Tokens.panelWidgetTransportButton, Tokens.densityMinHit);
+        verify(Tokens.controlToolButtonCompactSize >= Tokens.densityMinHit);
         compare(Tokens.notificationCenterWidth, Tokens.notificationBannerWidth);
         fuzzyCompare(Tokens.materialSeparatorOpacityLight, 0.08, 1e-9);
         Appearance.dark = false;
@@ -210,7 +210,6 @@ TestCase {
         compare(compact.glyphSize, Tokens.controlToolIconCompactSize);
         // The sites that had a size of their own take one of the two (the transports, a list's footer, the Feed's close).
         compare(Tokens.panelCcTransportButton, Tokens.controlToolButtonCompactSize);
-        compare(Tokens.panelWidgetTransportButton, Tokens.controlToolButtonCompactSize);
         compare(Tokens.settingsFooterButtonWidth, Tokens.controlToolButtonCompactSize);
         compare(Tokens.emojiBarButtonSize, Tokens.controlToolButtonSize);
     }

@@ -41,7 +41,7 @@ Item {
         edit.forceActiveFocus(reason);
     }
 
-    implicitWidth: Tokens.settingsPickerWidth
+    implicitWidth: Tokens.controlPickerWidth
     implicitHeight: PixelGrid.snapUp(Math.max(root.minimumHeight, Math.min(root.maximumHeight, edit.implicitHeight + 2 * root.verticalMargin)), root.pixelRatio)
     opacity: Appearance.dimsDisabled(root) ? Tokens.materialDisabledOpacity : 1
 

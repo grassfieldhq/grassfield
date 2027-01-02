@@ -480,7 +480,6 @@ TestCase {
         verify(/readonly property bool shown: row\.buttons \|\| \(pin && pinned\)[\s\S]{0,1500}Behavior on opacity \{\s*NumberAnimation \{\s*duration: Appearance\.duration\(Tokens\.motionFast\)/.test(panel), "the pin and copy discs fade");
         compare(Tokens.searchClipThumbRadius, Tokens.radiusControl);
         verify(panel.indexOf("radius: Tokens.searchClipThumbRadius") >= 0 && /maskSource: thumbMask/.test(panel) && panel.indexOf("fillMode: Image.PreserveAspectCrop") >= 0, "thumbnails cut to the picture role");
-        compare(Tokens.searchClipButtonGlyph, 16, "the symbol grid's 16");
         const search = readRepo("shell/search/Search.qml");
         verify(search.indexOf("qsTr(\"The item could not be pinned: pinned items are full\")") >= 0 && search.indexOf("qsTr(\"The item could not be pinned\")") >= 0, "one voice for the pin notices");
     }

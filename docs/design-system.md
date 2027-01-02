@@ -230,7 +230,7 @@ values. A2 is checked per class by `tests/visual/test_contrast_tokens.py`.
 ### 4.4 Implementation
 
 - **Compositor surfaces** (layers, titlebars): Hyprland blur as today, plus a grain pass in the plugin's shader: one
-  140 px noise texture, tiled in screen space, mixed at `mist.grainStrength`. Lot 1 measures it with P3 on the three
+  140 px noise texture, tiled in screen space, mixed at `mist.grainStrengthLight` and `mist.grainStrengthDark`. Lot 1 measures it with P3 on the three
   profiles; the budget is < 1 ms per frame at 2560 × 1600.
 - **Qt Quick surfaces**: `Material.qml` gains the grain as a `ShaderEffect` over the tint, the rim as a 1 px item.
 - **Profiles**: Full (3 blur passes) · Balanced (2) · Reduced (no blur, tint and grain kept).
@@ -356,11 +356,11 @@ generator checks they agree) and its `source` names the role.
 
 | Element | Shadow | Tokens |
 |---|---|---|
-| Active window | 0 24 60 at 28 % (dark 50 %) + 1 px edge at 12 % | `window.shadowActive*` |
-| Inactive window | 0 10 28 at 16 % (dark 35 %) + 1 px edge at 10 % | `window.shadowInactive*` |
+| Active window | 0 24 60 at 28 % (dark 50 %) + 1 px black edge at 12 % (dark 58 %) | `window.shadowActive*`, `window.edgeActiveOpacity*` |
+| Inactive window | 0 10 28 at 16 % (dark 35 %) + 1 px black edge at 10 % (dark 50 %) | `window.shadowInactive*`, `window.edgeInactiveOpacity*` |
 | Menu, popover | 0 18 44 at 24 % + Mist edge | `shadow.*` |
 | Alert, sheet | 0 30 80 at 32 % | `shadow.*` |
-| Dock tile | 0 2 6 at 24 %, inner rim 1 px | Dock component |
+| Dock tile | none: the icon as it is, no rim (owner decision of 2026-10-23, `docs/specs/ui.md`) | |
 | Notification | 0 12 32 at 20 % | `shadow.*` |
 
 The Hyprland shadow values move to these in lot 4; nothing is measured from macOS. Hyprland holds one shadow colour pair for
@@ -1297,7 +1297,7 @@ Review of lot 1 (2026-12-02), fixed in lot 1:
   icon theme, so D1a does not judge it; `scripts/dev/d1a-scan` lists such tokens in `EXEMPT`, each with its reason, and
   `tests/visual/test_contrast_tokens.py` pins that list.
 - Every text size follows Text Size, the new heading, headline, callout and clock sizes included; density never does.
-- `window.shadow*OpacityDark` and `window.shadow*EdgeOpacity` carry the dark opacities and the 1 px edge of section 7.
+- `window.shadow*OpacityDark` and `window.edge*Opacity*` carry the dark opacities and the 1 px edge of section 7.
 - `ui/tools/gen-tokens.py` refuses a `density` or `textScale` mark it would drop (a colour role, a group the plugin reads as
   constants); `scripts/dev/apply-design-tokens.py` writes a value that only changes type (1 → 1.0).
 
@@ -1723,7 +1723,8 @@ UI audit follow-up (2026-12-09, `docs/testing/ui-audit-2026-12-09.md`):
   that `lock.focusRingOpacity` is the login foot's white ring. 374 sources say "kept from the first layout": values with no Grassfield reason yet,
   written as such rather than given an invented one. Retired, read by nothing: `control.checkBoxSpacing`,
   `iconMode.previewTileWidth`, `previewTileHeight`, `previewGap`, `preview.glanceGlyphPitch`, `files.toolbarButtonSize`,
-  `files.previewWidth`, `files.previewIconSize`. Gaps written into the sources: the Store sidebar pill and Files' current
+  `files.previewWidth`, `files.previewIconSize`; since January 2027 (VQ-104) no token without a reader passes `just check`
+  (`tests/ci/token_use.py`). Gaps written into the sources: the Store sidebar pill and Files' current
   place are neutral where section 12.9 asks the accent; `dock.tintAlpha*` are read only by the icon-shader tests;
   `dock.indicatorSize` is carried but never drawn; `tiling.hoverDelay` is the menu's close delay.
 - Comments with Grassfield reasons (lot F, CLAUDE.md section 2): 1,201 comment, docstring, schema description and test
