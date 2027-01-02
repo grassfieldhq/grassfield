@@ -175,8 +175,8 @@ TEST_F(DropProgram, ABridgeEndsBeforeItsBounds) {
         ASSERT_LT(b.h, STILL.h) << gap;
         EXPECT_NE(at(pixels, b.x + (b.w / 2), b.y + (b.h / 2)), GREY) << gap;
         for (const double y : {b.y + 1, b.y + b.h - 2})
-            for (double x = b.x + 1; x < b.x + b.w - 1; ++x)
-                EXPECT_EQ(at(pixels, x, y), GREY) << gap << ": " << x - b.x << ", " << y - b.y;
+            for (int dx = 1; dx < b.w - 1; ++dx)
+                EXPECT_EQ(at(pixels, b.x + dx, y), GREY) << gap << ": " << dx << ", " << y - b.y;
     }
 }
 
