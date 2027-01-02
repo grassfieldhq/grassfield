@@ -491,7 +491,11 @@ Window {
             }
             onContentYChanged: if (thread.moving || threadBar.pressed)
                 thread.follows = thread.atYEnd
-            onContentHeightChanged: Qt.callLater(thread.follow)
+            // At once, or the newest message is cut for one frame when the height of a row changes (VQ-072); and once the rows are laid out.
+            onContentHeightChanged: {
+                thread.follow();
+                Qt.callLater(thread.follow);
+            }
             onHeightChanged: Qt.callLater(thread.follow)
 
             KeyFocus {

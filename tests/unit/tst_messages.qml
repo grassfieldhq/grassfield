@@ -347,6 +347,10 @@ TestCase {
         testCase.backend.messages.set([testCase.message("m40", {text: "message 40", mine: true, day: "Today"})]);
         const list = testCase.find("messages");
         waitForRendering(list);
+        // In each frame on the way, not only at the end: it was cut by the field for one.
+        let off = 0;
+        const look = () => off = Math.max(off, Math.abs(testCase.newestEnds(list) - list.height));
+        testCase.win.frameSwapped.connect(look);
         testCase.backend.messages.change(0, row(40));
         for (let i = 39; i > 0; i--) {
             testCase.backend.messages.append({row: row(i)});
@@ -355,6 +359,8 @@ TestCase {
         }
         waitForRendering(list);
         tryVerify(() => Math.abs(testCase.newestEnds(list) - list.height) <= 1, 1000, "the newest ends at " + testCase.newestEnds(list) + ", the list at " + list.height);
+        testCase.win.frameSwapped.disconnect(look);
+        verify(off <= 1, "in every frame it is whole (" + off + ")");
         list.scroll(-list.height);
         waitForRendering(list);
         const read = list.itemAt(list.width / 2, list.contentY + list.height / 2);
