@@ -204,11 +204,20 @@ assert_no_pam() { # <when>
   fi
 }
 
-# Types a probe word (letters only, never Return) and checks that foot did not receive it.
+# Whether a word reached foot. Each of its letters may be there several times: between a key's press and its release a slow compositor
+# lets the window's key repeat begin ("controol"), and a leak written so must not pass for none.
+reached() { # <word>
+  [[ $1 =~ ^[a-z0-9]+$ ]] || { echo "FATAL reached: refusing '$1'" >&2; exit 4; }
+  grep -qE "$(sed 's/./&+/g' <<<"$1")" "$typed" 2>/dev/null
+}
+
+# Types a probe word (letters only, never Return) and checks that foot did not receive it. RL_SETTLE_SECONDS (0.7): the time the word
+# has to get there, more on a computer without a graphics card.
+settle=${RL_SETTLE_SECONDS:-0.7}
 no_leak() { # <word> <step>
   type_letters 15 "$1"
-  sleep 0.7
-  if grep -q "$1" "$typed" 2>/dev/null; then fail "$2: typed text reached the foot window ($1)"; else pass "$2: nothing reached the foot window"; fi
+  sleep "$settle"
+  if reached "$1"; then fail "$2: typed text reached the foot window ($1)"; else pass "$2: nothing reached the foot window"; fi
 }
 
 # Only a record that still matches its process (scripts/dev/pidfile.sh): a stale PID may name an owner process. The lock's
@@ -248,8 +257,8 @@ step_setup() {
   "$root/scripts/dev/pointer.sh" output "$name" abs $((x - mx + w / 2)) $((y - my + h / 2)) sleep 200 click >/dev/null
   sleep 0.5
   type_letters 15 control
-  sleep 0.7
-  if grep -q control "$typed"; then pass "setup: typing reaches the foot window on $name while unlocked (control)"; else fail "setup: control text did not reach foot; leak checks are meaningless"; fi
+  for _ in $(seq 1 40); do reached control && break; sleep 0.25; done
+  if reached control; then pass "setup: typing reaches the foot window on $name while unlocked (control)"; else fail "setup: control text did not reach foot; leak checks are meaningless"; fi
 }
 
 step_nowatch() {
