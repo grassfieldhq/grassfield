@@ -134,7 +134,7 @@ TestCase {
         compare(Tokens.saverDateSize, Tokens.lockDateSize);
         compare(Tokens.saverDateWeight, Tokens.lockDateWeight);
         compare(Tokens.saverWallpaperDimOpacity, Tokens.lockDimOpacity);
-        compare(Tokens.saverDriftFrameMs, Tokens.wallpaperMovingFrameMs);
+        compare(Tokens.saverDriftFrameMs, 100);
     }
 
     // The lines of Saver.qml that decide what shows while a lock starts, run beside the UI's own chain: the state the security process

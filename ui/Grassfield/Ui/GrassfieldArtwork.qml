@@ -3,12 +3,14 @@ import QtQuick
 import QtQuick.Shapes
 import "Artwork.js" as ArtworkLogic
 import "GlassTint.js" as GlassTint
+import "Hills.js" as Hills
 
 // The Grassfield artworks (ADR-0040 step 2, ID-1), drawn procedurally from the `artwork.*` tokens: Grassfield (sky, sun,
 // layered hills) in four phases of the day and two sets, Meadow (grass blades close up), Field Rows (a field seen from
 // above) and Ridgeline (one quiet hill line), each in a light and a dark variant (Artwork.js). Crisp at any size; nothing is
-// decoded. Without parameters it draws the Grassfield evening of the dark set, the picture the lock and the screen saver keep
-// until ADR-0040 step 4a. Drawn by the desktop wallpaper, the Settings tiles and previews.
+// decoded, but for the Grassfield hills: since ADR-0131 they are pictures (GrassfieldHills.qml), and the drawing stands in for them
+// only where `pictured` is off or a file cannot be read. Without parameters it draws the Grassfield evening of the dark set, the picture
+// the login screen and the screen saver keep. Drawn by the desktop wallpaper, the lock screen, the Settings tiles and previews.
 Item {
     id: root
 
@@ -19,6 +21,12 @@ Item {
     property string artwork: "grassfield"
     // Grassfield: "<dawn|day|evening|night>.<light|dark>"; the others: "light" | "dark".
     property string variant: ArtworkLogic.DEFAULT_VARIANT
+    // The hills' pictures are read. Off: a host that is not on screen, or does not know yet that it shows them (the lock while its own
+    // picture loads), keeps them out of memory; the drawing costs next to nothing.
+    property bool pictured: true
+    // The hills are pictures here; false: everything is drawn.
+    readonly property bool asPicture: root.artPalette.artwork === "grassfield" && !hills.failed
+    readonly property bool drawn: !root.asPicture || !root.pictured
 
     // The resolved palette (Artwork.palette) and its flat colour map: the desktop reads `art.skyTop` and `art.skyMid` for the
     // menu bar tone and every colour for the glass backdrop's range.
@@ -28,14 +36,27 @@ Item {
     // The luminance grid (GlassTint.gridOf's form) of the Grassfield artwork on an output of outW x outH, from its geometry; null
     // for the other artworks.
     function luminanceGrid(cols: int, rows: int, outW: real, outH: real): var {
+        if (root.asPicture)
+            return Hills.grid(root.hour, cols, rows, outW, outH, root.moved);
         return ArtworkLogic.hillGrid(root.artPalette, cols, rows, outW, outH, c => GlassTint.luminance(GlassTint.channels(c)));
     }
+
+    // What the menu bar and the glass over the hills' pictures go by on an output of outW x outH (Hills.seenOn): {range, strip, low,
+    // high}, measured once as a photograph is; null for a drawing, whose colours are its palette's.
+    function seenOn(outW: real, outH: real, barHeight: real): var {
+        return root.asPicture ? Hills.seenOn(root.hour, outW, outH, barHeight, root.moved) : null;
+    }
+    readonly property string hour: root.artPalette.phase + "." + root.artPalette.set
+    // The clouds, the mist and the light are not where the still picture has them.
+    readonly property bool moved: root.movingOn && root.motionMs > 0
 
     // ---- the moving variant (ADR-0040 IQ-W3 A, step 9; the Grassfield artwork only) ----
     // `moving`: clouds drift across the sky and the sun's light changes slowly, drawn at `motionMs`. It advances only while
     // `playing` (the lock screen and the screen saver; the desktop draws it still, ADR-0040 step 9 as the integrator decided in
-    // the review of e067f26f), by wallpaper.movingFrameMs steps of a Timer, never every frame; paused, it holds where it is. Nothing of it enters the strip under the menu bar (the clouds stay
-    // between 0.1 and 0.34 of the height and above the hills), so the bar's tone and gate A2 stay those of the still picture.
+    // the review of e067f26f), by wallpaper.movingFrameMs steps of a Timer, never every frame; paused, it holds where it is. The pictures' clouds cross
+    // the whole sky, the mist flows and the near grass bends (shaders/hills.frag): `moved` widens what the bar and the glass are told.
+    // Nothing of the drawing's enters the strip under the menu bar (its clouds stay between 0.1 and 0.34 of the height and above the
+    // hills), so the bar's tone and gate A2 stay those of the still drawing.
     property bool moving: false
     property bool playing: false
     property real motionMs: 0
@@ -47,9 +68,22 @@ Item {
         onTriggered: root.motionMs += interval
     }
 
+    // The hills as pictures (ADR-0131).
+    GrassfieldHills {
+        id: hills
+        anchors.fill: parent
+        visible: !root.drawn
+        variant: root.hour
+        active: root.pictured && root.artPalette.artwork === "grassfield"
+        moving: root.moved || (root.movingOn && root.playing)
+        playing: root.playing
+        motionMs: root.motionMs
+    }
+
     // The sky (Field Rows: its base colour).
     Rectangle {
         anchors.fill: parent
+        visible: root.drawn
         gradient: Gradient {
             GradientStop {
                 position: root.artPalette.stops[0][0]
@@ -68,7 +102,7 @@ Item {
 
     // The night's stars (Grassfield at Night), seeded: the same sky on every output.
     Repeater {
-        model: root.artPalette.phase === "night" ? ArtworkLogic.stars(7, ArtworkLogic.starCount(root.width, root.height)) : []
+        model: root.drawn && root.artPalette.phase === "night" ? ArtworkLogic.stars(7, ArtworkLogic.starCount(root.width, root.height)) : []
 
         Rectangle {
             required property var modelData
@@ -91,7 +125,7 @@ Item {
         readonly property real cy: spec ? root.height * spec.y : 0
         readonly property real r: spec ? root.height * spec.r : 0
         anchors.fill: parent
-        visible: spec !== null
+        visible: root.drawn && spec !== null
         opacity: root.movingOn ? ArtworkLogic.lightAt(root.motionMs, Tokens.wallpaperMovingLightMs, Tokens.wallpaperMovingLightDepth) : 1
         preferredRendererType: Shape.CurveRenderer
 
@@ -134,18 +168,18 @@ Item {
     Item {
         id: cloudLayer
         readonly property real from: 0.1
-        visible: root.movingOn
+        visible: root.drawn && root.movingOn
         y: root.height * cloudLayer.from
         width: root.width
         height: root.height * 0.4
         // An artwork without clouds has no cloudAlpha (the integrator's review of 951a311f, gate Q2): 0 then, never undefined.
         opacity: root.movingOn ? root.artPalette.cloudAlpha : 0
-        layer.enabled: root.movingOn
+        layer.enabled: root.drawn && root.movingOn
         layer.smooth: true
         layer.textureSize: Qt.size(Math.max(1, Math.ceil(cloudLayer.width / 2)), Math.max(1, Math.ceil(cloudLayer.height / 2)))
 
         Repeater {
-            model: root.movingOn ? ArtworkLogic.clouds(5, 4) : []
+            model: root.drawn && root.movingOn ? ArtworkLogic.clouds(5, 4) : []
 
             Item {
                 id: cloud
@@ -184,7 +218,7 @@ Item {
 
     // Grassfield: layered hills, far to near; each is a smooth closed curve (Artwork.hillPath).
     Repeater {
-        model: root.artPalette.artwork === "grassfield" ? root.artPalette.hills : []
+        model: root.drawn && root.artPalette.artwork === "grassfield" ? root.artPalette.hills : []
 
         Shape {
             id: hill

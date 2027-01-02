@@ -14,6 +14,8 @@ Item {
     property alias moving: inner.moving
     property alias playing: inner.playing
     property alias motionMs: inner.motionMs
+    // The hills' pictures are read (GrassfieldArtwork.pictured).
+    property alias pictured: inner.pictured
     readonly property alias movingOn: inner.movingOn
     // Artwork palette (the desktop reads the tone's colours for the menu bar and every colour for the glass backdrop).
     readonly property alias art: inner.art
@@ -21,6 +23,10 @@ Item {
 
     function luminanceGrid(cols: int, rows: int, outW: real, outH: real): var {
         return inner.luminanceGrid(cols, rows, outW, outH);
+    }
+
+    function seenOn(outW: real, outH: real, barHeight: real): var {
+        return inner.seenOn(outW, outH, barHeight);
     }
 
     GrassfieldArtwork {
