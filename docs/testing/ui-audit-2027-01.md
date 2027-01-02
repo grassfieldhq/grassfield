@@ -20,10 +20,10 @@ impossible ; **P1** une tâche de tous les jours échoue ou trompe ; **P2** gên
 
 ## Résultat
 
-49 constats : 0 P0, 0 P1, 24 P2, 25 P3.
+50 constats : 0 P0, 0 P1, 25 P2, 25 P3.
 
 Sur les 233 cases du tableau qui s'appliquent, **90 % sont vérifiées** (210), et **76 % de celles-là étaient tenues**
-(160) avant correction. 24 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
+(159) avant correction. 24 ne le sont que par des tests : personne ne les a regardées. Aucune surface n'est déclarée finie : il y manque
 les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinateur.
 
 `S`, `T` : tenu, avec sa preuve. Un **numéro** : un écart, le constat VQ du même numéro. `?` : non vérifié. `·` : sans objet.
@@ -47,7 +47,7 @@ les étapes 3 et 4 du § 16.2, et la colonne Performance demande un vrai ordinat
 | Mots de passe | **013** | S T | **003** | · | **001** | S T | T | T | S T | S T | ? | · | · | · |
 | Messages, Téléphone, Agenda | **013** | S T | S T | · | **001** | S T | T | T | S T | ? | ? | · | · | ? |
 | Store | **013** | S T | S T | · | S T | S T | T | T | S T | ? | ? | · | · | · |
-| Fenêtres : titre, capsule, ombre, bord | S T | S T | S T | · | S T | S T | S T | T | S T | **032, 042** | ? | · | S T | · |
+| Fenêtres : titre, capsule, ombre, bord, dispositions | S T | S T | S T | · | **050** | S T | S T | T | S T | **032, 042** | ? | · | S T | · |
 | Démarrage, connexion, verrou, mots de passe demandés | **044** | **045** | **049** | **034** | S T | **003** | **043** | S T | **029** | S T | ? | S | · | · |
 | Portail : fichiers, impression, choix d'une app, autorisations | S T | S T | S T | S T | S T | S T | T | S T | **040** | S T | ? | · | S T | · |
 | Apps GTK, Qt, Chromium, Firefox | S | S | **041** | · | S | · | · | S | · | **032, 042** | · | · | S T | · |
@@ -124,6 +124,12 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Plateaux | repos, survol, couverts par une fenêtre | B | `plateaus` |
 | Sélecteur d'apps | repos, sélection, une seule app | B | aucune |
 | Mise en Place, et l'enregistrer | repos, vide, erreur | A | aucune |
+| Éditeur de dispositions | repos, désactivé | B | aucune |
+| Bande de dispositions, pendant un glisser | repos, zone visée | A (dessin seul) | aucune |
+| Onglet de fenêtres réunies | repos, choix d'une disposition | A (dessin seul) | aucune |
+| Miniature vivante | repos, survol | B | aucune |
+| Choisir une partie d'une fenêtre | zone | aucun | aucune |
+| Marques du pointeur (clic, le retrouver) | visible | A (dessin seul) | aucune |
 | Écran de veille | image | A | aucune |
 | Curseurs | flèche, main, texte, attente, redimensionner | B (flèche, main, texte) | aucune |
 
@@ -137,6 +143,10 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Bannière | repos, survol, actions, réponse, pile | A B | `notificationcenter` |
 | Volume, luminosité, clavier | niveau, muet | A B | `osd-inputsource` |
 | Capture : la barre | repos, sélection, zone, compte à rebours | A | `capture-suite` |
+| Capture : la vignette | repos | B | `capture-suite` |
+| Capture : dessiner sur l'écran | repos, désactivé | A | `capture-suite` |
+| Capture : l'écran figé | zone, loupe | aucun | `capture-suite` |
+| Éclair du bord de l'écran (alerte) | visible | A (dessin seul) | aucune |
 | Emoji et caractères | repos, recherche, sélection, vide | A (sans la liste) | aucune |
 
 **Dialogues du shell**
@@ -167,6 +177,8 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Demande de mot de passe (système) | repos, frappe, vérification, faux, détails | A B | aucune |
 | Demande de mot de passe (trousseau, Git, SSH) | repos, frappe, nouveau mot de passe, faux | A B | aucune |
 | Écran de sortie | attente | A | aucune |
+| Mode sans échec | repos | A | aucune |
+| Assombrir avant la veille | visible | aucun | aucune |
 
 **Portail et apps tierces**
 
@@ -176,6 +188,7 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | Imprimer | repos, sans imprimante | A | aucune |
 | Choisir une app | repos, sélection, vide | A | aucune |
 | Autorisation (caméra, position, fond, capture) | repos, focus, bouton par défaut | A | aucune |
+| Clé d'accès : la question | repos, plusieurs comptes | A | aucune |
 | Une app GTK 4 | repos, sombre | B | aucune |
 | Une app GTK 3 | repos, sombre | B | aucune |
 | Une app Qt | repos, sombre | B | aucune |
@@ -243,6 +256,7 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | VQ-032 | P2 | **Une app trop haute pour l'écran a sa barre de titre sous la barre des menus** (1366 × 768) : on ne peut plus ni la déplacer ni la fermer à la souris. Une app GTK 4 dit sa hauteur minimale après son ouverture ; Hyprland l'agrandit autour de son milieu (FR56). | `compositor/src/Tiling.cpp`, `ClientChrome.cpp`, `core/TopClamp.*` | L'extension tient le haut de la fenêtre sous la barre quand la hauteur minimale grandit. | S M | Corrigé (`096d555a`) |
 | VQ-036 | P2 | **Le même mot change de français selon le chemin.** Ouvertes depuis la barre, les Statistiques système disent « CPU » ; ouvertes depuis le menu « … » d'un petit écran, « Processeur », coupé en « Proce… ». Un texte relu pendant le clic d'un contrôle partagé prend la traduction d'un autre fichier : 32 textes du shell peuvent ainsi changer (« En charge » → « Charge », « Dégagé » → « Transparent »). | `ui/i18n/translationloader.h` ; 47 fichiers de `shell/` | Ces textes nomment leur fichier ; `just check-i18n` refuse le prochain qui ne le fait pas. | S C | Corrigé (`792404b1`) |
 | VQ-042 | P2 | **Barre de titre hors d'atteinte, l'autre cas.** À 1366 × 768, une app GTK 3 qui demande 733 px de haut (place libre : 671) s'ouvre avec sa barre de titre sous la barre de menus. Ni poignée, ni fermeture. | `compositor/src/ClientChrome.cpp` (`onLeastHeight`), `config/hypr/grassfield/placement.lua` (`fit`) | La place libre est donnée, puis Hyprland rend à la fenêtre sa hauteur minimale autour de son milieu. Le plugin la retient aussi dans ce cas. | C | Corrigé (`deeaee9a`) |
+| VQ-050 | P2 | **Petits dessins de disposition : l'espace entre les zones disparaît.** Dans l'onglet d'un groupe, à l'échelle 1, « Deux colonnes » est un bloc plein et « Trois colonnes » n'en montre que deux. À droite, les blocs débordent sur le contour. | `ui/Grassfield/Ui/TileGlyph.qml` | Chaque zone commence et finit sur un pixel entier. L'espace fait au moins un pixel. | S C T | À corriger |
 
 ### Shell
 
@@ -303,11 +317,11 @@ qui la prend ; « aucune » : pas encore. Les mouvements sont plus bas, les comp
 | VQ-043 | P2 | **Écran d'arrêt et de démarrage : l'arc d'attente ne s'affiche jamais.** On voit la marque seule, immobile, pendant toute l'attente (depuis Omarchy 4.6, surtout à l'arrêt et au redémarrage : son écran de départ est le sien). Plymouth prend les images `throbber-` pour l'animation de fin quand le thème n'en a pas d'autre, et ne montre alors rien pendant l'attente. | `packaging/plymouth/grassfield.plymouth` | Le thème dit qu'il n'a pas d'animation de fin. L'arc tourne, et la fin n'attend plus un tour complet. | S C | Corrigé (`10f0e800`) |
 | VQ-044 | P3 | **Mot de passe : les points se touchent.** Dans tous les champs (connexion, verrouillage, demandes, Réglages), un pixel les sépare et le curseur colle au dernier. Au démarrage, aucun écart, et le premier point bute contre l'arrondi du champ. | `ui/Grassfield/Ui/PasswordField.qml`, `ui/Grassfield/Ui/Field.qml`, `packaging/plymouth/build.sh`, `ui/tokens/tokens.json` | Un écart commun entre les points (`control.passwordDotGap`), repris par le thème de démarrage. | S C | Corrigé (`064abb2b`) |
 | VQ-045 | P2 | **Connexion : texte à franges orange et bleues.** La session et l'écran de verrouillage dessinent leur texte en gris (ADR-0003). L'écran de connexion n'a pas reçu ce réglage : ses lettres et ses points ont des bords colorés. | `packaging/greetd/greeter` | L'écran de connexion reçoit le même réglage que la session. | S M C | Corrigé (`a91b22e2`) |
-| VQ-049 | P2 | **Question d'une clé d'accès : toujours sombre.** La fenêtre qui demande « Se connecter avec votre clé d'accès ? » ne lit aucun réglage : sombre sur un bureau clair, sans l'accent choisi, ni Augmenter le contraste, ni Réduire les animations, ni la taille du texte. | `apps/passkeys/window/main.cpp`, `apps/passkeys/qml/PasskeyAlert.qml` | Elle lit les réglages comme les autres fenêtres, avec le même code. | S C | À corriger |
+| VQ-049 | P2 | **Question d'une clé d'accès : toujours sombre.** La fenêtre qui demande « Se connecter avec votre clé d'accès ? » ne lit aucun réglage : sombre sur un bureau clair, sans l'accent choisi, ni Augmenter le contraste, ni Réduire les animations, ni la taille du texte. | `apps/passkeys/window/main.cpp`, `apps/passkeys/qml/PasskeyAlert.qml` | Elle lit les réglages comme les autres fenêtres, avec le même code. | S C | Corrigé (`6b32c012`) |
 
 ### Captures
 
-Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, et 026 à 049. Les autres constats ont
+Avant et après, recadrées, dans `docs/testing/shots/ui-audit-2027-01/` : VQ-001, 004, 006, 007, 008, 014, 022, et 026 à 050. Les autres constats ont
 un test qui échouait avant la correction.
 
 ### Regardé, et laissé tel quel
@@ -398,6 +412,8 @@ Aucun banc ne peut le montrer. Il faut un vrai ordinateur, ou une autre personne
 - **La luminosité**, la batterie, la musique en cours : la machine virtuelle n'a ni écran réglable, ni batterie, ni lecteur. Vus sur le banc A, ouverts à vide.
 - **Le thème d'arrêt sur un vrai ordinateur** : vu dans la machine virtuelle, pas dans une image de démarrage.
 - **La relecture R12** : VQ-002, 003, 027, 029, 034, 043, 044, 045 et 049 touchent le verrou, la connexion ou un mot de passe. Personne d'autre ne les a relus.
+- **Trois surfaces** qu'aucun banc n'ouvre : l'écran figé d'une capture, le cadre qui choisit une partie d'une fenêtre, l'assombrissement avant la veille.
+- **Quatre surfaces** dessinées seules, pas à leur place : la bande de dispositions, l'onglet de fenêtres réunies, les marques du pointeur, l'éclair du bord.
 - Les scénarios imbriqués écrits ou étendus ici (`top_clamp.sh`, cas H ; `window_edge.sh`) et les couches `nested` et `visual` : pas lancés.
 - `check-secrets` et clang-tidy : pas lancés.
 
@@ -414,7 +430,7 @@ Aucun banc ne peut le montrer. Il faut un vrai ordinateur, ou une autre personne
 
 ## Où on en est
 
-**Tout ce que les deux bancs peuvent montrer a été regardé, et les 49 constats sont corrigés.** Il reste ce qui demande le portable, un téléphone ou une
+**Tout ce que les deux bancs peuvent montrer a été regardé, et les 50 constats sont corrigés.** Il reste ce qui demande le portable, un téléphone ou une
 autre personne. Par partie du mandat :
 
 | Partie | Fait | Manque |
@@ -427,7 +443,7 @@ autre personne. Par partie du mandat :
 | 6. Session et autres | arrêt, connexion, verrou, mots de passe, portail, mise à jour, GTK, Qt, Chromium, Firefox | rien |
 | 7. Mouvement | au ralenti, image par image, et sous Réduire les animations | la cadence ; les mouvements de l'extension |
 | 8. Entre les surfaces | le tableau des apps, les sources publiques | le coût, sur une vraie machine |
-| 9. Corriger | 49 constats sur 49 | rien |
+| 9. Corriger | 50 constats sur 50 | rien |
 | 10. Clore | ce document, § 16.3, la liste du propriétaire | la relecture R12, les captures approuvées |
 
 La pull request reste en brouillon.
