@@ -4,7 +4,7 @@
 
   land.webp    the land through the lens and the film, without its mist; its alpha is its coverage of the sky
   sky.webp     the sky without clouds (the sun, the moon and the stars in it)
-  clouds.webp  the clouds, SPAN times wider than the picture, from its top to the horizon
+  clouds.webp  the clouds, LAP times wider than the picture, from its top to the horizon; its right edge continues at its left
   mist.webp    the colour the mist has in each direction (small)
   depth.png    red and green: the distance, log2(metres) / 14 in 16 bits; blue: what is left of the light in a cloud's shadow
 """
@@ -18,6 +18,20 @@ from PIL import Image
 import clouds
 import develop as D
 from scene_light import DARK, look_for
+
+
+OVERLAP = 0.18
+LAP = clouds.SPAN * (1 - OVERLAP)
+
+
+def ring(plate):
+    """The band of clouds closed on itself: its last OVERLAP melts into its first. Colours are premultiplied, so the sum is light."""
+    w = plate.shape[1]
+    v = round(w * OVERLAP)
+    out = plate[:, :w - v].copy()
+    t = D.smooth(0, 1, (np.arange(v) + 0.5) / v)[None, :, None].astype(np.float32)
+    out[:, :v] = plate[:, :v] * t + plate[:, w - v:] * (1 - t)
+    return out
 
 
 def still(path, plate, phase, appearance, out, time=0.0):
@@ -58,12 +72,21 @@ def export(path, plate, phase, folder, width):
     rows = int(h * 0.70)
     at = np.linspace(0, rows - 1, plate.shape[0])
     row = lambda a: np.stack([np.interp(at, np.arange(rows), a[:rows].mean(1)[:, i]) for i in range(3)], -1)[:, None]
+    plate = ring(plate)
     lit_c, sky_c, through, far = (plate[..., i:i + 1] for i in range(4))
     c = lit_c * np.array(look["cloud_sun"]) + sky_c * np.array(look["cloud_sky"])
-    alpha = np.clip((1 - through - 0.035) / 0.965, 0, 1)          # the last breath of a cloud is no cloud: it would draw a ring
     hazed = 1 - np.exp(-far * np.array([0.80, 1.0, 1.25]) * look["cloud_haze"])
-    c = c / np.maximum(1 - through, 2e-2) * (1 - hazed) + row(p["clear"]) * hazed
-    put("clouds.webp", D.expose(c, row(gain), row(veil), look), alpha, (2304, round(2304 / clouds.SPAN / 16 * 9 * 0.70)), 86)
+    behind, g, f = row(p["clear"]), row(gain), row(veil)
+    c = c * (1 - hazed) + behind * hazed * (1 - through)
+    # What the film shows with the cloud and without it, as light; then the colour and the cover that lead from the one to the other.
+    # A thin veil the sun shines through covers more than it hides: its cover is what its brightness needs.
+    light = lambda a: D.expose(a, g, f, look) ** 2.2
+    seen, bare_sky = light(c + behind * through), light(behind)
+    need = ((seen - bare_sky) / np.maximum(1 - bare_sky, 0.02)).max(-1, keepdims=True)
+    alpha = np.clip(np.maximum(1 - through, need), 0, 1)
+    alpha = np.where(alpha < 0.008, 0, alpha)
+    c = np.clip((seen - bare_sky * (1 - alpha)) / np.maximum(alpha, 0.008), 0, 1) ** (1 / 2.2)
+    put("clouds.webp", c, alpha, (2432, round(2432 / LAP / 16 * 9 * 0.70)), 88)
 
     y = np.where(z < 50000, place[..., 1], 12000.0)
     y = np.where(share[..., 0] < 0.5, y[iy, ix], y)

@@ -49,6 +49,8 @@ Ways looked at for the Grassfield hills:
 - **Gate D1b.** A realistic landscape is also what other systems show by default. The picture has to read as the Grassfields (rounded grass hills, gallery forests, mist in the valleys), and the recognition test is run with it.
 - **No new feature before the 1.0 (Q-163).** This replaces a drawing that exists; whether it goes in before or after the 1.0 is the owner's to say, and is written in the cahier § 13 then.
 
-## Not verified
+## Verified, and not
 
-Nothing of this ran in a Grassfield session. The shader ran in a browser (WebGL 2), not in Qt Quick; its cost on a real graphics processor is not measured.
+- Verified on 2027-01-02: the shader, with Qt's own header in place of the browser's, goes through `qsb --qt6` and draws in a `ShaderEffect` (Qt Quick 6.12.1, OpenGL drawn by the processor); the
+  picture is the one the browser shows (WebGL 2).
+- Not verified: nothing of this ran in a Grassfield session or under Quickshell. The shader's cost on a real graphics processor is not measured, and neither are P1, P3 and the battery.
