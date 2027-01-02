@@ -863,7 +863,7 @@ Scope {
         }
 
         // Dev hook (dev only, else "refused"): display power-off delay on the lock screen, 0..600 s (0 = never), for
-        // tests/security/lock_privacy.sh `display-off`. Takes effect at the next lock.
+        // tests/security/lock_privacy.sh `display-off`. Takes effect at once, on the lock screen too.
         function devDisplayOff(seconds: int): string {
             if (!root.devHooks || seconds < 0 || seconds > 600)
                 return RunMode.REFUSED;
