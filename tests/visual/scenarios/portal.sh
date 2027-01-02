@@ -29,24 +29,24 @@ button() { # button NAME: the sheet's own button is there
 }
 
 asked FileChooser.OpenFile "Open" "{'current_folder': $folder}"
-VS_MUST=20 vs_must "the files to open" button Open
+VS_MUST=${VS_MUST:-20} vs_must "the files to open" button Open
 vs_capture portal-open
 asked FileChooser.SaveFile "Save" "{'current_folder': $folder, 'current_name': <'Report.pdf'>}"
-VS_MUST=20 vs_must "the file to save" button Save
+VS_MUST=${VS_MUST:-20} vs_must "the file to save" button Save
 vs_capture portal-save
 asked AppChooser.ChooseApplication "['org.grassfield.Files', 'org.grassfield.Preview', 'org.grassfield.Terminal']" "{'filename': <'table.csv'>, 'content_type': <'text/csv'>}"
-VS_MUST=20 vs_must "the apps" button Open
+VS_MUST=${VS_MUST:-20} vs_must "the apps" button Open
 vs_capture portal-apps
 asked Access.AccessDialog "Use the camera?" "Writer wants to use the camera." "You can change this in Settings." "{}"
-VS_MUST=20 vs_must "the authorization" button Allow
+VS_MUST=${VS_MUST:-20} vs_must "the authorization" button Allow
 vs_capture portal-access
 asked Print.PreparePrint "Report" "{'n-copies': <'1'>}" "$paper" "{'modal': <true>}"
-VS_MUST=20 vs_must "the sheet to print" button Cancel
+VS_MUST=${VS_MUST:-20} vs_must "the sheet to print" button Cancel
 vs_capture portal-print
 vs_kill_clients
 # The question of a passkey, as grassfield-passkeys gives it (apps/passkeys/src/consent.cpp).
 vs_spawn sh -c 'printf "%s" "$1" | "$2"' sh '{"kind":"use","site":"example.com","accounts":["ada@example.com","work@example.com"]}' "$VS_DEV/build/grassfield-passkeys-window"
 passkey() { a11y_find "$(vs_window_pid org.grassfield.Passkeys)" button "$(vs_name 'Sign In')" --wait 0; }
-VS_MUST=20 vs_must "the question of a passkey" passkey
+VS_MUST=${VS_MUST:-20} vs_must "the question of a passkey" passkey
 vs_capture passkey
 vs_kill_clients

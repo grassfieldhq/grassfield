@@ -46,7 +46,7 @@ class Scenarios(unittest.TestCase):
         for path in SCENARIOS:
             looked = False
             for line in code(path):
-                looked = looked or re.match(r" *(VS_MUST=\d+ )?(vs_must|vs_point) ", line) is not None
+                looked = looked or re.match(r" *(VS_MUST=\S+ )?(vs_must|vs_point) ", line) is not None
                 if re.search(r"\bvs_capture ", line):
                     with self.subTest(scenario=os.path.basename(path), line=line):
                         self.assertTrue(looked, "nothing says that the state is there: vs_must")

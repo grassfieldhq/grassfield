@@ -37,7 +37,7 @@ LIST
 # With an app there: what is said of it, its window's menu, the apps to stop and the question before, a set to save, and the choice of a
 # place, which comes when the pointer rests on the zoom button.
 vs_spawn "$VS_DEV/build/grassfield-files" "$VS_FILES"
-VS_MUST=20 vs_must "Files" vs_window_pid org.grassfield.Files
+VS_MUST=${VS_MUST:-20} vs_must "Files" vs_window_pid org.grassfield.Files
 files=$(vs_window_pid org.grassfield.Files)
 vs_ipc menubar open app "$VS_OUTPUT"
 about=$(vs_name 'About %1')

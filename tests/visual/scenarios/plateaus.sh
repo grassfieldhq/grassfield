@@ -21,7 +21,7 @@ vs_wait_clients 3
 vs_ipc stages enable true
 # The shell pushes the flag, maps the plateaus and sends op:on: "ready <output>=2" is two groups on tiers.
 staged() { [[ $(vs_ipc stages status) =~ ^ready\ (.*,)?"$VS_OUTPUT"=2(,|$) ]]; }
-VS_MUST=20 vs_must "two groups on their tiers" staged
+VS_MUST=${VS_MUST:-20} vs_must "two groups on their tiers" staged
 VS_SETTLE=2 vs_capture plateaus
 vs_ipc menubar open controlcenter "$VS_OUTPUT"
 vs_must "Quick Settings" vs_popup_is controlcenter

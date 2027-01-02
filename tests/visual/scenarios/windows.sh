@@ -13,7 +13,7 @@ while IFS='|' read -r name class role text program; do
   vs_spawn env GF_TEST_BUS=1 GF_TEST_BUS_DIR="$VS_DEV" "$VS_DEV/build/${command[0]}" "${command[@]:1}"
   vs_wait_clients 1
   there() { a11y_find "$(vs_window_pid "$class")" "$role" "$(vs_name "$text")" --wait 0; }
-  VS_MUST=20 vs_must "$name" there
+  VS_MUST=${VS_MUST:-20} vs_must "$name" there
   VS_SETTLE=2 vs_capture "window-$name"
   vs_kill_clients
 done <<LIST
