@@ -17,7 +17,7 @@ while IFS='|' read -r kind _ section expected needs; do
   heading=${expected#*\"}
   # A page that is asked for shows in the window that is there.
   vs_spawn "$VS_DEV/build/grassfield-settings" "--section=$section"
-  if VS_MUST=20 vs_must "the page $section" page "$(vs_name "${heading%\"*}")"; then
+  if VS_MUST=${VS_MUST:-20} vs_must "the page $section" page "$(vs_name "${heading%\"*}")"; then
     vs_capture "settings-$section"
   elif [[ -n ${needs// /} ]]; then
     echo "settings-pages: $section needs$needs"
