@@ -82,7 +82,7 @@ Until 28 December three captures showed another state than their name at every s
 scenarios clicked at places read on a capture of October. Since then, at every scale:
 
 - **A control is reached by its name** (`vs_point PID ROLE NAME`, `tests/visual/a11y-lib.sh`): its place comes from the accessibility
-  tree and its window's from the compositor. `vs_name` gives the name in the language of the run, from the catalogue. What the shell
+  tree and its window's from the compositor; it has the time of `vs_must` to be there, and the scenario says what it did not find. `vs_name` gives the name in the language of the run, from the catalogue. What the shell
   tells itself (`dock centre`, `capsuleState`) is read from it.
 - **The state is waited for** (`vs_must WHAT COMMAND…`, 10 s): the pane's heading, the popup open on GF-REF, the menu's row, the
   windows in the Overview, the plugin that draws the title bar. When it does not come the scenario ends without the capture, and

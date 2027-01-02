@@ -115,8 +115,9 @@ class Helpers(unittest.TestCase):
         self.run_lib(find + "vs_point 77 button Back click")
         with open(os.path.join(self.dir.name, "ipc.log"), encoding="utf-8") as log:
             self.assertEqual(log.read(), "pointer abs 390 270 sleep 300 click\n")
-        gone = self.run_lib("a11y_find() { return 1; }; vs_point 77 button Back click")
-        self.assertEqual((gone.returncode, gone.stderr), (1, ""))
+        # It has the time of vs_must to be there, and the scenario says what it did not find.
+        gone = self.run_lib("a11y_find() { echo \"$*\" >&2; return 1; }; VS_MUST=40; vs_point 77 button Back click")
+        self.assertEqual((gone.returncode, gone.stderr), (1, "77 button Back --wait 40\nvisual: not found: button Back\n"))
 
     def test_the_lock_is_readable_when_it_is_read(self):
         # The security process outlives a restart of the shell: a scenario that finds the lock's field needs one that was started readable.
