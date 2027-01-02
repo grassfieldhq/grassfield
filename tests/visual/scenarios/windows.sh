@@ -15,6 +15,9 @@ while IFS='|' read -r name class role text program; do
   vs_wait_clients 1
   there() { a11y_find "$(vs_window_pid "$class")" "$role" "$(vs_name "$text")" --wait 0; }
   VS_MUST=${VS_MUST:-20} vs_must "$name" there
+  # The Store reads its lists first, and says so once that lasts.
+  loaded() { sleep 1; ! a11y_find "$(vs_window_pid "$class")" '.*' "$(vs_name 'Loading apps…')" --wait 0; }
+  VS_MUST=${VS_MUST:-60} vs_must "$name, loaded" loaded
   VS_SETTLE=2 vs_capture "window-$name"
   vs_kill_clients
 done <<LIST
