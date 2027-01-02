@@ -118,6 +118,7 @@ inline constexpr Appearance kDark{0xF8F5F0, 0xA3B0A7, 0xDFDDD7, 0xFFFFFF, 0xFFFF
 // An accent and its text colour in each appearance, and the horizon line's colour with it (Accent.js accentLine); what it selects with
 // (color.selectionDark in the dark appearance).
 struct Accent {
+    bool dark;
     uint32_t accent;
     uint32_t text;
     uint32_t line;
@@ -125,24 +126,24 @@ struct Accent {
 };
 
 inline constexpr Accent kAccents[] = {
-    {0x27723F, 0xFFFFFF, 0x27723F, 0x27723F}, // multicolor, light
-    {0x52AE71, 0x06240F, 0x8FCB9B, 0x2F804B}, // multicolor, dark
-    {0x1F5FCC, 0xFFFFFF, 0x1F5FCC, 0x1F5FCC}, // blue, light
-    {0x709FFD, 0x06182E, 0x709FFD, 0x2A6CDF}, // blue, dark
-    {0x7A3FC4, 0xFFFFFF, 0x7A3FC4, 0x7A3FC4}, // purple, light
-    {0xB48CF2, 0x1E0A3A, 0xB48CF2, 0x8B57CB}, // purple, dark
-    {0xC2306F, 0xFFFFFF, 0xC2306F, 0xC2306F}, // pink, light
-    {0xF479A7, 0x3A0820, 0xF479A7, 0xCD3375}, // pink, dark
-    {0xC0302A, 0xFFFFFF, 0xC0302A, 0xC0302A}, // red, light
-    {0xF2766E, 0x3A0804, 0xF2766E, 0xCA3C2D}, // red, dark
-    {0x964D08, 0xFFFFFF, 0x964D08, 0x964D08}, // orange, light
-    {0xFEA242, 0x331800, 0xFEA242, 0xB05A09}, // orange, dark
-    {0xDCAE16, 0x241C00, 0x816500, 0xDCAE16}, // yellow, light
-    {0xF2D14B, 0x2B2300, 0xF2D14B, 0xDCAE16}, // yellow, dark
-    {0x77B335, 0x10240A, 0x467427, 0x77B335}, // green, light
-    {0x8BD34E, 0x10240A, 0x8BD34E, 0x77B335}, // green, dark
-    {0x5C616B, 0xFFFFFF, 0x5C616B, 0x5C616B}, // graphite, light
-    {0xA0A4AE, 0x121316, 0xA0A4AE, 0x6C717D}, // graphite, dark
+    {false, 0x27723F, 0xFFFFFF, 0x27723F, 0x27723F}, // multicolor, light
+    {true, 0x52AE71, 0x06240F, 0x8FCB9B, 0x2F804B}, // multicolor, dark
+    {false, 0x1F5FCC, 0xFFFFFF, 0x1F5FCC, 0x1F5FCC}, // blue, light
+    {true, 0x709FFD, 0x06182E, 0x709FFD, 0x2A6CDF}, // blue, dark
+    {false, 0x7A3FC4, 0xFFFFFF, 0x7A3FC4, 0x7A3FC4}, // purple, light
+    {true, 0xB48CF2, 0x1E0A3A, 0xB48CF2, 0x8B57CB}, // purple, dark
+    {false, 0xC2306F, 0xFFFFFF, 0xC2306F, 0xC2306F}, // pink, light
+    {true, 0xF479A7, 0x3A0820, 0xF479A7, 0xCD3375}, // pink, dark
+    {false, 0xC0302A, 0xFFFFFF, 0xC0302A, 0xC0302A}, // red, light
+    {true, 0xF2766E, 0x3A0804, 0xF2766E, 0xCA3C2D}, // red, dark
+    {false, 0x964D08, 0xFFFFFF, 0x964D08, 0x964D08}, // orange, light
+    {true, 0xFEA242, 0x331800, 0xFEA242, 0xB05A09}, // orange, dark
+    {false, 0xDCAE16, 0x241C00, 0x816500, 0xDCAE16}, // yellow, light
+    {true, 0xF2D14B, 0x2B2300, 0xF2D14B, 0xDCAE16}, // yellow, dark
+    {false, 0x77B335, 0x10240A, 0x467427, 0x77B335}, // green, light
+    {true, 0x8BD34E, 0x10240A, 0x8BD34E, 0x77B335}, // green, dark
+    {false, 0x5C616B, 0xFFFFFF, 0x5C616B, 0x5C616B}, // graphite, light
+    {true, 0xA0A4AE, 0x121316, 0xA0A4AE, 0x6C717D}, // graphite, dark
 };
 
 // The symbols (Grassfield Glyphs, ADR-0122) in their box of kMarkGrid: a command (0 move, 1 line, 2 curve, 3 close) and its points.

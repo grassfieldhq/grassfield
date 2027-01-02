@@ -1,19 +1,28 @@
 // The controls of the Qt widget style (ADR-0129) in an ordinary Qt Widgets application, for tests/integration/qt_controls.sh: every page is a window
 // that grabs itself to DIR/PAGE.png and DIR/PAGE.ppm, and says where each named control is, in the window's own pixels (the scale is the picture's).
 //   qt-controls DIR [--rtl] [--french] [--inactive] [--stay] [PAGE...]
-// Lines: STYLE <name>, PAGE <page> <scale>, AT <page> <name> <x> <y> <w> <h>, HINT <page> <name> <w> <h>, DONE. With --stay the windows stay, and lines
-// on the standard input are actions: "grab NAME" does it all again for pages named PAGE-NAME and says GRABBED NAME, "tab CONTROL" and "click CONTROL"
-// give a control the focus as the key and the mouse do, "quit" ends.
+// Lines: STYLE <name>, PAGE <page> <scale>, AT <page> <name> <x> <y> <w> <h> (a row of a tree is NAME:ROW), HINT <page> <name> <w> <h>,
+// PART <page> <name> <x> <y> <w> <h> (the knob of a slider or the thumb of a scroll bar, where it answers the pointer), WRAP <page> <name> <row>
+// <height its lines need> <height they have>, DONE. With --stay the windows stay, and lines on the standard input are actions: "grab NAME" does it
+// all again for pages named PAGE-NAME and says GRABBED NAME; "screen NAME" takes what is on the screen, with nothing painted for it, as the page
+// screen-NAME, and says the same; "tab CONTROL" and "click CONTROL" give a control the focus as the key and the mouse do; "key KEYS", "press KEY" and
+// "release KEY" are keys as the window system sends them; "quit" ends.
+// The page "accents" is made of the lines of the file QT_CONTROLS_PALETTES names (NAME and five colours: window, text, selection, its text, accent).
 #include <QtCore/QFile>
 #include <QtCore/QSocketNotifier>
 #include <QtCore/QTimer>
 #include <QtGui/QFocusEvent>
 #include <QtGui/QPainter>
+#include <QtGui/QScreen>
 #include <QtGui/QStandardItemModel>
+#include <QtGui/QTextLayout>
+#include <QtTest/QTest>
 #include <QtWidgets/QtWidgets>
 
 #include <cstdio>
-#include <iostream>
+
+#include <fcntl.h>
+#include <unistd.h>
 
 namespace {
 
@@ -232,6 +241,34 @@ void ranges()
     column->addLayout(row);
 }
 
+// Nine accents in two appearances, as a KDE colour scheme gives them: the accent is the colour of the selection.
+void accents()
+{
+    QFile file(qEnvironmentVariable("QT_CONTROLS_PALETTES"));
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+    QWidget *w = page("accents", QStringLiteral("Accents"));
+    auto *column = new QVBoxLayout(w);
+    while (!file.atEnd()) {
+        const QStringList words = QString::fromUtf8(file.readLine()).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+        if (words.size() < 6)
+            break;
+        const auto colour = [&](int i) { return QColor(words.at(i).trimmed()); };
+        QPalette p;
+        for (const auto &[role, i] : {std::pair(QPalette::Window, 1), std::pair(QPalette::Base, 1), std::pair(QPalette::WindowText, 2), std::pair(QPalette::Text, 2),
+                                      std::pair(QPalette::ButtonText, 2), std::pair(QPalette::Highlight, 3), std::pair(QPalette::HighlightedText, 4), std::pair(QPalette::Accent, 5)})
+            p.setColor(role, colour(i));
+        auto *bar = new QProgressBar;
+        bar->setObjectName(words.at(0));
+        bar->setPalette(p);
+        bar->setAutoFillBackground(true);
+        bar->setTextVisible(false);
+        bar->setValue(50);
+        bar->setFixedSize(200, 16);
+        column->addWidget(bar);
+    }
+}
+
 void views()
 {
     QWidget *w = page("views", QStringLiteral("Views"));
@@ -275,6 +312,101 @@ void views()
     table->setCurrentCell(1, 1);
     table->setFixedHeight(120);
     grid->addWidget(table, 1, 1);
+}
+
+// Names that end on each side of where a row does, in rows as high as the view says their lines need.
+void rows()
+{
+    QWidget *w = page("rows", QStringLiteral("Rows"));
+    auto *row = new QHBoxLayout(w);
+    QStringList names;
+    for (int i = 1; i <= 30; ++i)
+        names << QStringLiteral("Lorem ipsum dolor ") + QString(i, QLatin1Char('i'));
+    auto *list = named(new QListWidget, "wrapped-list");
+    list->setWordWrap(true);
+    list->setFixedSize(190, 1040);
+    list->addItems(names);
+    row->addWidget(list);
+    auto *table = named(new QTableWidget(int(names.size()), 1), "wrapped-table");
+    for (int i = 0; i < names.size(); ++i)
+        table->setItem(i, 0, new QTableWidgetItem(names.at(i)));
+    table->setFixedSize(260, 1040);
+    table->setColumnWidth(0, 180);
+    table->resizeRowsToContents();
+    row->addWidget(table);
+}
+
+// A control an application paints itself, and shows the keyboard on as Qt's documentation says.
+class OwnButton : public QAbstractButton {
+public:
+    explicit OwnButton(const char *name)
+    {
+        setObjectName(QLatin1String(name));
+        setText(QLatin1String(name));
+    }
+    QSize sizeHint() const override { return {110, 28}; }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.drawText(rect(), int(Qt::AlignCenter), text());
+        if (hasFocus()) {
+            QStyleOptionFocusRect o;
+            o.initFrom(this);
+            o.rect = rect();
+            style()->drawPrimitive(QStyle::PE_FrameFocusRect, &o, &p, this);
+        }
+    }
+};
+
+// Where the ring is not the one of a control Qt knows in an ordinary window: a control of the application's, one in a panel that closes by itself, and
+// the current row of a tree whose columns show it together.
+void keys()
+{
+    QWidget *w = page("keys", QStringLiteral("Keys"));
+    auto *column = new QVBoxLayout(w);
+    column->setContentsMargins(20, 20, 20, 20);
+    column->setSpacing(16);
+    auto *opener = named(new QPushButton(tr("Open", "Ouvrir")), "opener");
+    column->addWidget(opener, 0, Qt::AlignLeft);
+    column->addWidget(new OwnButton("own"), 0, Qt::AlignLeft);
+    auto *tree = named(new QTreeWidget, "columns");
+    tree->setHeaderLabels({tr("Name", "Nom"), tr("Size", "Taille")});
+    tree->setRootIsDecorated(false);
+    tree->setAllColumnsShowFocus(true);
+    tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
+    for (const char *name : {"a", "b", "c", "d"})
+        new QTreeWidgetItem(tree, {QLatin1String(name), QStringLiteral("1")});
+    tree->setCurrentItem(tree->topLevelItem(0));
+    tree->setFixedSize(300, 160);
+    column->addWidget(tree);
+
+    auto *panel = named(new QWidget(w, Qt::Popup), "panel");
+    auto *inside = new QVBoxLayout(panel);
+    inside->setContentsMargins(20, 20, 20, 20);
+    inside->setSpacing(16);
+    inside->addWidget(named(new QPushButton(tr("Apply", "Appliquer")), "panel-push"), 0, Qt::AlignLeft);
+    inside->addWidget(named(new QCheckBox(tr("All", "Tout")), "panel-check"), 0, Qt::AlignLeft);
+    auto *combo = named(new QComboBox, "panel-combo");
+    combo->addItems({tr("Small", "Petit"), tr("Large", "Grand")});
+    inside->addWidget(combo, 0, Qt::AlignLeft);
+    inside->addWidget(new OwnButton("panel-own"), 0, Qt::AlignLeft);
+    windows.append(panel);
+    QObject::connect(opener, &QPushButton::clicked, panel, [=] {
+        panel->move(w->mapToGlobal(QPoint(20, 60)));
+        panel->show();
+        panel->setFocus(Qt::PopupFocusReason);
+    });
+}
+
+// A field with less room beside it than the ring takes, as at the edge of a KDE settings window.
+void edge()
+{
+    QWidget *w = page("edge", QStringLiteral("Edge"));
+    auto *edit = named(new QLineEdit(w), "edit-edge");
+    edit->setGeometry(3, 3, 150, 22);
+    w->setFixedSize(200, 60);
 }
 
 void groups()
@@ -326,11 +458,11 @@ void mainWindow()
     w->setWindowTitle(QStringLiteral("Window"));
     windows.append(w);
     w->menuBar()->setNativeMenuBar(false);
-    QMenu *file = w->menuBar()->addMenu(tr("&File", "&Fichier"));
+    QMenu *file = named(w->menuBar()->addMenu(tr("&File", "&Fichier")), "file");
     w->menuBar()->addMenu(tr("&Edit", "&Édition"))->addAction(tr("Undo", "Annuler"));
     w->menuBar()->addMenu(tr("&View", "&Affichage"))->addAction(tr("Zoom", "Zoom"));
     named(w->menuBar(), "menubar");
-    file->addAction(tr("Open…", "Ouvrir…"))->setShortcut(QKeySequence::Open);
+    file->addAction(tr("&Open…", "&Ouvrir…"))->setShortcut(QKeySequence::Open);
     auto *bar = named(w->addToolBar(QStringLiteral("Main")), "toolbar");
     for (const QStyle::StandardPixmap symbol : {QStyle::SP_ArrowBack, QStyle::SP_ArrowForward, QStyle::SP_BrowserReload})
         bar->addAction(w->style()->standardIcon(symbol), QStringLiteral("x"));
@@ -385,12 +517,69 @@ void say(const char *page, const QWidget *root, const QWidget *w)
     std::printf("AT %s %s %d %d %d %d\n", page, qPrintable(w->objectName()), at.x(), at.y(), w->width(), w->height());
 }
 
+bool isPopup(const QWidget *w)
+{
+    return w->windowType() == Qt::Popup;
+}
+
+struct Slider : QSlider {
+    using QSlider::initStyleOption;
+};
+struct ScrollBar : QScrollBar {
+    using QScrollBar::initStyleOption;
+};
+
+// What only the style or the view knows about a control.
+void sayInside(const char *page, const QWidget *root, QWidget *w)
+{
+    const QByteArray name = w->objectName().toUtf8();
+    const auto part = [&](const auto *control, QStyle::ComplexControl complex, QStyle::SubControl handle) {
+        QStyleOptionSlider o;
+        control->initStyleOption(&o);
+        const QRect r = w->style()->subControlRect(complex, &o, handle, w);
+        std::printf("PART %s %s %d %d %d %d\n", page, name.constData(), r.x(), r.y(), r.width(), r.height());
+    };
+    if (qobject_cast<QSlider *>(w) != nullptr)
+        part(static_cast<Slider *>(w), QStyle::CC_Slider, QStyle::SC_SliderHandle);
+    else if (qobject_cast<QScrollBar *>(w) != nullptr)
+        part(static_cast<ScrollBar *>(w), QStyle::CC_ScrollBar, QStyle::SC_ScrollBarSlider);
+    else if (const auto *tree = qobject_cast<QTreeWidget *>(w); tree != nullptr && name == "columns") {
+        for (int i = 0; i < tree->topLevelItemCount(); ++i) {
+            const QRect r = tree->visualItemRect(tree->topLevelItem(i));
+            const QPoint at = tree->viewport()->mapTo(root, r.topLeft());
+            std::printf("AT %s columns:%d %d %d %d %d\n", page, i, at.x(), at.y(), r.width(), r.height());
+        }
+    } else if (auto *view = qobject_cast<QAbstractItemView *>(w); view != nullptr && name.startsWith("wrapped")) {
+        for (int i = 0; i < view->model()->rowCount(); ++i) {
+            const QModelIndex index = view->model()->index(i, 0);
+            QStyleOptionViewItem o;
+            o.initFrom(view);
+            o.rect = view->visualRect(index);
+            o.rect.setWidth(qMin(o.rect.width(), view->viewport()->width()));
+            o.features = QStyleOptionViewItem::HasDisplay | QStyleOptionViewItem::WrapText;
+            o.text = index.data().toString();
+            o.font = view->font();
+            const QRect room = view->style()->subElementRect(QStyle::SE_ItemViewItemText, &o, view);
+            const int margin = view->style()->pixelMetric(QStyle::PM_FocusFrameHMargin, &o, view) + 1;
+            QTextLayout lines(o.text, o.font);
+            lines.beginLayout();
+            qreal height = 0;
+            for (QTextLine line = lines.createLine(); line.isValid(); line = lines.createLine()) {
+                line.setLineWidth(room.width() - 2 * margin);
+                height += line.height();
+            }
+            lines.endLayout();
+            std::printf("WRAP %s %s %d %g %d\n", page, name.constData(), i, height, room.height());
+        }
+    }
+}
+
 // Each window is the active one for its picture, without a window manager to ask.
 void activate(QWidget *w)
 {
     QT_WARNING_PUSH
     QT_WARNING_DISABLE_DEPRECATED
-    if (qobject_cast<QMenu *>(w) == nullptr)
+    if (!isPopup(w))
         QApplication::setActiveWindow(inactive ? nullptr : w);
     QT_WARNING_POP
 }
@@ -398,6 +587,8 @@ void activate(QWidget *w)
 void grabWindows(const QString &suffix)
 {
     for (QWidget *w : std::as_const(windows)) {
+        if (!w->isVisible())
+            continue;
         activate(w);
         // Above a colour that is in no theme, so that what a window leaves clear is seen.
         const QPixmap shot = w->grab();
@@ -411,15 +602,72 @@ void grabWindows(const QString &suffix)
         std::printf("PAGE %s %g\n", name.constData(), shot.devicePixelRatio());
         say(name.constData(), w, w);
         const QList<QWidget *> inside = w->findChildren<QWidget *>();
-        for (const QWidget *c : inside) {
-            if (!c->objectName().isEmpty() && !c->objectName().startsWith(QLatin1String("qt_")) && c->isVisibleTo(w)) {
+        for (QWidget *c : inside) {
+            if (!c->objectName().isEmpty() && !c->objectName().startsWith(QLatin1String("qt_")) && c->isVisibleTo(w) && c->window() == w) {
                 say(name.constData(), w, c);
+                sayInside(name.constData(), w, c);
                 const QSize hint = c->sizeHint();
                 std::printf("HINT %s %s %d %d\n", name.constData(), qPrintable(c->objectName()), hint.width(), hint.height());
             }
         }
     }
     std::fflush(stdout);
+}
+
+// What is on the screen now: a control that was not painted again is as it was.
+void grabScreen(const QString &suffix)
+{
+    const QPixmap shot = QGuiApplication::primaryScreen()->grabWindow(0);
+    const QByteArray name = "screen-" + suffix.toUtf8();
+    for (const char *kind : {".png", ".ppm"})
+        shot.save(outDir + QLatin1Char('/') + QString::fromUtf8(name) + QLatin1String(kind));
+    std::printf("PAGE %s %g\n", name.constData(), shot.devicePixelRatio());
+    const QList<QWidget *> all = QApplication::allWidgets();
+    for (const QWidget *w : all) {
+        if (!w->isVisible() || w->objectName().isEmpty() || w->objectName().startsWith(QLatin1String("qt_")))
+            continue;
+        const QPoint at = w->mapToGlobal(QPoint());
+        std::printf("AT %s %s %d %d %d %d\n", name.constData(), qPrintable(w->objectName()), at.x(), at.y(), w->width(), w->height());
+    }
+}
+
+// A key as the window system sends it: to the window, and from there to the menu or the control that has the keyboard.
+void key(const QString &action, const QString &name)
+{
+    QWindow *window = windows.first()->windowHandle();
+    const bool alt = name == QLatin1String("Alt");
+    const QKeyCombination keys = alt ? QKeyCombination(Qt::Key_Alt) : QKeySequence(name)[0];
+    if (action != QLatin1String("release"))
+        QTest::sendKeyEvent(QTest::Press, window, keys.key(), QString(), keys.keyboardModifiers());
+    // (Released as the key alone: another that is held stays so.)
+    if (action != QLatin1String("press"))
+        QTest::sendKeyEvent(QTest::Release, window, keys.key(), QString(), Qt::NoModifier);
+}
+
+void act(const QString &words)
+{
+    for (const auto &[action, reason] : {std::pair{"tab ", Qt::TabFocusReason}, std::pair{"click ", Qt::MouseFocusReason}}) {
+        if (!words.startsWith(QLatin1String(action)))
+            continue;
+        const QString name = words.mid(words.indexOf(QLatin1Char(' ')) + 1);
+        for (QWidget *w : std::as_const(windows)) {
+            if (auto *control = w->findChild<QWidget *>(name)) {
+                activate(w);
+                control->setFocus(reason);
+            }
+        }
+    }
+    const QString action = words.section(QLatin1Char(' '), 0, 0), name = words.section(QLatin1Char(' '), 1);
+    if (action == QLatin1String("key") || action == QLatin1String("press") || action == QLatin1String("release"))
+        key(action, name);
+    if (action == QLatin1String("grab") || action == QLatin1String("screen")) {
+        if (action == QLatin1String("grab"))
+            grabWindows(QLatin1Char('-') + name);
+        else
+            grabScreen(name);
+        std::printf("GRABBED %s\n", qPrintable(name));
+        std::fflush(stdout);
+    }
 }
 
 } // namespace
@@ -446,6 +694,14 @@ int main(int argc, char **argv)
         ranges();
     if (on("views"))
         views();
+    if (on("rows"))
+        rows();
+    if (on("edge"))
+        edge();
+    if (on("accents"))
+        accents();
+    if (on("keys"))
+        keys();
     if (on("groups"))
         groups();
     if (on("window"))
@@ -459,7 +715,7 @@ int main(int argc, char **argv)
         if (qobject_cast<QMenu *>(w) != nullptr) {
             w->setAttribute(Qt::WA_DontShowOnScreen);
             static_cast<QMenu *>(w)->popup(QPoint(0, 0));
-        } else {
+        } else if (!isPopup(w)) {
             w->show();
         }
     }
@@ -470,31 +726,33 @@ int main(int argc, char **argv)
         if (!stay)
             app.quit();
     });
+    // A line at a time, each after what the one before did, as keys come: a wake-up may bring several, or come while a key is being handled.
+    QByteArray pending;
+    bool busy = false;
+    QTimer next;
+    next.setSingleShot(true);
+    QObject::connect(&next, &QTimer::timeout, &app, [&] {
+        const qsizetype end = pending.indexOf('\n');
+        if (busy || end < 0)
+            return;
+        const QString line = QString::fromUtf8(pending.left(end));
+        pending.remove(0, end + 1);
+        if (line == QLatin1String("quit"))
+            return app.quit();
+        busy = true;
+        act(line);
+        busy = false;
+        next.start(20);
+    });
     QSocketNotifier input(fileno(stdin), QSocketNotifier::Read);
     if (stay) {
+        fcntl(fileno(stdin), F_SETFL, O_NONBLOCK);
         QObject::connect(&input, &QSocketNotifier::activated, &app, [&] {
-            std::string line;
-            if (!std::getline(std::cin, line) || line == "quit") {
-                app.quit();
-                return;
-            }
-            const QString words = QString::fromStdString(line);
-            for (const auto &[action, reason] : {std::pair{"tab ", Qt::TabFocusReason}, std::pair{"click ", Qt::MouseFocusReason}}) {
-                if (!words.startsWith(QLatin1String(action)))
-                    continue;
-                const QString name = words.mid(words.indexOf(QLatin1Char(' ')) + 1);
-                for (QWidget *w : std::as_const(windows)) {
-                    if (auto *control = w->findChild<QWidget *>(name)) {
-                        activate(w);
-                        control->setFocus(reason);
-                    }
-                }
-            }
-            if (words.startsWith(QLatin1String("grab "))) {
-                grabWindows(QLatin1Char('-') + words.mid(5));
-                std::printf("GRABBED %s\n", qPrintable(words.mid(5)));
-                std::fflush(stdout);
-            }
+            char bytes[256];
+            for (ssize_t got = read(fileno(stdin), bytes, sizeof bytes); got > 0; got = read(fileno(stdin), bytes, sizeof bytes))
+                pending.append(bytes, got);
+            if (!next.isActive())
+                next.start(0);
         });
     } else {
         input.setEnabled(false);

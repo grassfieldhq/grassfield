@@ -32,10 +32,13 @@ double of(const tokens::Level &level, bool contrast)
     return contrast ? level.contrast : level.normal;
 }
 
-// Our accent of this colour, or nullptr: an application's or another session's. KDE's colour schemes have no accent apart from the selection.
-const tokens::Accent *known(const QColor &accent)
+// Our accent of this colour in an appearance, or nullptr: an application's or another session's. KDE's colour schemes have no accent apart from the
+// selection, and one of the dark appearance may be an accent of the light one (yellow's, green's).
+const tokens::Accent *known(const QColor &accent, bool dark)
 {
     for (const tokens::Accent &a : tokens::kAccents) {
+        if (a.dark != dark)
+            continue;
         if (colour(a.accent).rgb() == accent.rgb() || colour(a.selection).rgb() == accent.rgb())
             return &a;
     }
@@ -78,7 +81,7 @@ Inks make(const QPalette &p, bool contrast)
     k.selectionText = p.color(QPalette::Active, QPalette::HighlightedText);
     k.inactiveSelection = p.color(QPalette::Inactive, QPalette::Highlight);
     k.accent = p.color(QPalette::Active, QPalette::Accent);
-    if (const tokens::Accent *one = known(k.accent)) {
+    if (const tokens::Accent *one = known(k.accent, k.dark)) {
         k.accent = colour(one->accent);
         k.accentText = colour(one->text);
         k.line = colour(one->line);

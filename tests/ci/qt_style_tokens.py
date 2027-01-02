@@ -9,6 +9,8 @@
   * every size, radius and opacity the generator hands the style is used by it;
   * A2: on the window's, a group's and a sidebar's ground, in both appearances, with every accent, the texts hold 4.5:1 on the fills they are written on
     and the glyphs 3:1;
+  * a KDE application has the colour of the selection for an accent: by it, as by the accent's own, each accent is found again in its appearance, with its
+    line at 3:1 on the three grounds;
   * the style's key, the platform theme that asks for it, the kdeglobals of the session and the package agree."""
 import importlib.util
 import json
@@ -131,6 +133,21 @@ for dark in (False, True):
         worst = min(pairs, key=lambda pair: contrast(pair[1], pair[2]))
         low = [f"{name} {contrast(a, b):.2f}" for name, a, b in pairs if contrast(a, b) < least]
         check(not low, f"A2, {'dark' if dark else 'light'}: {what}, {len(pairs)} pairs at {least}:1 [{'; '.join(low[:4]) or f'the least: {worst[0]}, {contrast(worst[1], worst[2]):.2f}'}]")
+
+# Inks.cpp known(): the first row of the table whose accent or selection is the palette's, of the rows it looks at.
+rows = [(dark == "dark", *(int(n, 16) for n in numbers.split(", "))) for numbers, dark in
+        re.findall(r"^    \{(?:(?:true|false), )?(0x\w{6}(?:, 0x\w{6}){3})\}, // \w+, (light|dark)$", header, flags=re.M)]
+own = re.search(r"\bif \(a\.dark != dark\)\s*continue;", sources["Inks.cpp"]) is not None
+for dark in (False, True):
+    low = []
+    for name in gen.accent_names(tokens):
+        p = gen.palette(tokens, name, dark)
+        for what, asked in (("selection", p["selection"]), ("accent", p["accent"])):
+            found = next((f"#{row[3]:06X}" for row in rows if (not own or row[0] == dark) and int(asked[1:], 16) in (row[1], row[4])), None)
+            grounds = [value(tokens["color"]["dark" if dark else "light"][g]) for g in ("windowBackground", "groupFill", "sidebarFill")]
+            if found is None or found.lower() != p["accentLine"].lower() or min(contrast(found, g) for g in grounds) < 3:
+                low.append(f"{name} by its {what}: {found}, not {p['accentLine']}")
+    check(len(rows) == 2 * len(gen.accent_names(tokens)) and not low, f"{'dark' if dark else 'light'}: each accent is found by its colour and by its selection's [{'; '.join(low)}]")
 
 # --- the names --------------------------------------------------------------------------------------------------------------------
 keys = json.loads((STYLE / "grassfield-style.json").read_text())["Keys"]

@@ -554,6 +554,7 @@ def generate_qt_style(data):
         "// An accent and its text colour in each appearance, and the horizon line's colour with it (Accent.js accentLine); what it selects with",
         "// (color.selectionDark in the dark appearance).",
         "struct Accent {",
+        "    bool dark;",
         "    uint32_t accent;",
         "    uint32_t text;",
         "    uint32_t line;",
@@ -570,7 +571,7 @@ def generate_qt_style(data):
                 accent, text = color[group][name], color[group][name + "Text"]
                 line = color["accentInkLight"].get(name, accent) if appearance == "light" else accent
             selection = accent if appearance == "light" else color["selectionDark"][name]
-            out.append(f"    {{{hex6(accent)}, {hex6(text)}, {hex6(line)}, {hex6(selection)}}}, // {name}, {appearance}")
+            out.append(f"    {{{'true' if appearance == 'dark' else 'false'}, {hex6(accent)}, {hex6(text)}, {hex6(line)}, {hex6(selection)}}}, // {name}, {appearance}")
     out += [
         "};",
         "",

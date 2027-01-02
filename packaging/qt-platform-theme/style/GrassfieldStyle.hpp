@@ -73,7 +73,7 @@ private:
     void followWait(QObject *bar) const;
     // Menus.cpp
     void drawMenuItem(const QStyleOptionMenuItem *o, QPainter *p, const QWidget *w) const;
-    void drawMenuBarItem(const QStyleOptionMenuItem *o, QPainter *p) const;
+    void drawMenuBarItem(const QStyleOptionMenuItem *o, QPainter *p, const QWidget *w) const;
     void drawMenuPanel(const QStyleOption *o, QPainter *p, const QWidget *w) const;
     QSize menuItemSize(const QStyleOptionMenuItem *o, const QSize &size, const QWidget *w) const;
     // Tabs.cpp
@@ -87,15 +87,19 @@ private:
     void drawGroupTitle(const QStyleOptionComplex *o, QPainter *p, const QWidget *w) const;
     void showShortcuts(QWidget *window, bool shown);
     void drawDivider(const QStyleOption *o, QPainter *p, bool upright) const;
-    void drawFocusRect(const QStyleOption *o, QPainter *p, const QWidget *w) const;
     // FocusRing.cpp: the ring round the control that has the keyboard.
     struct Shape {
         QRect rect;
         qreal radius = 0;
     };
     Shape focusShape(const QWidget *w) const;
+    Shape ringShape(const QFocusFrame *frame) const;
     void focusIn(QWidget *w, Qt::FocusReason reason);
     void focusOut(Qt::FocusReason reason);
+    void leave();   // no control shows the keyboard
+    void unframe(); // no ring round a control
+    bool showsInside(const QWidget *w) const;
+    void drawFocusRect(const QStyleOption *o, QPainter *p, const QWidget *w) const;
     QRegion focusMask(const QWidget *frame) const;
     void drawFocusFrame(const QStyleOption *o, QPainter *p, const QWidget *w) const;
 
@@ -108,16 +112,19 @@ private:
     mutable QBasicTimer m_waitTimer;
     mutable QElapsedTimer m_waitClock;
     QPointer<QFocusFrame> m_ring;
-    QPointer<QWidget> m_ringBefore; // what wore the ring when its window or a menu took the keyboard
+    QPointer<QWidget> m_keyboardAt; // the control that shows the keyboard, with that ring or inside itself
+    QPointer<QWidget> m_ringBefore; // what it was when its window lost the keyboard, or a menu or a panel took it
     QList<QMetaObject::Connection> m_ringMoves;
     bool m_altHeld = false;
 };
 
 // What others keep round their text whatever the style: QLineEdit at both sides (qlineedit_p.h, horizontalMargin), a tool tip on its four
-// (qtooltip.cpp), and a KDE QML spin box above and under it, beside the pixel it counts itself (qqc2-desktop-style, SpinBox.qml).
+// (qtooltip.cpp), and a KDE QML spin box above and under it, beside the pixel it counts itself (qqc2-desktop-style, SpinBox.qml). And the frame for which
+// the list of pages of KDE's settings windows is made wide enough: wider, it scrolls from side to side (kpageview_p.cpp, updateWidth).
 inline constexpr int kLineEditMargin = 2;
 inline constexpr int kTipMargin = 1;
 inline constexpr int kQmlFieldPadding = 5;
+inline constexpr int kPageListFrame = 2;
 
 // The option of a control that is drawn dimmed: as if it were enabled, its colours the palette's own.
 template <typename Option> Option undimmed(const Option &option)

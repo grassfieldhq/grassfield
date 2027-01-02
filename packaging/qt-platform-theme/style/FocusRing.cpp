@@ -3,6 +3,7 @@
 #include "GrassfieldStyle.hpp"
 #include "Places.hpp"
 
+#include <QtCore/QItemSelectionModel>
 #include <QtGui/QFocusEvent>
 #include <QtWidgets/QAbstractButton>
 #include <QtWidgets/QAbstractItemView>
@@ -59,14 +60,12 @@ QStyleOptionSlider optionOf(const QAbstractSlider *slider)
     return o;
 }
 
-// The band the ring is in: the frame's window is no larger, so what is under the control's middle is not painted again with it.
-QRegion band(const QRect &shape, qreal radius)
+// The band the ring is in, all round a frame: its window is no larger, so what is under the control's middle is not painted again with it.
+QRegion band(const QRect &frame, const QRect &shape, qreal radius)
 {
-    const int room = ringRoom();
     const int clear = int(std::ceil(radius - (radius + tokens::focusGap) / std::sqrt(2.0))) + 1;
     const QRect inside = shape.adjusted(clear, clear, -clear, -clear);
-    const QRegion outside(shape.adjusted(-room, -room, room, room));
-    return inside.isValid() ? outside - QRegion(inside) : outside;
+    return inside.isValid() ? QRegion(frame) - QRegion(inside) : QRegion(frame);
 }
 
 } // namespace
@@ -120,32 +119,56 @@ GrassfieldStyle::Shape GrassfieldStyle::focusShape(const QWidget *w) const
     return {};
 }
 
+// The same in the place of the ring's own widget. On a side where what holds the control ends before the ring would (a field at the edge of a window), it is
+// taken smaller, so that the ring is whole and nearer to the control.
+GrassfieldStyle::Shape GrassfieldStyle::ringShape(const QFocusFrame *frame) const
+{
+    Shape shape = focusShape(frame->widget());
+    shape.rect.translate(ringRoom(), ringRoom());
+    if (const QWidget *holder = frame->parentWidget()) {
+        const qreal scale = frame->devicePixelRatio();
+        const int out = int(std::ceil((qRound(tokens::focusOutline * scale) + qRound(tokens::focusGap * scale)) / scale));
+        const QRect all = holder->rect().translated(-frame->pos()), r = shape.rect;
+        const auto in = [out](int beside) { return beside < 0 ? 0 : qMax(0, out - beside); }; // (not a control that is scrolled half out)
+        shape.rect.adjust(in(r.left() - all.left()), in(r.top() - all.top()), -in(all.right() - r.right()), -in(all.bottom() - r.bottom()));
+    }
+    return shape;
+}
+
 void GrassfieldStyle::focusIn(QWidget *w, Qt::FocusReason reason)
 {
-    if (inPopup(w))
-        return; // the list of a combo box, a menu: the control they belong to keeps its ring
+    const bool popup = inPopup(w);
     const bool back = reason == Qt::ActiveWindowFocusReason || reason == Qt::PopupFocusReason || reason == Qt::MenuBarFocusReason;
-    const bool shown = w != nullptr && (isText(w) || byKeyboard(reason) || (back && m_ringBefore == w));
-    m_ringBefore = nullptr;
-    const Shape shape = shown ? focusShape(w) : Shape{};
-    if (shape.rect.isEmpty()) {
+    const bool shown = w != nullptr && (isText(w) || byKeyboard(reason) || (back && (m_ringBefore == w || m_keyboardAt == w)));
+    if (popup && !shown) {
+        // The list of a combo box, a menu: the control they belong to keeps its ring. Another control of the same panel loses it.
+        if (!m_keyboardAt.isNull() && m_keyboardAt->window() == w->window())
+            leave();
+        return;
+    }
+    // What opened a panel has its ring again when the panel closes.
+    if (!popup)
+        m_ringBefore = nullptr;
+    if (!shown) {
         focusOut(Qt::NoFocusReason);
+        return;
+    }
+    m_keyboardAt = w;
+    const Shape shape = focusShape(w);
+    if (shape.rect.isEmpty()) {
+        unframe();
         return;
     }
     if (m_ring.isNull())
         m_ring = new QFocusFrame(w);
-    for (const QMetaObject::Connection &c : std::as_const(m_ringMoves))
-        disconnect(c);
-    m_ringMoves.clear();
+    unframe();
     m_ring->setPalette(w->palette());
     m_ring->setWidget(w);
     // What moves inside a control whose own place does not change: the knob of a slider, the pill of the tabs.
     const auto follow = [this] {
         if (m_ring.isNull() || m_ring->widget() == nullptr)
             return;
-        const Shape s = focusShape(m_ring->widget());
-        const int room = ringRoom();
-        m_ring->setMask(band(s.rect.translated(room, room), s.radius));
+        m_ring->setMask(focusMask(m_ring));
         m_ring->update();
     };
     follow();
@@ -159,20 +182,60 @@ void GrassfieldStyle::focusIn(QWidget *w, Qt::FocusReason reason)
 
 void GrassfieldStyle::focusOut(Qt::FocusReason reason)
 {
-    QWidget *ringed = m_ring.isNull() ? nullptr : m_ring->widget();
-    // Its own menu or its list has the keyboard, or gives it back. Qt names the next one before it says that this one lost it.
+    // Its own menu, its list or its panel has the keyboard, or gives it back. Qt names the next one before it says that this one lost it.
     QWidget *next = QApplication::focusWidget();
-    if (reason == Qt::PopupFocusReason || inPopup(next) || (next != nullptr && next == ringed)) {
-        m_ringBefore = ringed;
+    if (reason == Qt::PopupFocusReason || inPopup(next) || (next != nullptr && next == m_keyboardAt)) {
+        if (!inPopup(m_keyboardAt))
+            m_ringBefore = m_keyboardAt;
         return;
     }
     if (reason == Qt::ActiveWindowFocusReason || reason == Qt::MenuBarFocusReason)
-        m_ringBefore = ringed;
+        m_ringBefore = m_keyboardAt;
+    leave();
+}
+
+void GrassfieldStyle::leave()
+{
+    m_keyboardAt = nullptr;
+    unframe();
+}
+
+void GrassfieldStyle::unframe()
+{
     for (const QMetaObject::Connection &c : std::as_const(m_ringMoves))
         disconnect(c);
     m_ringMoves.clear();
     if (!m_ring.isNull())
         m_ring->setWidget(nullptr);
+}
+
+// What Qt, or an application, asks the style to draw where the keyboard is. A control that has the ring round it has no other; one that Qt does not
+// know (a button the application paints itself) has it inside, when the keyboard brought it the focus; and a view, whose own ring says that it has the
+// keyboard, has it on the current row, unless that row is the only one chosen, which says it already.
+void GrassfieldStyle::drawFocusRect(const QStyleOption *o, QPainter *p, const QWidget *given) const
+{
+    // (QTreeView draws it round a whole row with no widget.)
+    const QWidget *w = given != nullptr ? given : qobject_cast<const QWidget *>(o->styleObject);
+    const auto *view = qobject_cast<const QAbstractItemView *>(w);
+    if (w == nullptr ? !keyboardHere(o) : view != nullptr ? !w->window()->testAttribute(Qt::WA_KeyboardFocusChange) : !showsInside(w))
+        return;
+    const auto *focus = qstyleoption_cast<const QStyleOptionFocusRect *>(o);
+    const Inks k = inksOf(o);
+    const bool onPlate = focus != nullptr && focus->backgroundColor.rgb() == k.selection.rgb();
+    if (const QItemSelectionModel *chosen = view != nullptr ? view->selectionModel() : nullptr; chosen != nullptr && chosen->isSelected(view->currentIndex())) {
+        const QItemSelection all = chosen->selection();
+        if (all.size() == 1 && all.first().height() == 1)
+            return;
+    }
+    const Brush brush(p);
+    innerRing(p, Grid(p).sides(o->rect), view != nullptr ? tokens::radiusRow : tokens::radiusControl, onPlate ? k.selectionText : k.ring);
+}
+
+// Whether the keyboard is on a control, or in it, with no ring round it.
+bool GrassfieldStyle::showsInside(const QWidget *w) const
+{
+    const bool here = !m_keyboardAt.isNull() && (m_keyboardAt == w || w->isAncestorOf(m_keyboardAt));
+    return here && (m_ring.isNull() || m_ring->widget() == nullptr) && focusShape(w).rect.isEmpty();
 }
 
 void GrassfieldStyle::drawFocusFrame(const QStyleOption *o, QPainter *p, const QWidget *w) const
@@ -185,9 +248,8 @@ void GrassfieldStyle::drawFocusFrame(const QStyleOption *o, QPainter *p, const Q
         innerRing(p, Grid(p).sides(o->rect), tokens::radiusControl, inksOf(o).ring);
         return;
     }
-    const Shape shape = focusShape(control);
-    const int room = ringRoom();
-    ring(p, Grid(p).sides(shape.rect.translated(room, room)), shape.radius, inksOf(control->window()->palette()).ring);
+    const Shape shape = ringShape(frame);
+    ring(p, Grid(p).sides(shape.rect), shape.radius, inksOf(control->window()->palette()).ring);
 }
 
 bool GrassfieldStyle::event(QEvent *event)
@@ -204,9 +266,8 @@ QRegion GrassfieldStyle::focusMask(const QWidget *frame) const
     const auto *ring = qobject_cast<const QFocusFrame *>(frame);
     if (ring == nullptr || ring->widget() == nullptr)
         return {};
-    const Shape shape = focusShape(ring->widget());
-    const int room = ringRoom();
-    return band(shape.rect.translated(room, room), shape.radius);
+    const Shape shape = ringShape(ring);
+    return band(ring->rect(), shape.rect, shape.radius);
 }
 
 } // namespace grassfield::qtstyle

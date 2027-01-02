@@ -1431,8 +1431,10 @@ apply to every app.
 - AP6c Qt Widgets and KDE apps of the session draw their controls in the shapes of Grassfield.Ui (ADR-0129, owner decision Q-196), by a Qt
   style with the key `grassfield` (`packaging/qt-platform-theme/style/`, over Qt's Fusion; its values are written from the tokens in
   `QtStyleTokens.hpp`): buttons, check boxes, radio buttons, fields, sliders, dials, progress bars and scroll bars, tabs, menus and menu bars, lists, trees and their
-  headers, group boxes, tool and status bars, tool tips; the focus ring 3 px outside the control, for the keyboard only (R-8.3). The
-  colours are those of the palette the app gives each control, so AP6, AP6a and a colour of the app's own hold; appearance, accent, Increase Contrast, Reduce
+  headers, group boxes, tool and status bars, tool tips; the focus ring 3 px outside the control, for the keyboard only (R-8.3), in a panel
+  that closes by itself as in a window, and nearer to the control where the window ends before it. A control the app paints itself has the ring inside, and a list or a tree also on its current row
+  when that row is not the only one chosen. The access letters are underlined while Alt is held, in the window that has the keyboard and its
+  open menus. The colours are those of the palette the app gives each control, so AP6, AP6a and a colour of the app's own hold; appearance, accent, Increase Contrast, Reduce
   Motion (Qt 6.12) and Text Size are followed live. The platform theme names the style to Qt, with Fusion behind it; KDE apps, which ask
   KDE, read its name in `/usr/share/grassfield/xdg-config/kdeglobals` (`[KDE] widgetStyle=grassfield`), which only the Grassfield session has in
   its `XDG_CONFIG_DIRS`. Whatever the user chose wins: an app's own style setting, their `~/.config/kdeglobals`, `-style`,
@@ -1472,8 +1474,10 @@ apply to every app.
   (`tests/integration/qt_platform_theme.sh` K, KWrite and KCalc captured in light and dark with `GRASSFIELD_CAPTURE_DIR`).
 - A-AP3c (L0) the widget style: no size, opacity or colour written in its sources, every text 4.5:1 and every mark, ring and line 3:1 on the window's, a group's and a
   sidebar's ground in every accent and both appearances, the names that lead to it agree (`tests/ci/qt_style_tokens.py`). Drawn by a Qt Widgets app in light, in
-  dark and with Increase Contrast at 1, 1.25 and 2, the controls measure the tokens, each side on a device pixel, and Fusion fails the same measure; French and
-  right to left; each change of the portal's gives the picture of a fresh start; the ring for Tab and not for a click; the session's style, the user's, the
+  dark and with Increase Contrast at 1, 1.25 and 2, the controls measure the tokens, each side on a device pixel, and Fusion fails the same measure; French;
+  right to left, the lines, thumbs, scroll bars and names on their side, and each thumb where it answers the pointer; a name on several lines whole in its row;
+  the accent found again from a KDE colour scheme's selection; each change of the portal's gives the picture of a fresh start; the ring for Tab and not for a
+  click, in a panel, in a control the app paints and on a row, and back where the panel was opened from; the access letters shown and taken back; the session's style, the user's, the
   one of an app outside the session, the three fallbacks, and a KDE app in each of these cases, with nothing written in its home (`tests/integration/qt_controls.sh`).
 - A-AP3d (L0) Flatpak apps: the PKGBUILD's 37 extensions; the files of AP4c for an app of each installation, and none for an app whose GTK 4 is
   older than 4.20, outside the Grassfield session, or without Flatpak; a second start changes nothing, not an inode; another accent changes the runtime
