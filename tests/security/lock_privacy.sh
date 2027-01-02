@@ -28,7 +28,7 @@
 #                that Hyprland does not report off is said NOT VERIFIED), and on again on pointer motion; dark again, then `idle devSleep
 #                after` (the after-resume path) lights them without input, still locked, its log naming it; dark again 4 s later; a
 #                `devSleep before` within 1.5 s of a resume keeps them dark for 11 s (taken later than that, or not seen dark to the end: NOT
-#                VERIFIED); the next resume lights them. The first image after each wake, then what the lock screen shows after the last
+#                VERIFIED); the next resume lights them. An image taken as soon as each wake is seen, then what the lock screen shows after the last
 #                one, are looked at as in privacy (without the windows of `setup`: NOT VERIFIED)
 #   auto-sleep   automatic sleep: energy.preventSleep false in the dev config and `idle devAutoSleep 2`: 2 s after the
 #                displays went off on the lock screen one sleep comes due and the dev session suppresses it (counted, never
@@ -619,7 +619,7 @@ dark_after() {
 # them), and the compositor has them on within a second where it had them off: the module's "on" lost, its check of the displays lights them
 # again about 3 s after (DisplayCheck).
 resume_lights() {
-  local answer before lag
+  local answer before lag grabbing=""
   displays_off_is true 40 || { fail "display-off: $1: the displays were not dark before it: $st"; return; }
   before=$(said "$RESUMED")
   answer=$(ipc idle devSleep after)
@@ -628,7 +628,7 @@ resume_lights() {
     fail "display-off: $1: the resume was not taken ('$answer')"
   elif ! displays_off_is false 16; then
     fail "display-off: $1: still off after the resume: $st"
-  elif (($(said "$RESUMED") <= before)); then
+  elif first_grab; (($(said "$RESUMED") <= before)); then
     fail "display-off: $1: lit, but not by the resume: the security log names no wake for it"
   elif lag=$(($(said_at "$WOKE") - $(said_at "$RESUMED"))) && ((lag < 0 || lag > 250 * slow)); then
     fail "display-off: $1: lit, but not by the resume: the security log has the displays on $lag ms after its wake"
@@ -637,26 +637,43 @@ resume_lights() {
   else
     pass "display-off: $1: a resume lights the lock screen without input"
   fi
+  [[ -z $grabbing ]] || first_image "after $1"
 }
-# first_image WHAT: what $out shows as soon as the displays are back, before anything else is asked: no window, no banner, not even for a moment.
+# The first image after a wake: first_grab takes it as soon as the displays are back, beside the checks of the wake, which a slow capture would
+# hold up; first_image WHAT judges it after them. A private pixel in it is a failure whatever else is true. What is shown for less than the
+# time the line gives is not seen.
+first_grab() {
+  rm -f "$work/first.txt"
+  { grab "$out" "$work/first.png" 2>"$work/first.err"; echo "$? $(ms_now) $(ipc idle status | jq -r '.displayOff' 2>/dev/null)" >"$work/first.txt"; } &
+  grabbing=$!
+}
 first_image() {
-  local m g cerr
-  fixture_proven || { notverified "display-off: $1: the first image was not looked at: $why"; return; }
-  read -r m g cerr < <(capture "${1// /-}" "$out")
-  if [[ $(ipc idle status | jq -r '.displayOff' 2>/dev/null) != false ]]; then
-    notverified "display-off: $1: the displays were off again before the first image was taken"
-  elif [[ ! $m =~ ^[0-9]+$ || ! $g =~ ^[0-9]+$ ]]; then
-    fail "display-off: $1: $out not checked: $cerr"
+  local rc at off m g
+  wait "$grabbing"
+  read -r rc at off <"$work/first.txt"
+  if [[ $rc != 0 ]]; then
+    [[ $off == true ]] && notverified "display-off: $1: the displays were off again before the first image was taken" \
+      || fail "display-off: $1: $out not captured: $(<"$work/first.err")"
+    return
+  fi
+  m=$(count_colour "$work/first.png" "#ff00ff") g=$(count_colour "$work/first.png" "#00ff00")
+  mv -f "$work/first.png" "$work/${1// /-}-$out.png"
+  if [[ ! $m =~ ^[0-9]+$ || ! $g =~ ^[0-9]+$ ]]; then
+    fail "display-off: $1: cannot count the colours of the first image"
   elif ((m != 0 || g != 0)); then
     fail "display-off: $1: $m marker px and $g green px in the first image (notification or window content visible, L4)"
+  elif ! fixture_proven; then
+    notverified "display-off: $1: 0 marker px and 0 green px in the first image prove nothing: $why"
+  elif [[ $off != false ]]; then
+    notverified "display-off: $1: the displays were off again before the first image was taken, or the shell did not say"
   else
-    pass "display-off: $1: the first image shows the lock screen only (0 marker px, 0 green px)"
+    pass "display-off: $1: the image taken $((at - $(said_at "$WOKE"))) ms after the wake shows the lock screen only (0 marker px, 0 green px)"
   fi
 }
 
 step_display_off() {
   # The displays go off after 4 s, longer on a slow computer: a wake must last until it is asked for (LP_SLOW).
-  local st="" since dark="" after=$((4 * slow))
+  local st="" since dark="" grabbing="" after=$((4 * slow))
   echo "idle devDisplayOff $after -> $(ipc idle devDisplayOff "$after")"
   # The countdown starts here, from displays that are lit: dark since before this step would prove nothing.
   since=$(ms_now)
@@ -673,27 +690,26 @@ step_display_off() {
   lit=$(said "$WOKE") woke=$(said "$RESUMED")
   pointer GF-REF abs 800 500 sleep 100 abs 820 520
   displays_off_is false 20 && pass "display-off: pointer motion turns the displays on again" || fail "display-off: still off after input: $st"
-  first_image "after the input"
+  first_grab
   # Hyprland lights its outputs by itself at a motion: that the module did too is in its log, which is also what the sleep below is judged
   # by. Silent (the line reworded, the file elsewhere), it would prove nothing.
   (($(said "$WOKE") > lit && $(said "$RESUMED") == woke)) && pass "display-off: the security log names the wake, and no resume" \
     || fail "display-off: the security log does not name this wake: 'displays on' $lit then $(said "$WOKE"), for a resume $woke then $(said "$RESUMED")"
   wait_until $((2 * slow)) dpms_all true && pass "display-off: Hyprland reports every display on" || fail "display-off: dpmsStatus $(hypr -j monitors | jq -c '[.[] | {name, dpmsStatus}]')"
   compositor_locked && pass "display-off: still locked" || fail "display-off: Hyprland no longer reports LOCK"
+  first_image "after the input"
   # A resume from sleep lights the lock screen (Idle.wakeAfterResume, the owner's rc6 report): dark again without input, then
   # the after-resume path (`idle devSleep after`, no logind in the dev session) turns the displays on within
   # IdleModel.RESUME_WAKE_MS (1.5 s) without any input; the session stays locked.
   # Counted from the wake's own line, less half a second (times LP_SLOW): the compositor counts from the motion, which the module hears of after.
   dark_after "after the input" $(($(said_at "$WOKE") - 500 * slow))
   resume_lights "the first resume"
-  first_image "after the first resume"
   compositor_locked && pass "display-off: still locked after the resume" || fail "display-off: Hyprland no longer reports LOCK after the resume"
   # ...and the lock screen's countdown runs again from the wake (review of c94e3195: without Idle.armAfterResume the monitor stayed
   # disarmed, the displays lit for the rest of the session). Armed in the same moment as the line is written, counted as above.
   dark_after "after the resume" $(($(said_at "$RESUMED") - 500 * slow))
   sleep_keeps_dark
   resume_lights "the next resume"
-  first_image "after the next resume"
   # What the wake shows is the lock screen and nothing else: looked at as before the displays went off, with the displays kept on.
   echo "idle devDisplayOff 0 -> $(ipc idle devDisplayOff 0)" # (disarms at once)
   if fixture_ours; then
