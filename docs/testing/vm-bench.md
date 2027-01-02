@@ -51,6 +51,25 @@ two steps of the package first, or the shell does not load: `scripts/dev/migrate
   compositor dies at its first frame; the script chooses a model without it. A crash whose stack ends in `libgallium` with no symbol is the
   bench's, not Grassfield's.
 
+## The repository's own session in the machine
+
+The scripts of `tests/compositor/`, `tests/security/` and `tests/visual/` that ask for the nested session (`just nested-up`) run here too. There is nothing
+to nest in: the repository's session takes a console itself.
+
+1. Put the tree and its builds in the machine, the plugin built for the machine's Hyprland, at the path the apps were built in (a link is enough: it is
+   written in them).
+2. Stop the login screen, then start `scripts/dev/nested-up.sh` as the user, logged in on a console (`systemd-run -p PAMName=login -p TTYPath=/dev/tty3 …`),
+   with `HYPRLAND_INSTANCE_SIGNATURE=none`, `WAYLAND_DISPLAY=none` and no `.dev/main.instance`.
+3. Turn the machine's own display off, so that only GF-REF is drawn:
+   `scripts/nestctl eval 'hl.monitor({ output = "Virtual-1", disabled = true })'`.
+4. Run a script from outside that session, and start the session again after one that leaves it locked.
+
+Their waits are made for a computer that draws. Here they need more: `READY_SECONDS=240`, `TC_POINTER_SECONDS=300` (`top_clamp.sh`), `SHEETS_CALL_SECONDS=60`
+(`sheets_process.sh`), `LP_SLOW=8` (`lock_privacy.sh`), `RL_SETTLE_SECONDS=5` (`reload_locked.sh`), `LKR_LEAD_MS=6000` (`lock_keyboard_replaced.sh`), `VS_MUST=90` (the captures). What a script says of a
+duration or of a processor's load means nothing here.
+`lock_keyboard_replaced.sh` needs a session without a keyboard: a udev rule that sets `LIBINPUT_IGNORE_DEVICE=1` on the machine's own, before the session
+starts.
+
 ## The runs of the stability audit
 
 Wait for `just vm-bench wait` first, and between two runs for the shell to be back (`session 'systemctl --user is-active grassfield-shell'`).
