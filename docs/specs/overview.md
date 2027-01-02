@@ -29,6 +29,10 @@ reason for any value.
   A name too long for its place elides, the full name in a `Tooltip` under it (R-8.5).
 - **A window's layouts** (audit of 2026-12-25, A11-17): the other button on a window, or the Menu key on the selected one, closes the Overview on
   that window and opens the layouts popover over it (docs/specs/tiling.md TL24, TL26), for every window, also one that draws its own bar.
+- **The windows' names** (cahier § 6.4; VQ-085): every window of the current desktop wears its app's icon and name under it, on a plate of
+  the menu class, no wider than the window, never over another window (`Layout.labelRect`). The marked window (under the pointer, or the
+  keys') says its title in the name's place, up to `overview.labelMaxWidth`; a name that plate would cover steps aside while it shows. To a
+  screen reader a window is named by its title and described by its app.
 - **Rename in place**: a double click on a name, or Return on the name stop (keyboard below), opens a field over the name
   (`fieldFill` at `desktopIcon.renameFillOpacity`, `fieldText`, `radius.control`, the ring colour as border, at most
   `overview.desktopNameMax` characters) holding the current name, selected. Return, Tab or leaving the field (a click

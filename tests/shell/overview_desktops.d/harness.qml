@@ -146,8 +146,14 @@ ShellRoot {
                 const t = root.tiles();
                 root.check("the current desktop wears the horizon line", root.named(t["1"], "desktopHorizon").visible && !root.named(t["2"], "desktopHorizon").visible);
                 root.check("no ring on the current desktop until the keyboard is there", !root.named(t["1"], "desktopRing").visible);
-                // R-8.3: Up from the windows enters the row on the current desktop; Down goes to its name.
+                // Cahier section 6.4: every window with its app's name; the marked one with its title.
                 c.selected = "A";
+                const names = root.find(root.win.contentItem, l => l.objectName === "windowName", []);
+                const shown = names.filter(l => l.visible).map(l => l.key + ":" + l.title).sort().join(" ");
+                root.check("every window wears its app's name (" + shown + ")", names.length === 3 && names.every(l => l.visible && l.appName !== "" && l.title === (l.key === "A" ? "Window A" : l.appName)));
+                root.check("a name is no wider than its window", names.every(l => l.key === "A" || l.width <= root.win.placedMap[l.key].w));
+                root.check("no name over another", names.every((l, i) => names.every((o, j) => i === j || l.x + l.width <= o.x || o.x + o.width <= l.x || l.y + l.height <= o.y || o.y + o.height <= l.y)));
+                // R-8.3: Up from the windows enters the row on the current desktop; Down goes to its name.
                 c.arrow("up");
                 root.check("Up enters the row", c.spaceFocus === 0 && c.spaceRow === "thumb" && root.named(t["1"], "desktopRing").visible);
                 c.arrow("right");
